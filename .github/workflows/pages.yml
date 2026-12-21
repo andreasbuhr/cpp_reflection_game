@@ -1,0 +1,54 @@
+# Publishes the website on GitHub Pages.
+#
+# Nothing binary lives in git: the page files come from this repository, and
+# the WebAssembly compiler comes from the release named in spike/toolchain.lock.
+name: Deploy website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - spike/web/**
+      - spike/puzzles/**
+      - spike/toolchain.lock
+      - spike/scripts/build-site.sh
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Fetch the compiler bundle from its release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source spike/toolchain.lock
+          gh release download "$tag" --pattern "$asset" --dir "$RUNNER_TEMP"
+          echo "$sha256  $RUNNER_TEMP/$asset" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/toolchain"
+          tar -xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/toolchain"
+
+      - name: Assemble the site
+        run: spike/scripts/build-site.sh "$RUNNER_TEMP/toolchain"
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: spike/site
+      - id: deployment
+        uses: actions/deploy-pages@v5

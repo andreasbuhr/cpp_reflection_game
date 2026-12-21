@@ -21,6 +21,8 @@
   #status { margin: 12px 0; font-weight: 600; }
   .ok { color: #6fdc8c; } .bad { color: #ff8389; } .busy { color: #f1c21b; }
   #stats { color: #9aa3b2; font-size: 13px; margin-top: 8px; }
+  .foot { margin-top: 28px; font-size: 13px; }
+  a { color: #7db4ff; }
   kbd { background: #2a2f38; border-radius: 4px; padding: 1px 6px; font-size: 13px; }
 </style>
 </head>
@@ -44,6 +46,10 @@ static_assert(std::meta::nonstatic_data_members_of(
   <div id="status" class="busy">Loading compiler…</div>
   <pre id="out"></pre>
   <div id="stats"></div>
+  <p class="foot">This is a technical test page for the
+     <a href="https://github.com/andreasbuhr/cpp_reflection_game">C++26 Reflection Game</a>,
+     not the game itself. The compiler is free software:
+     <a href="licenses.html">licenses and source code</a>.</p>
 </main>
 <script type="module">
   const src = document.getElementById('src');

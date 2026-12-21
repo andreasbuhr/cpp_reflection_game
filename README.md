@@ -74,6 +74,8 @@ load time over a real network.
 | [spike/scripts/pack-sysroot.py](spike/scripts/pack-sysroot.py) | Packs the headers into one file and writes the compiler arguments |
 | [spike/scripts/run-node.mjs](spike/scripts/run-node.mjs) | Runs the WebAssembly `cc1plus` on a puzzle under Node |
 | [spike/scripts/compare-native.sh](spike/scripts/compare-native.sh) | Checks WebAssembly and native output are identical on every puzzle |
+| [spike/scripts/package-toolchain.sh](spike/scripts/package-toolchain.sh) | Bundles compiler, headers and license texts for a GitHub Release |
+| [spike/scripts/build-site.sh](spike/scripts/build-site.sh) | Assembles the static website from the page files and a bundle |
 | [spike/web/](spike/web/) | Test page: a text box, Ctrl+Enter compiles in a web worker |
 | [spike/puzzles/](spike/puzzles/) | Sample puzzles: correct, wrong answer, syntax error, heavier ones |
 
@@ -93,6 +95,9 @@ native C/C++ compiler, and Docker. About 13 GB of disk are used.
    `spike/scripts/pack-sysroot.py`.
 5. Run `spike/scripts/compare-native.sh` to check the result.
 6. Serve `spike/` with any static web server and open `web/index.html`.
+7. `spike/scripts/package-toolchain.sh` bundles the compiler, the packed
+   headers and all license texts, and `spike/scripts/build-site.sh` assembles
+   the static website in `spike/site/`.
 
 The libstdc++ headers must come from exactly the same GCC commit as
 `cc1plus`, because `<meta>` relies on compiler built-ins. That is why step 4
@@ -109,8 +114,26 @@ Build notes, all handled in `build-cc1plus.sh`:
 - `--enable-checking=release` is set. GCC trunk otherwise enables internal
   self-checks that made the binary 42 MB instead of 32 MB.
 
+## Hosting
+
+The test page is published on GitHub Pages at
+<https://andreasbuhr.github.io/cpp_reflection_game/>.
+
+No binaries are stored in git. The compiler bundle (about 11 MB) is attached
+to a GitHub Release, one per GCC version. On every push to `main` that
+touches the page, the workflow in
+[.github/workflows/pages.yml](.github/workflows/pages.yml) downloads the
+bundle named in [spike/toolchain.lock](spike/toolchain.lock), verifies its
+checksum, adds the page files from git and deploys the result.
+
+To publish a new compiler build: run `package-toolchain.sh`, create a release
+with the tag it prints and attach the `.tar.gz`, then commit the updated
+`toolchain.lock`.
+
 ## Licensing note
 
 GCC is licensed under GPLv3. A deployed game ships a GCC binary, so its
-source and any patches must be offered alongside. No license has been chosen
+source and any patches must be offered alongside. The assembled website does
+this on its "licenses and source code" page, which names the exact GCC commit
+and links the build scripts in this repository. No license has been chosen
 for this repository's own code yet.

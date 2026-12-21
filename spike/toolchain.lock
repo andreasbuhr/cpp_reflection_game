@@ -1,0 +1,5 @@
+# Written by scripts/package-toolchain.sh. The deploy workflow downloads this
+# release asset and refuses to publish if the checksum does not match.
+tag=toolchain-gcc-3761f9ad102c
+asset=toolchain-gcc-3761f9ad102c.tar.gz
+sha256=1d92422e1f4d6598dc30aa112722fb069c37b11a1084feee68851a41c191951a
