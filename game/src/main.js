@@ -441,7 +441,7 @@ function openWall() {
       <span>Bronze: used once. Silver: remembered after a week. Gold: after a month.</span>
       <span>Saved in this browser only. ${offline ? 'Works without internet.' : ''} ${K('save', 'S', 'save a backup file')} · ${K('load', 'L', 'load one')} <span id="backup-note"></span></span>
       ${safari && !asApp ? `<span class="danger">Safari deletes a website's data after seven days without a visit. Save a backup now and then, or add the game to the ${touch ? 'Home Screen (Share menu)' : 'Dock (File menu)'}, where this does not happen.</span>` : ''}
-      <span>Compiler: ${compiler.version ? esc(compiler.version) : 'GCC'}, under the GPL (<a href="../spike/web/licenses.html">licenses and source</a>). Code font: JetBrains Mono (<a href="fonts/JetBrainsMono-OFL.txt">OFL</a>).</span>
+      <span>Compiler: ${compiler.version ? esc(compiler.version) : 'GCC'}, under the GPL (<a href="../spike/web/licenses.html">licenses and source</a>). Fonts: Patrick Hand (<a href="fonts/PatrickHand-OFL.txt">OFL</a>), JetBrains Mono (<a href="fonts/JetBrainsMono-OFL.txt">OFL</a>).</span>
       <span>${K('closeWall', 'Esc', 'close', true)} · ${K('del', 'X', '<span class="danger" id="del">delete all progress</span>')}</span>
     </footer>`;
   $('wall').hidden = false;

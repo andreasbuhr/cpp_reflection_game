@@ -3,11 +3,13 @@
    game scales with the window. */
 @font-face { font-family: 'JetBrains Mono'; src: url(fonts/JetBrainsMono-Regular.woff2) format('woff2'); font-weight: 400; font-display: block; }
 @font-face { font-family: 'JetBrains Mono'; src: url(fonts/JetBrainsMono-Bold.woff2) format('woff2'); font-weight: 700; font-display: block; }
+/* The hand-writing font has one weight; the browser thickens it for bold. */
+@font-face { font-family: 'Patrick Hand'; src: url(fonts/PatrickHand-Regular.ttf) format('truetype'); font-display: block; }
 
 :root {
   --ink: #2b2a33; --paper: #fbf7ee; --card: #fffdf6; --line: #d9d0bb; --soft: #8d8672;
   --red: #b3372e; --green: #2f7d3b; --blue: #1f6fb5; --note: #ffe873;
-  --hand: "Noteworthy", "Segoe Print", "Ink Free", system-ui, sans-serif;  /* never Comic Sans or its relatives */
+  --hand: "Patrick Hand", "Noteworthy", "Segoe Print", "Ink Free", system-ui, sans-serif;  /* never Comic Sans or its relatives */
   --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
 }
 html, body { margin: 0; height: 100%; background: #24232b; overflow: hidden; touch-action: manipulation; -webkit-text-size-adjust: 100%; }

@@ -139,8 +139,8 @@ game or the pages, the workflow in
 [.github/workflows/pages.yml](.github/workflows/pages.yml) downloads the
 bundle named in [spike/toolchain.lock](spike/toolchain.lock), verifies its
 checksum, adds the game and the page files from git and deploys the result.
-The only binary files in git are the two font files of the game (about
-190 kB together).
+The only binary files in git are the three font files of the game (about
+400 kB together).
 
 To publish a new compiler build: run `package-toolchain.sh`, create a release
 with the tag it prints and attach the `.tar.gz`, then commit the updated
@@ -151,6 +151,6 @@ with the tag it prints and attach the `.tar.gz`, then commit the updated
 GCC is licensed under GPLv3. A deployed game ships a GCC binary, so its
 source and any patches must be offered alongside. The assembled website does
 this on its "licenses and source code" page, which names the exact GCC commit
-and links the build scripts in this repository. The code font, JetBrains
-Mono, is shipped under the SIL Open Font License, whose text lies beside the
-font files. No license has been chosen for this repository's own code yet.
+and links the build scripts in this repository. The two fonts, Patrick Hand for
+the text and JetBrains Mono for the code, are shipped under the SIL Open Font
+License, whose texts lie beside the font files. No license has been chosen for this repository's own code yet.

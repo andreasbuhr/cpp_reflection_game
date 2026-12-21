@@ -303,6 +303,7 @@ const code = (s) => '`' + String(s).replace(/\|/g, '\\|') + '`';
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   let h = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Design language gallery</title>
 <style>
+@font-face{font-family:"Patrick Hand";src:url(../../game/fonts/PatrickHand-Regular.ttf) format("truetype");}
 body{margin:0;padding:24px;background:${PAPER};color:${INK};font-family:${FONT};}
 h1{font-size:28px;margin:0 0 4px}h2{font-size:22px;margin:40px 0 4px;border-bottom:2px solid ${INK};padding-bottom:4px}h3{font-size:17px;margin:26px 0 2px}
 p{margin:4px 0 12px;max-width:70ch}nav a{margin-right:14px;color:${INK}}

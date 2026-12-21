@@ -89,7 +89,7 @@ C++ compiler, which comes from [spike/](../spike/).
 | [src/compiler.js](src/compiler.js), [src/compiler-worker.js](src/compiler-worker.js) | the compiler in its own thread |
 | [src/theo.js](src/theo.js), [src/world.js](src/world.js) | Theo and the workshop, drawn live with the design language's own drawing code |
 | [sw.js](sw.js) | the service worker that makes the game work offline |
-| [fonts/](fonts/) | JetBrains Mono, under the SIL Open Font License |
+| [fonts/](fonts/) | Patrick Hand for the text and JetBrains Mono for the code, both under the SIL Open Font License. Never Comic Sans or one of its relatives |
 
 The game takes three things from other folders, so that each exists only
 once: the list of skills from

@@ -7,7 +7,9 @@ export const INK = '#2b2a33';
 export const PAPER = '#fbf7ee';
 // Never Comic Sans or one of its relatives (Chalkboard, Comic Neue), and no generic
 // "cursive", which is Comic Sans on Windows.
-export const FONT = `"Noteworthy","Segoe Print","Ink Free",system-ui,sans-serif`;
+// Patrick Hand is shipped with the game (game/fonts/). A drawing that is opened as
+// a file of its own cannot load it and falls back to the next font a device has.
+export const FONT = `"Patrick Hand","Noteworthy","Segoe Print","Ink Free",system-ui,sans-serif`;
 
 const f = (n) => (Math.round(n * 10) / 10).toString();
 
