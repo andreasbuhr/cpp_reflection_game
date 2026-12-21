@@ -1,0 +1,251 @@
+is_string_literal	bool	is_string_literal(const char*)	5
+u8what	u8string_view	u8what()	1
+from	info	from()	1
+where	source_location	where()	1
+operator_of	operators	operator_of(info)	1
+symbol_of	string_view	symbol_of(operators)	1
+u8symbol_of	u8string_view	u8symbol_of(operators)	1
+has_identifier	bool	has_identifier(info)	1
+identifier_of	string_view	identifier_of(info)	1
+u8identifier_of	u8string_view	u8identifier_of(info)	1
+display_string_of	string_view	display_string_of(info)	1
+u8display_string_of	u8string_view	u8display_string_of(info)	1
+source_location_of	source_location	source_location_of(info)	1
+type_of	info	type_of(info)	1
+object_of	info	object_of(info)	1
+constant_of	info	constant_of(info)	1
+is_public	bool	is_public(info)	1
+is_protected	bool	is_protected(info)	1
+is_private	bool	is_private(info)	1
+is_virtual	bool	is_virtual(info)	1
+is_pure_virtual	bool	is_pure_virtual(info)	1
+is_override	bool	is_override(info)	1
+is_final	bool	is_final(info)	1
+is_deleted	bool	is_deleted(info)	1
+is_defaulted	bool	is_defaulted(info)	1
+is_user_provided	bool	is_user_provided(info)	1
+is_user_declared	bool	is_user_declared(info)	1
+is_explicit	bool	is_explicit(info)	1
+is_noexcept	bool	is_noexcept(info)	1
+is_bit_field	bool	is_bit_field(info)	1
+is_enumerator	bool	is_enumerator(info)	1
+is_annotation	bool	is_annotation(info)	1
+is_const	bool	is_const(info)	1
+is_volatile	bool	is_volatile(info)	1
+is_mutable_member	bool	is_mutable_member(info)	1
+is_lvalue_reference_qualified	bool	is_lvalue_reference_qualified(info)	1
+is_rvalue_reference_qualified	bool	is_rvalue_reference_qualified(info)	1
+has_static_storage_duration	bool	has_static_storage_duration(info)	1
+has_thread_storage_duration	bool	has_thread_storage_duration(info)	1
+has_automatic_storage_duration	bool	has_automatic_storage_duration(info)	1
+has_internal_linkage	bool	has_internal_linkage(info)	1
+has_module_linkage	bool	has_module_linkage(info)	1
+has_external_linkage	bool	has_external_linkage(info)	1
+has_c_language_linkage	bool	has_c_language_linkage(info)	1
+has_linkage	bool	has_linkage(info)	1
+is_complete_type	bool	is_complete_type(info)	1
+is_enumerable_type	bool	is_enumerable_type(info)	1
+is_variable	bool	is_variable(info)	1
+is_type	bool	is_type(info)	1
+is_namespace	bool	is_namespace(info)	1
+is_type_alias	bool	is_type_alias(info)	1
+is_namespace_alias	bool	is_namespace_alias(info)	1
+is_function	bool	is_function(info)	1
+is_conversion_function	bool	is_conversion_function(info)	1
+is_operator_function	bool	is_operator_function(info)	1
+is_literal_operator	bool	is_literal_operator(info)	1
+is_special_member_function	bool	is_special_member_function(info)	1
+is_constructor	bool	is_constructor(info)	1
+is_default_constructor	bool	is_default_constructor(info)	1
+is_copy_constructor	bool	is_copy_constructor(info)	1
+is_move_constructor	bool	is_move_constructor(info)	1
+is_assignment	bool	is_assignment(info)	1
+is_copy_assignment	bool	is_copy_assignment(info)	1
+is_move_assignment	bool	is_move_assignment(info)	1
+is_destructor	bool	is_destructor(info)	1
+is_function_parameter	bool	is_function_parameter(info)	1
+is_explicit_object_parameter	bool	is_explicit_object_parameter(info)	1
+has_default_argument	bool	has_default_argument(info)	1
+is_vararg_function	bool	is_vararg_function(info)	1
+is_template	bool	is_template(info)	1
+is_function_template	bool	is_function_template(info)	1
+is_variable_template	bool	is_variable_template(info)	1
+is_class_template	bool	is_class_template(info)	1
+is_alias_template	bool	is_alias_template(info)	1
+is_conversion_function_template	bool	is_conversion_function_template(info)	1
+is_operator_function_template	bool	is_operator_function_template(info)	1
+is_literal_operator_template	bool	is_literal_operator_template(info)	1
+is_constructor_template	bool	is_constructor_template(info)	1
+is_concept	bool	is_concept(info)	1
+is_value	bool	is_value(info)	1
+is_object	bool	is_object(info)	1
+is_structured_binding	bool	is_structured_binding(info)	1
+is_class_member	bool	is_class_member(info)	1
+is_namespace_member	bool	is_namespace_member(info)	1
+is_nonstatic_data_member	bool	is_nonstatic_data_member(info)	1
+is_static_member	bool	is_static_member(info)	1
+is_base	bool	is_base(info)	1
+has_default_member_initializer	bool	has_default_member_initializer(info)	1
+has_parent	bool	has_parent(info)	1
+parent_of	info	parent_of(info)	1
+dealias	info	dealias(info)	1
+has_template_arguments	bool	has_template_arguments(info)	1
+template_of	info	template_of(info)	1
+template_arguments_of	vector<info>	template_arguments_of(info)	1
+parameters_of	vector<info>	parameters_of(info)	1
+variable_of	info	variable_of(info)	1
+return_type_of	info	return_type_of(info)	1
+scope	info	scope()	1
+designating_class	info	designating_class()	1
+current	access_context	current()	1
+unprivileged	access_context	unprivileged()	1
+unchecked	access_context	unchecked()	1
+via	access_context	via(info)	1
+is_accessible	bool	is_accessible(info, access_context)	1
+has_inaccessible_nonstatic_data_members	bool	has_inaccessible_nonstatic_data_members(info, access_context)	1
+has_inaccessible_bases	bool	has_inaccessible_bases(info, access_context)	1
+has_inaccessible_subobjects	bool	has_inaccessible_subobjects(info, access_context)	1
+current_function	info	current_function()	1
+current_class	info	current_class()	1
+current_namespace	info	current_namespace()	1
+members_of	vector<info>	members_of(info, access_context)	1
+bases_of	vector<info>	bases_of(info, access_context)	1
+static_data_members_of	vector<info>	static_data_members_of(info, access_context)	1
+nonstatic_data_members_of	vector<info>	nonstatic_data_members_of(info, access_context)	1
+subobjects_of	vector<info>	subobjects_of(info, access_context)	1
+enumerators_of	vector<info>	enumerators_of(info)	1
+total_bits	ptrdiff_t	total_bits()	1
+offset_of	member_offset	offset_of(info)	1
+size_of	size_t	size_of(info)	1
+alignment_of	size_t	alignment_of(info)	1
+bit_size_of	size_t	bit_size_of(info)	1
+extract	T	extract(info)	1
+can_substitute	bool	can_substitute(info, R&&)	1
+substitute	info	substitute(info, R&&)	1
+reflect_constant	info	reflect_constant(T)	1
+reflect_object	info	reflect_object(T&)	1
+reflect_function	info	reflect_function(T&)	1
+reflect_constant_string	info	reflect_constant_string(R&&)	1
+reflect_constant_array	info	reflect_constant_array(R&&)	1
+data_member_spec	info	data_member_spec(info, data_member_options)	1
+is_data_member_spec	bool	is_data_member_spec(info)	1
+define_aggregate	info	define_aggregate(info, R&&)	1
+is_void_type	bool	is_void_type(info)	1
+is_null_pointer_type	bool	is_null_pointer_type(info)	1
+is_integral_type	bool	is_integral_type(info)	1
+is_floating_point_type	bool	is_floating_point_type(info)	1
+is_array_type	bool	is_array_type(info)	1
+is_pointer_type	bool	is_pointer_type(info)	1
+is_lvalue_reference_type	bool	is_lvalue_reference_type(info)	1
+is_rvalue_reference_type	bool	is_rvalue_reference_type(info)	1
+is_member_object_pointer_type	bool	is_member_object_pointer_type(info)	1
+is_member_function_pointer_type	bool	is_member_function_pointer_type(info)	1
+is_enum_type	bool	is_enum_type(info)	1
+is_union_type	bool	is_union_type(info)	1
+is_class_type	bool	is_class_type(info)	1
+is_function_type	bool	is_function_type(info)	1
+is_reflection_type	bool	is_reflection_type(info)	1
+is_reference_type	bool	is_reference_type(info)	1
+is_arithmetic_type	bool	is_arithmetic_type(info)	1
+is_fundamental_type	bool	is_fundamental_type(info)	1
+is_object_type	bool	is_object_type(info)	1
+is_scalar_type	bool	is_scalar_type(info)	1
+is_compound_type	bool	is_compound_type(info)	1
+is_member_pointer_type	bool	is_member_pointer_type(info)	1
+is_const_type	bool	is_const_type(info)	1
+is_volatile_type	bool	is_volatile_type(info)	1
+is_trivially_copyable_type	bool	is_trivially_copyable_type(info)	1
+is_standard_layout_type	bool	is_standard_layout_type(info)	1
+is_empty_type	bool	is_empty_type(info)	1
+is_polymorphic_type	bool	is_polymorphic_type(info)	1
+is_abstract_type	bool	is_abstract_type(info)	1
+is_final_type	bool	is_final_type(info)	1
+is_aggregate_type	bool	is_aggregate_type(info)	1
+is_structural_type	bool	is_structural_type(info)	1
+is_signed_type	bool	is_signed_type(info)	1
+is_unsigned_type	bool	is_unsigned_type(info)	1
+is_bounded_array_type	bool	is_bounded_array_type(info)	1
+is_unbounded_array_type	bool	is_unbounded_array_type(info)	1
+is_scoped_enum_type	bool	is_scoped_enum_type(info)	1
+is_constructible_type	bool	is_constructible_type(info, R&&)	1
+is_default_constructible_type	bool	is_default_constructible_type(info)	1
+is_copy_constructible_type	bool	is_copy_constructible_type(info)	1
+is_move_constructible_type	bool	is_move_constructible_type(info)	1
+is_assignable_type	bool	is_assignable_type(info, info)	1
+is_copy_assignable_type	bool	is_copy_assignable_type(info)	1
+is_move_assignable_type	bool	is_move_assignable_type(info)	1
+is_swappable_with_type	bool	is_swappable_with_type(info, info)	1
+is_swappable_type	bool	is_swappable_type(info)	1
+is_destructible_type	bool	is_destructible_type(info)	1
+is_trivially_constructible_type	bool	is_trivially_constructible_type(info, R&&)	1
+is_trivially_default_constructible_type	bool	is_trivially_default_constructible_type(info)	1
+is_trivially_copy_constructible_type	bool	is_trivially_copy_constructible_type(info)	1
+is_trivially_move_constructible_type	bool	is_trivially_move_constructible_type(info)	1
+is_trivially_assignable_type	bool	is_trivially_assignable_type(info, info)	1
+is_trivially_copy_assignable_type	bool	is_trivially_copy_assignable_type(info)	1
+is_trivially_move_assignable_type	bool	is_trivially_move_assignable_type(info)	1
+is_trivially_destructible_type	bool	is_trivially_destructible_type(info)	1
+is_nothrow_constructible_type	bool	is_nothrow_constructible_type(info, R&&)	1
+is_nothrow_default_constructible_type	bool	is_nothrow_default_constructible_type(info)	1
+is_nothrow_copy_constructible_type	bool	is_nothrow_copy_constructible_type(info)	1
+is_nothrow_move_constructible_type	bool	is_nothrow_move_constructible_type(info)	1
+is_nothrow_assignable_type	bool	is_nothrow_assignable_type(info, info)	1
+is_nothrow_copy_assignable_type	bool	is_nothrow_copy_assignable_type(info)	1
+is_nothrow_move_assignable_type	bool	is_nothrow_move_assignable_type(info)	1
+is_nothrow_swappable_with_type	bool	is_nothrow_swappable_with_type(info, info)	1
+is_nothrow_swappable_type	bool	is_nothrow_swappable_type(info)	1
+is_nothrow_destructible_type	bool	is_nothrow_destructible_type(info)	1
+is_implicit_lifetime_type	bool	is_implicit_lifetime_type(info)	1
+has_virtual_destructor	bool	has_virtual_destructor(info)	1
+has_unique_object_representations	bool	has_unique_object_representations(info)	1
+reference_constructs_from_temporary	bool	reference_constructs_from_temporary(info, info)	1
+reference_converts_from_temporary	bool	reference_converts_from_temporary(info, info)	1
+rank	size_t	rank(info)	1
+extent	size_t	extent(info, unsigned)	1
+is_same_type	bool	is_same_type(info, info)	1
+is_base_of_type	bool	is_base_of_type(info, info)	1
+is_virtual_base_of_type	bool	is_virtual_base_of_type(info, info)	1
+is_convertible_type	bool	is_convertible_type(info, info)	1
+is_nothrow_convertible_type	bool	is_nothrow_convertible_type(info, info)	1
+is_layout_compatible_type	bool	is_layout_compatible_type(info, info)	1
+is_pointer_interconvertible_base_of_type	bool	is_pointer_interconvertible_base_of_type(info, info)	1
+is_invocable_type	bool	is_invocable_type(info, R&&)	1
+is_invocable_r_type	bool	is_invocable_r_type(info, info, R&&)	1
+is_nothrow_invocable_type	bool	is_nothrow_invocable_type(info, R&&)	1
+is_nothrow_invocable_r_type	bool	is_nothrow_invocable_r_type(info, info, R&&)	1
+remove_const	info	remove_const(info)	1
+remove_volatile	info	remove_volatile(info)	1
+remove_cv	info	remove_cv(info)	1
+add_const	info	add_const(info)	1
+add_volatile	info	add_volatile(info)	1
+add_cv	info	add_cv(info)	1
+remove_reference	info	remove_reference(info)	1
+add_lvalue_reference	info	add_lvalue_reference(info)	1
+add_rvalue_reference	info	add_rvalue_reference(info)	1
+make_signed	info	make_signed(info)	1
+make_unsigned	info	make_unsigned(info)	1
+remove_extent	info	remove_extent(info)	1
+remove_all_extents	info	remove_all_extents(info)	1
+remove_pointer	info	remove_pointer(info)	1
+add_pointer	info	add_pointer(info)	1
+remove_cvref	info	remove_cvref(info)	1
+decay	info	decay(info)	1
+common_type	info	common_type(R&&)	1
+common_reference	info	common_reference(R&&)	1
+underlying_type	info	underlying_type(info)	1
+invoke_result	info	invoke_result(info, R&&)	1
+unwrap_reference	info	unwrap_reference(info)	1
+unwrap_ref_decay	info	unwrap_ref_decay(info)	1
+tuple_size	size_t	tuple_size(info)	1
+tuple_element	info	tuple_element(size_t, info)	1
+is_applicable_type	bool	is_applicable_type(info, info)	1
+is_nothrow_applicable_type	bool	is_nothrow_applicable_type(info, info)	1
+apply_result	info	apply_result(info, info)	1
+variant_size	size_t	variant_size(info)	1
+variant_alternative	info	variant_alternative(size_t, info)	1
+type_order	strong_ordering	type_order(info, info)	1
+annotations_of	vector<info>	annotations_of(info)	1
+annotations_of_with_type	vector<info>	annotations_of_with_type(info, info)	1
+define_static_string	const CharT*	define_static_string(R&&)	1
+define_static_array	auto	define_static_array(R&&)	1
+define_static_object	const remove_cvref_t<T>*	define_static_object(T&&)	1
