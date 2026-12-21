@@ -7,7 +7,7 @@
 :root {
   --ink: #2b2a33; --paper: #fbf7ee; --card: #fffdf6; --line: #d9d0bb; --soft: #8d8672;
   --red: #b3372e; --green: #2f7d3b; --blue: #1f6fb5; --note: #ffe873;
-  --hand: "Chalkboard SE", "Comic Neue", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+  --hand: "Noteworthy", "Segoe Print", "Ink Free", system-ui, sans-serif;  /* never Comic Sans or its relatives */
   --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
 }
 html, body { margin: 0; height: 100%; background: #24232b; overflow: hidden; }

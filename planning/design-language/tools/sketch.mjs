@@ -5,7 +5,9 @@
 
 export const INK = '#2b2a33';
 export const PAPER = '#fbf7ee';
-export const FONT = `"Chalkboard SE","Comic Neue","Segoe Print","Bradley Hand","Comic Sans MS",cursive`;
+// Never Comic Sans or one of its relatives (Chalkboard, Comic Neue), and no generic
+// "cursive", which is Comic Sans on Windows.
+export const FONT = `"Noteworthy","Segoe Print","Ink Free",system-ui,sans-serif`;
 
 const f = (n) => (Math.round(n * 10) / 10).toString();
 
