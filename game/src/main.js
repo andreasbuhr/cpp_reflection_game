@@ -120,7 +120,10 @@ function showStatus() {
   const lines = [];
   if (compiler.state === 'loading') lines.push('the compiler is warming up…');
   if (compiler.state === 'failed') lines.push('<span class="warn">the compiler did not load</span>');
-  if (save.clockOffset) lines.push(`test clock: +${Math.floor(save.clockOffset / S.DAY)} d ${Math.round((save.clockOffset % S.DAY) / S.HOUR)} h`);
+  if (save.clockOffset) {
+    const d = Math.floor(save.clockOffset / S.DAY), h = Math.round((save.clockOffset % S.DAY) / S.HOUR);
+    lines.push(`test clock<br><span class="nowrap">+${d ? `${d} d ` : ''}${h || !d ? `${h} h` : ''}</span>`);
+  }
   if (saveProblem) lines.push(`<span class="warn">${esc(saveProblem)}</span>`);
   $('status').innerHTML = lines.join('<br>');
 }
