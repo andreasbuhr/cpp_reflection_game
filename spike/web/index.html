@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cc1plus in the browser — spike</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #14161a; color: #d8dce3;
+         font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 920px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p { margin: 0 0 16px; color: #9aa3b2; }
+  textarea, pre { box-sizing: border-box; width: 100%; margin: 0;
+         font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+         background: #0d0f12; color: #e6e9ef; border: 1px solid #2a2f38;
+         border-radius: 6px; padding: 12px; tab-size: 4; }
+  textarea { height: 330px; resize: vertical; }
+  textarea:focus { outline: 2px solid #5b9dff; outline-offset: 1px; }
+  pre { min-height: 80px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #status { margin: 12px 0; font-weight: 600; }
+  .ok { color: #6fdc8c; } .bad { color: #ff8389; } .busy { color: #f1c21b; }
+  #stats { color: #9aa3b2; font-size: 13px; margin-top: 8px; }
+  kbd { background: #2a2f38; border-radius: 4px; padding: 1px 6px; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>GCC 16.2 <code>cc1plus</code> running in your browser</h1>
+  <p>Edit the code and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to compile with
+     <code>-std=c++26 -freflection -fsyntax-only</code>. Nothing leaves this page.</p>
+  <textarea id="src" spellcheck="false" autocomplete="off" autocapitalize="off">#include &lt;meta&gt;
+
+struct Point { int x; int y; };
+
+// Your answer: reflect the struct Point
+constexpr std::meta::info r = ^^Point;
+
+// Checks
+static_assert(std::meta::identifier_of(r) == "Point");
+static_assert(std::meta::nonstatic_data_members_of(
+                  r, std::meta::access_context::unchecked()).size() == 2);
+</textarea>
+  <div id="status" class="busy">Loading compiler…</div>
+  <pre id="out"></pre>
+  <div id="stats"></div>
+</main>
+<script type="module">
+  const src = document.getElementById('src');
+  const status = document.getElementById('status');
+  const out = document.getElementById('out');
+  const stats = document.getElementById('stats');
+  const worker = new Worker(new URL('./compiler-worker.mjs', import.meta.url), { type: 'module' });
+  const t0 = performance.now();
+  let nextId = 1, pending = new Map(), load = '';
+
+  // Exposed for automated measurement of the spike.
+  window.compile = (source) => new Promise((resolve) => {
+    const id = nextId++;
+    pending.set(id, resolve);
+    worker.postMessage({ id, source });
+  });
+
+  worker.onmessage = (ev) => {
+    const m = ev.data;
+    if ('ready' in m) {
+      if (!m.ready) { status.textContent = 'Failed to load: ' + m.output; status.className = 'bad'; return; }
+      load = `compiler ready after ${(performance.now() - t0).toFixed(0)} ms, ${m.headerFiles} headers`;
+      window.loadInfo = { readyMs: performance.now() - t0, ...m };
+      run();
+      return;
+    }
+    pending.get(m.id)?.(m);
+    pending.delete(m.id);
+  };
+
+  async function run() {
+    status.textContent = 'Compiling…'; status.className = 'busy';
+    const r = await window.compile(src.value);
+    status.textContent = r.exitCode === 0 ? 'Solved — it compiles.' : 'Not yet — see the compiler output.';
+    status.className = r.exitCode === 0 ? 'ok' : 'bad';
+    out.textContent = r.output || '(no diagnostics)';
+    stats.textContent = `compile ${r.compileMs?.toFixed(0)} ms · setup ${r.setupMs?.toFixed(0)} ms · ` +
+      `wasm heap ${r.heapMB?.toFixed(0)} MB · ${load}`;
+    window.lastResult = r;
+  }
+
+  src.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); }
+  });
+  src.focus();
+</script>
+</body>
+</html>

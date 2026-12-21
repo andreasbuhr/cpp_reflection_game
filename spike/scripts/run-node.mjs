@@ -13,6 +13,7 @@ const t0 = performance.now();
 let stderr = '';
 const mod = await createCc1plus({
   noInitialRun: true,
+  preRun: [(m) => { m.ENV.COLUMNS = '100000'; }],
   print: (s) => { stderr += s + '\n'; },
   printErr: (s) => { stderr += s + '\n'; },
 });
@@ -38,14 +39,14 @@ const args = [
   '-isystem', '/sys/usr/include',
   '-D_GNU_SOURCE', '-mlittle-endian', '-mabi=lp64',
   '-std=c++26', '-freflection', '-fsyntax-only',
-  '-fdiagnostics-color=never',
+  '-fdiagnostics-color=never', '-fmessage-length=0',
   ...extra,
   basename(file), '-o', '/dev/null',
 ];
 
 let code;
 try {
-  code = mod.callMain(args);
+  code = mod.callMain([...args]);
 } catch (e) {
   if (e && e.name === 'ExitStatus') code = e.status;
   else { console.error('TRAP:', e); code = -1; }

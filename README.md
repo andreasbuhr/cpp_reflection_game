@@ -4,7 +4,8 @@ A browser game for learning C++26 reflection. You walk around a small 2D world
 and solve puzzles by typing real C++ code, which a real compiler checks inside
 your browser.
 
-**Status:** early feasibility spike. There is no game yet.
+**Status:** the compiler feasibility spike succeeded (see below). There is no
+game yet.
 
 ## Goals
 
@@ -36,28 +37,58 @@ browser, not a code generator, assembler or linker.
 
 ## The spike
 
-[spike/](spike/) answers the one risky question: can GCC's `cc1plus`
-be built as a WebAssembly program and compile reflection code in a browser
-fast enough to be fun?
+[spike/](spike/) answers the one risky question: can GCC's `cc1plus` be built
+as a WebAssembly program and compile reflection code in a browser fast enough
+to be fun? **Yes.**
+
+GCC 16.2.0 `cc1plus`, built unpatched with Emscripten 7.0.5, compiles
+reflection puzzles in a browser tab and prints the same diagnostics as native
+GCC 16.2 on all sample puzzles.
+
+Measured in Chromium on an Apple-silicon laptop, served from localhost:
+
+| What | Result |
+| --- | --- |
+| Simple puzzle with `#include <meta>` | about 230 ms, 111 MB wasm memory |
+| Puzzle with `<meta>`, `<string>`, `<vector>`, `<format>`, `<ranges>`, `<algorithm>` | about 580 ms, 198 MB |
+| Every standard header at once (`<bits/stdc++.h>` + `<meta>`) | about 1.2 s, 349 MB |
+| Per-compile setup (fresh instance + headers) | about 7 ms |
+| `cc1plus.wasm` download | 30.0 MB raw, 7.8 MB Brotli |
+| All standard library headers (502 files) | 9.0 MB raw, 1.1 MB Brotli |
+
+Not measured yet: other browsers, phones, and load time over a real network.
 
 | Path | Contents |
 | --- | --- |
 | [spike/scripts/build-cc1plus.sh](spike/scripts/build-cc1plus.sh) | Builds GCC 16.2 `cc1plus` with Emscripten (host `wasm32-emscripten`) |
+| [spike/scripts/link-cc1plus.sh](spike/scripts/link-cc1plus.sh) | Links it as an ES module for browsers and Node into `spike/out/` |
+| [spike/scripts/pack-sysroot.py](spike/scripts/pack-sysroot.py) | Packs the needed headers into one file for the browser |
 | [spike/scripts/run-node.mjs](spike/scripts/run-node.mjs) | Runs the WebAssembly `cc1plus` on a puzzle under Node |
-| [spike/puzzles/](spike/puzzles/) | Sample puzzles: correct, wrong answer, syntax error |
+| [spike/web/](spike/web/) | Test page: a text box, Ctrl+Enter compiles in a web worker |
+| [spike/puzzles/](spike/puzzles/) | Sample puzzles: correct, wrong answer, syntax error, heavier ones |
 
-Downloads and build trees go to `spike/work/`, which is not checked in.
+Downloads and build trees go to `spike/work/` and build results to
+`spike/out/`; neither is checked in.
 
 ### Reproducing the build
 
-Needs macOS or Linux with `git`, `gmake`, `python3`, a native C/C++ compiler,
-and Docker (only to copy the matching libstdc++ and libc headers out of the
-official `gcc:16.2.0` image).
+Needs macOS or Linux with `git`, `gmake`, `python3`, `node`, a native C/C++
+compiler, and Docker (only to copy the matching libstdc++ and libc headers
+out of the official `gcc:16.2.0` image).
 
 1. Install the Emscripten SDK into `spike/work/emsdk`.
 2. Unpack GCC 16.2.0 into `spike/work/src/gcc-16.2.0` and run
    `contrib/download_prerequisites --no-isl` there.
-3. Run `spike/scripts/build-cc1plus.sh`.
+3. Run `spike/scripts/build-cc1plus.sh`, then `spike/scripts/link-cc1plus.sh`.
+4. Copy `/usr/local/include/c++`, the GCC `include` directory and the needed
+   `/usr/include` files from the `gcc:16.2.0` image into `spike/work/sysroot`,
+   list the headers with `g++ -M`, and pack them with `pack-sysroot.py`.
+   This step is not scripted yet.
+5. Serve `spike/` with any static web server and open `web/index.html`.
+
+Two build workarounds were needed, both in `build-cc1plus.sh`: GCC's garbage
+collector is told to use `malloc` instead of `mmap`, and `psignal` is marked
+as present.
 
 ## Licensing note
 

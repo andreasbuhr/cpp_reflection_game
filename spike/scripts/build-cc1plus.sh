@@ -70,5 +70,7 @@ if [[ "$step" == make || "$step" == all ]]; then
   gmake -j"$JOBS" all-gmp all-mpfr all-mpc all-zlib all-libiberty \
     all-libcpp all-libdecnumber all-libbacktrace all-libcody \
     all-build-libiberty all-build-libcpp all-build-fixincludes configure-gcc
-  gmake -j"$JOBS" -C gcc cc1plus
+  # Go through the top-level Makefile so CC_FOR_BUILD etc. are passed down;
+  # gcc/Makefile on its own would build the generator programs with emcc.
+  gmake -j"$JOBS" all-gcc TARGET-gcc=cc1plus
 fi
