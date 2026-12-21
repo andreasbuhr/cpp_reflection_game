@@ -1,0 +1,165 @@
+// @ts-check
+// The workshop, seen from the front: the tool wall, the counter with its door,
+// and one bench for each corner. Drawn with the hand-drawn pen of the design
+// language. Redrawn only when something changes; Theo has his own layer.
+
+import { Sketch, INK, PAPER } from '../../planning/design-language/tools/sketch.mjs';
+import { C, drawToken } from '../../planning/design-language/tools/glyphs.mjs';
+import { inked } from './theo.js';
+
+export const W = 1280, H = 720, FLOOR = 628;
+
+/** What hangs on the wall for each skill: glyphs of the design language. */
+/** @type {Record<string, string>} */
+export const CARD = {
+  'reflect-type': 'eyebrows int',
+  'info-compare': 'info eq info',
+  'reflect-named': 'eyebrows drawer',
+  'reflect-member': 'eyebrows slot',
+  'identifier-of': 'nametag',
+  'splice-type': 'info to int',
+  'splice-value': 'pop',
+  'splice-member': 'info to slot',
+  'compile-time-only': 'burst door',
+  'consteval-fn': 'bench',
+  'constexpr-vector': 'tray hourglass',
+  'data-members': 'slots keyMaster',
+  'template-for': 'stamp:1 stamp:2 stamp:3',
+  'define-static-array': 'tray to plaque',
+  'enumerators-of': 'dial',
+  'enum-to-name': 'enumr to nametag',
+};
+
+/** The places Theo can use, from left to right. `corner` is an area of the curriculum. */
+export const PLACES = [
+  { id: 'counter', corner: null, name: 'The counter', short: 'Counter', emblem: 'door' },
+  { id: 'bubbles', corner: 'bubbles', name: 'The bubble bench', short: 'Bubbles', emblem: 'wand' },
+  { id: 'names', corner: 'names', name: 'The name tags', short: 'Name tags', emblem: 'nametag' },
+  { id: 'splice', corner: 'splice', name: 'The splice frame', short: 'Splice frame', emblem: 'pop' },
+  { id: 'modern', corner: 'modern', name: 'The new wing', short: 'New wing', emblem: 'stamp:new' },
+  { id: 'crates', corner: 'crates', name: 'The crate openers', short: 'Crates', emblem: 'crate' },
+  { id: 'line', corner: 'line', name: 'The assembly line', short: 'Assembly line', emblem: 'gearStd' },
+  { id: 'values', corner: 'values', name: 'Wands and pins', short: 'Wands & pins', emblem: 'plaque' },
+].map((p, i) => ({ ...p, x: 126 + i * 147 }));
+
+/** @param {number} x @returns {typeof PLACES[number] | null} the place Theo stands at */
+export function placeAt(x) {
+  return PLACES.find((p) => Math.abs(p.x - x) < 56) ?? null;
+}
+
+const TIER = [
+  { rim: '#8a8f98', stars: 0, dash: '5 4', card: null },
+  { rim: C.bronze, stars: 1, dash: undefined, card: '#fffdf6' },
+  { rim: C.silver, stars: 2, dash: undefined, card: '#fffdf6' },
+  { rim: C.gold, stars: 3, dash: undefined, card: '#fff8dc' },
+];
+
+/** @param {any} s @param {number} x @param {number} y @param {number} r @param {string} fill */
+function star(s, x, y, r, fill) {
+  const pts = [];
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.45 : r; pts.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); }
+  s.poly(pts, { fill, single: true, width: 1.1 });
+}
+
+/**
+ * One tool card, 120 x 126 units before scaling. tier 0 is the dashed outline of a tool not earned yet.
+ * @param {any} s @param {string} tokens @param {number} tier @param {number} ox @param {number} oy @param {number} k scale
+ */
+export function drawCard(s, tokens, tier, ox, oy, k) {
+  const t = TIER[tier], locked = tier === 0;
+  s.raw(`<g transform="translate(${ox} ${oy}) scale(${k})">`);
+  s.rrect(7, 12, 106, 102, 12, { fill: t.card ?? undefined, color: t.rim, width: locked ? 2 : 4.5, dash: t.dash });
+  if (!locked) s.rrect(7, 12, 106, 102, 12, { width: 1.3, single: true });
+  for (const hx of [24, 96]) s.circle(hx, 24, 3.2, { fill: locked ? undefined : INK, single: true, dash: locked ? '2 2' : undefined });
+  for (let i = 0; i < t.stars; i++) star(s, 60 + (i - (t.stars - 1) / 2) * 13, 23, 5.5, t.rim);
+  if (locked) s.raw('<g opacity="0.3">');
+  const list = tokens.split(' '), n = list.length, u = [0, 28, 19, 14.5][n];
+  const step = n === 1 ? 0 : n === 2 ? 44 : 33;
+  list.forEach((tok, i) => drawToken(s, tok, 60 + (i - (n - 1) / 2) * step, 68, u));
+  if (locked) s.raw('</g>');
+  s.raw('</g>');
+}
+
+/**
+ * @typedef {object} Scene
+ * @property {{ id: string, tier: number }[]} cards     the skills on the wall, in teaching order
+ * @property {string | null} newAt                      id of the place where a new tool waits
+ * @property {number} orders                            orders on the counter now
+ * @property {number} backRoom                          older orders in the back room
+ * @property {Record<string, number>} earnedAt          earned skills per place id
+ */
+
+/** The whole static picture, as the inside of an <svg viewBox="0 0 1280 720">. @param {Scene} scene */
+export function drawWorkshop(scene) {
+  const s = /** @type {any} */ (new Sketch('workshop', W, H));
+  // the back wall and the floor
+  s.raw(`<rect width="${W}" height="${H}" fill="${PAPER}" stroke="none"/>`);
+  s.raw(`<rect y="${FLOOR - 6}" width="${W}" height="${H - FLOOR + 6}" fill="#efe6d2" stroke="none"/>`);
+  s.line(0, FLOOR - 6, W, FLOOR - 6, { width: 2.2 });
+  for (let x = 40; x < W; x += 172) s.line(x, FLOOR + 14 + (x % 3) * 9, x + 70, FLOOR + 14 + (x % 3) * 9, { single: true, opacity: 0.25 });
+
+  // the tool wall: a pegboard with one card per skill
+  const bx = 150, by = 22, bw = 980, bh = 268;
+  s.rrect(bx, by, bw, bh, 14, { fill: '#f3e9d2', width: 2.4 });
+  for (let x = bx + 30; x < bx + bw - 10; x += 46) for (let y = by + 24; y < by + bh - 10; y += 44) s.raw(`<circle cx="${x}" cy="${y}" r="1.6" fill="${INK}" opacity="0.16" stroke="none"/>`);
+  scene.cards.forEach((card, i) => {
+    const col = i % 8, row = Math.floor(i / 8);
+    drawCard(s, CARD[card.id] ?? 'info', card.tier, bx + 22 + col * 118, by + 8 + row * 126, 0.98);
+  });
+
+  for (const p of PLACES) {
+    const x = p.x;
+    if (p.id === 'counter') {
+      // the door to the running program, and the counter in front of it
+      s.rect(x - 46, 340, 92, FLOOR - 6 - 340, { fill: '#d9c9a6', width: 2.2 });
+      s.rect(x - 30, 362, 60, 70, { fill: C.blue, single: true });
+      s.line(x, 362, x, 432, { single: true }); s.line(x - 30, 397, x + 30, 397, { single: true });
+      s.circle(x + 30, 500, 4.5, { fill: C.brass, single: true });
+      s.rect(x - 66, 548, 132, FLOOR - 6 - 548, { fill: C.wood, width: 2.2 });
+      s.rect(x - 74, 536, 148, 14, { fill: C.woodLight, width: 2.2 });
+      // the bell
+      s.arc(x + 44, 536, 13, Math.PI, 2 * Math.PI, { fill: C.brass, width: 1.8 });
+      s.circle(x + 44, 520, 2.6, { fill: INK, single: true });
+      // waiting orders: slips on the counter
+      const n = Math.min(scene.orders, 5);
+      for (let i = 0; i < n; i++) {
+        const sx = x - 58 + i * 17, sy = 512 - (i % 2) * 5;
+        s.raw(`<g class="slip-wait" style="animation-delay:${-i * 0.23}s">`);
+        s.rect(sx, sy, 15, 21, { fill: C.note, single: true, width: 1.3 });
+        s.line(sx + 3, sy + 7, sx + 12, sy + 7, { single: true, width: 1 }); s.line(sx + 3, sy + 12, sx + 10, sy + 12, { single: true, width: 1 });
+        s.raw('</g>');
+      }
+      if (scene.backRoom > 0) s.text(x, 470, `+${scene.backRoom} in the back`, { size: 13, rot: -2 });
+    } else {
+      // a workbench
+      s.rect(x - 56, 548, 112, 13, { fill: C.woodLight, width: 2.2 });
+      s.line(x - 46, 561, x - 50, FLOOR - 6, { width: 3 }); s.line(x + 46, 561, x + 50, FLOOR - 6, { width: 3 });
+      s.line(x - 47, 590, x + 47, 590, { single: true });
+      const done = scene.earnedAt[p.id] ?? 0;
+      for (let i = 0; i < Math.min(done, 5); i++) s.rect(x - 44 + i * 18, 533, 13, 14, { fill: [C.tile, C.sticker, C.stencil, C.machine, C.green][i], single: true, width: 1.3 });
+    }
+    // the sign: an emblem on a round board, and the name
+    s.line(x - 18, 300, x - 16, 336, { single: true }); s.line(x + 18, 300, x + 16, 336, { single: true });
+    if (p.id !== 'counter') {
+      s.circle(x, 372, 38, { fill: '#fffdf6', width: 2.2 });
+      drawToken(s, p.emblem, x, 372, 21);
+    }
+    const ty = p.id === 'counter' ? 322 : 428;
+    s.rrect(x - 62, ty - 13, 124, 26, 8, { fill: '#fffdf6', single: true, width: 1.4 });
+    s.text(x, ty, p.short, { size: 15.5, weight: 700, rot: 0 });
+    if (scene.newAt === p.id) {
+      s.raw('<g class="bounce">');
+      star(s, x + 44, 338, 17, C.gold);
+      s.text(x + 44, 339, 'new', { size: 10.5, weight: 700, rot: -8 });
+      s.raw('</g>');
+    }
+  }
+  return inked(s.out.join(''));
+}
+
+/** A single card as a small picture, for lists. @param {string} id @param {number} tier @param {number} px */
+export function cardSvg(id, tier, px) {
+  const s = /** @type {any} */ (new Sketch(`card:${id}`, 120, 126));
+  drawCard(s, CARD[id] ?? 'info', tier, 0, 0, 1);
+  return `<svg viewBox="0 0 120 126" width="${px}" height="${Math.round(px * 1.05)}">${inked(s.out.join(''))}</svg>`;
+}

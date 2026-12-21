@@ -1,3 +1,4 @@
+// @ts-nocheck  (data)
 // One award per std::meta function. Each entry:
 //   [name, centre glyphs, what the function does, options]
 // Centre glyphs are names from tools/glyphs.mjs ("+x" / "-x" add a plus or

@@ -1,0 +1,101 @@
+# The game
+
+A first playable prototype: the workshop on one screen, Theo, the counter,
+seven benches and the first 16 of the 76 skills.
+
+Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
+
+## What is in it
+
+- **The workshop**, seen from the front. Theo walks left and right. At a bench
+  he learns a new tool: a short lesson, then a first order. At the counter he
+  serves the orders that are due.
+- **Orders** in four forms: write, fill in, predict, repair. Each of the 16
+  skills has 3 or 4 kinds of order with several variations: 301 orders in all.
+  Every answer is checked by the real compiler in the browser.
+- **The schedule** from [the gameplay note](../planning/gameplay/README.md):
+  the ladder of gaps (4 hours, 1 day, 3, 7, 16, 35 days), tiers (bronze, silver
+  after a week, gold after a month), at most five orders per sitting with a
+  back room for the rest, three steps of hints, and the dance that grows with
+  a run of first tries.
+- **Saving** in the browser's localStorage, with a version number and a place
+  for migrations. Nothing is sent anywhere.
+- **Offline**: after the first visit the game, the compiler and the headers
+  are kept by a service worker.
+
+Not in it yet: the other 60 skills, commissions, the free bench, surprises,
+sound, the full welcome after a long absence, any browser but Chromium.
+
+## Keys
+
+| Where | Key | What it does |
+|---|---|---|
+| Workshop | ← → or A D | walk |
+| | Enter | use the place Theo stands at |
+| | P | practise a tool of this bench (does not move the schedule) |
+| | T | the tool wall as a list |
+| | H, J | for testing: 4 hours later, a day later |
+| Order | Enter | compile (⌘ Enter or Ctrl Enter when the gap has several lines) |
+| | Ctrl H | a hint: a nudge, then the name of the tool, then the solution |
+| | Esc | step away |
+| Tool wall | X, then X | delete all progress |
+
+## How it is built
+
+Plain JavaScript modules, HTML, CSS and SVG. There is **no build step**: the
+files in this folder are what the browser runs. The only compiled part is the
+C++ compiler, which comes from [spike/](../spike/).
+
+| File | What it holds |
+|---|---|
+| [index.html](index.html), [style.css](style.css) | the page and its look; all sizes scale with the window |
+| [src/main.js](src/main.js) | the game: walking, lessons, orders, the tool wall, keys |
+| [src/schedule.js](src/schedule.js) | the rules of repetition; everything is derived from the log of answers |
+| [src/save.js](src/save.js) | the saved data, its version and migrations |
+| [src/content.js](src/content.js) | lessons and order templates for each skill |
+| [src/orders.js](src/orders.js) | turns a template into an order, and an order into source text |
+| [src/diagnostics.js](src/diagnostics.js) | reads the compiler's messages |
+| [src/editor.js](src/editor.js), [src/highlight.js](src/highlight.js) | the code view with its gap; syntax colours |
+| [src/compiler.js](src/compiler.js), [src/compiler-worker.js](src/compiler-worker.js) | the compiler in its own thread |
+| [src/theo.js](src/theo.js), [src/world.js](src/world.js) | Theo and the workshop, drawn live with the design language's own drawing code |
+| [sw.js](sw.js) | the service worker that makes the game work offline |
+| [fonts/](fonts/) | JetBrains Mono, under the SIL Open Font License |
+
+The game takes three things from other folders, so that each exists only
+once: the list of skills from
+[planning/curriculum/data/skills.mjs](../planning/curriculum/data/skills.mjs),
+the drawing code from
+[planning/design-language/tools/](../planning/design-language/tools/), and the
+compiler from `spike/out/`.
+
+## Checks
+
+Run from the top of the repository. Node is needed, and `npm install` once
+(it installs TypeScript, which is used only as a checker).
+
+| Command | What it checks |
+|---|---|
+| `npm run check` | types in all game scripts (TypeScript reads the JSDoc notes) |
+| `npm test` | the schedule, saving and migrations, the orders, highlighting, and that the website gets every file the game loads |
+| `npm run orders` | compiles all 301 orders with the WebAssembly compiler: each must pass with its answer and fail without it |
+| `npm run all` | all three |
+
+To play locally, serve the top of the repository with any static web server
+and open `game/`. The service worker is left out on localhost unless the
+address ends in `?sw`; to try offline use, build the site with
+`spike/scripts/build-site.sh` and serve `spike/site/`.
+
+## Adding a skill
+
+1. The skill is already in the curriculum. Add its lesson to `LESSONS` and its
+   order templates to `TEMPLATES` in [src/content.js](src/content.js).
+2. Give it a card in `CARD` in [src/world.js](src/world.js), and its corner a
+   bench in `PLACES` if it has none.
+3. Run `npm run all`.
+
+## Changing the saved data
+
+Raise `VERSION` in [src/save.js](src/save.js) and add a function to
+`MIGRATIONS` that turns the previous version into the new one. Old saves are
+then carried forward when they are loaded. Never change the meaning of an
+existing field without a migration.

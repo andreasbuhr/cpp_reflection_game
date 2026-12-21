@@ -1,3 +1,4 @@
+// @ts-nocheck  (plain drawing code; the game checks its own files only)
 // Sheets and animations of the figure. Called by build.mjs.
 // An animation is a list of frames; each frame is drawn afresh, so the line
 // "boils" a little from frame to frame, as in hand-drawn film.
@@ -115,6 +116,9 @@ function reflectFrame(s, i) {
     if (grow > 0.3) drawToken(s, 'int:3', bx, by + 1, r * 0.5);
   }
 }
+
+// The game draws these live, frame by frame.
+export { MOVES, reflectFrame };
 
 // -------------------------------------------------------------- animations
 function frameGroup(seed, w, h, draw) {

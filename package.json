@@ -1,0 +1,15 @@
+{
+  "name": "cpp-reflection-game",
+  "private": true,
+  "type": "module",
+  "description": "A browser game for learning C++26 reflection. No build step: the files in game/ are what runs.",
+  "scripts": {
+    "check": "tsc -p game",
+    "test": "node --test \"game/test/*.test.js\"",
+    "orders": "node game/tools/check-orders.mjs",
+    "all": "npm run check && npm test && npm run orders"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
+  }
+}

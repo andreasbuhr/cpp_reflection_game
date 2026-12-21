@@ -1,3 +1,4 @@
+// @ts-nocheck  (plain drawing code; the game checks its own files only)
 // The symbol vocabulary of the design language. Every glyph draws one idea
 // into a square of half-size u centred on (x, y). Entities, operators and
 // award cards are all composed from these same glyphs, so a symbol learned in

@@ -1,0 +1,517 @@
+// @ts-check
+// The game: Theo walks through his workshop, learns tools at the benches and
+// serves orders at the counter. This file ties the parts together; the rules
+// are in schedule.js, the content in content.js.
+
+import { PLAYABLE, SKILL, TEMPLATES, LESSONS, givenFor } from './content.js';
+import { pickOrder, sourceFor, missingUses } from './orders.js';
+import { parse, summarize } from './diagnostics.js';
+import * as S from './schedule.js';
+import { load, store } from './save.js';
+import { Compiler } from './compiler.js';
+import { CodeView, staticCode, esc } from './editor.js';
+import { Theo, danceMoves } from './theo.js';
+import { PLACES, FLOOR, placeAt, drawWorkshop, cardSvg } from './world.js';
+
+/** @param {string} id */
+const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+const TIER_WORD = ['not learned yet', 'bronze', 'silver', 'gold'];
+const FORM_WORD = { write: 'Write', fill: 'Fill in', predict: 'Predict', fix: 'Repair' };
+const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+const params = new URLSearchParams(location.search);
+
+// ---------------------------------------------------------------- the save
+const loaded = load(localStorage, Date.now());
+let save = loaded.save;
+let saveProblem = loaded.problem;
+const now = () => Date.now() + save.clockOffset;
+function persist() {
+  save.lastVisit = now();
+  if (!store(localStorage, save)) saveProblem = 'Progress could not be saved in this browser.';
+}
+
+/** Everything that follows from the save at this moment. */
+function look() {
+  const t = now();
+  const statuses = S.derive(save.log);
+  const sitting = S.currentSitting(save.sitting, t);
+  const queue = S.counterQueue(statuses, sitting, t);
+  const nextId = S.nextNewSkill(PLAYABLE, statuses);
+  return { t, statuses, sitting, queue, next: nextId ? SKILL.get(nextId) ?? null : null };
+}
+
+// ------------------------------------------------------------------ pieces
+const compiler = new Compiler();
+const theo = new Theo($('theo'), { x: 0, y: FLOOR + 10, h: 128 });
+const big = new Theo($('theo-big'), { x: 150, y: 216, h: 112 });
+let theoX = PLACES[1].x - 74;
+/** @type {'walk' | 'sheet' | 'wall'} */
+let mode = 'walk';
+const held = new Set();
+let danced = 0;
+
+// ------------------------------------------------------------- the workshop
+function refresh() {
+  const v = look();
+  /** @type {Record<string, number>} */
+  const earnedAt = {};
+  for (const s of PLAYABLE) if (v.statuses.has(s.id)) earnedAt[s.area] = (earnedAt[s.area] ?? 0) + 1;
+  $('scene').innerHTML = drawWorkshop({
+    cards: PLAYABLE.map((s) => ({ id: s.id, tier: v.statuses.get(s.id)?.tier ?? 0 })),
+    newAt: v.next && v.queue.set.length === 0 ? v.next.area : null,
+    orders: v.queue.set.length,
+    backRoom: v.queue.backRoom.length,
+    earnedAt,
+  });
+  showPrompt();
+  showStatus();
+}
+
+/** How often "back in ..." reads. @param {number} ms */
+const backIn = (ms) => (ms <= 0 ? 'now' : `in ${S.inWords(ms)}`);
+
+function showPrompt() {
+  const v = look();
+  const place = placeAt(theoX);
+  const orders = v.queue.set.length, back = v.queue.backRoom.length;
+  let html = '';
+  if (!place) {
+    if (orders) html = `${orders === 1 ? 'An order waits' : `${orders} orders wait`} at the counter. <kbd>←</kbd> <kbd>→</kbd> walk`;
+    else if (v.next) html = `A new tool waits at ${placeName(v.next.area)}. <kbd>←</kbd> <kbd>→</kbd> walk`;
+    else html = 'All is quiet. <kbd>←</kbd> <kbd>→</kbd> walk';
+  } else if (place.id === 'counter') {
+    if (orders) html = `<b>The counter.</b> ${orders === 1 ? 'One order waits' : `${orders} orders wait`}. <kbd>Enter</kbd> serve`;
+    else if (back) html = `<b>The counter.</b> This sitting is done. ${back === 1 ? 'One older order waits' : `${back} older orders wait`} in the back room. <kbd>Enter</kbd> take one`;
+    else {
+      const due = S.nextDue(v.statuses);
+      html = due === null ? '<b>The counter.</b> No orders yet. Learn a tool at a bench, and customers will come.'
+        : `<b>The counter.</b> No orders. The next one comes ${backIn(due - v.t)}.`;
+    }
+  } else {
+    const earned = PLAYABLE.filter((s) => s.area === place.corner && v.statuses.has(s.id)).length;
+    const practise = earned ? ` · <kbd>P</kbd> practise` : '';
+    if (v.next && v.next.area === place.corner) {
+      html = orders ? `<b>${place.name}.</b> A new tool waits here, but first the orders at the counter.${practise}`
+        : `<b>${place.name}.</b> New tool: ${esc(v.next.title)}. <kbd>Enter</kbd> learn it${practise}`;
+    } else if (earned) html = `<b>${place.name}.</b> ${earned === 1 ? 'One tool' : `${earned} tools`} of yours. <kbd>P</kbd> practise`;
+    else html = `<b>${place.name}.</b> Nothing to do here yet.`;
+  }
+  $('prompt').innerHTML = html;
+}
+
+/** @param {string} corner */
+function placeName(corner) {
+  const p = PLACES.find((q) => q.corner === corner);
+  return p ? p.name.replace(/^The /, 'the ').replace(/^Wands/, 'wands') : 'a bench';
+}
+
+function showStatus() {
+  const lines = [];
+  if (compiler.state === 'loading') lines.push('the compiler is warming up…');
+  if (compiler.state === 'failed') lines.push('<span class="warn">the compiler did not load</span>');
+  if (save.clockOffset) lines.push(`test clock: +${S.inWords(save.clockOffset)}`);
+  if (saveProblem) lines.push(`<span class="warn">${esc(saveProblem)}</span>`);
+  $('status').innerHTML = lines.join('<br>');
+}
+
+$('keys').innerHTML = '<kbd>←</kbd> <kbd>→</kbd> walk · <kbd>Enter</kbd> use · <kbd>T</kbd> tool wall<br>for testing: <kbd>H</kbd> 4 hours later · <kbd>J</kbd> a day later';
+
+let toastTimer = 0;
+/** @param {string} html @param {number} [ms] */
+function toast(html, ms = 3200) {
+  const el = $('toast');
+  el.innerHTML = html;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => { el.hidden = true; }, ms);
+}
+
+/** Enter at a place. */
+function use() {
+  const v = look();
+  const place = placeAt(theoX);
+  if (!place) return;
+  if (place.id === 'counter') {
+    if (v.queue.set.length) {
+      const [first, ...rest] = v.queue.set;
+      openOrder(first, 'order', { rest, index: 1, total: v.queue.set.length, firsts: 0 });
+    } else if (v.queue.backRoom.length) {
+      openOrder(v.queue.backRoom[0], 'order', { rest: [], index: 0, total: 0, firsts: 0 });
+    }
+    return;
+  }
+  if (v.next && v.next.area === place.corner && v.queue.set.length === 0) openLesson(v.next.id);
+}
+
+/** P at a bench: one more order for a tool of this corner, outside the schedule. */
+function practise() {
+  const v = look();
+  const place = placeAt(theoX);
+  if (!place || !place.corner) return;
+  const mine = PLAYABLE.filter((s) => s.area === place.corner && v.statuses.has(s.id));
+  if (!mine.length) return;
+  // The tool that was answered least often comes first.
+  mine.sort((a, b) => (save.asked[a.id] ?? 0) - (save.asked[b.id] ?? 0));
+  openOrder(mine[0].id, 'extra', { rest: [], index: 0, total: 0, firsts: 0 });
+}
+
+/** The test keys: let time pass. @param {number} ms */
+function later(ms) {
+  save.clockOffset += ms;
+  persist();
+  refresh();
+  const v = look();
+  toast(`${S.inWords(ms)[0].toUpperCase()}${S.inWords(ms).slice(1)} later. ${v.queue.set.length ? `${v.queue.set.length === 1 ? 'An order waits' : `${v.queue.set.length} orders wait`} at the counter.` : 'No orders yet.'}`, 2200);
+}
+
+// ----------------------------------------------------------------- the sheet
+/**
+ * @typedef {{ rest: string[], index: number, total: number, firsts: number }} Run  the orders of a set at the counter
+ * @typedef {{ kind: 'lesson', skill: string } | { kind: 'intro' } | {
+ *   kind: 'order', skill: string, why: 'learn' | 'order' | 'extra', order: import('./orders.js').Order, view: CodeView,
+ *   attempts: number, hints: number, shown: boolean, state: 'typing' | 'compiling' | 'done', doneAt: number, run: Run }} Sheet
+ */
+/** @type {Sheet | null} */
+let sheet = null;
+
+/** @param {string} html */
+function showSheet(html) {
+  mode = 'sheet';
+  held.clear();
+  $('slip').innerHTML = html;
+  $('caption').innerHTML = '';
+  $('sheet').hidden = false;
+  big.gold = false;
+  big.play([]);
+  big.setLoop('idle');
+}
+
+function closeSheet() {
+  sheet = null;
+  mode = 'walk';
+  $('sheet').hidden = true;
+  theo.setLoop('idle');
+  refresh();
+}
+
+function openIntro() {
+  sheet = { kind: 'intro' };
+  showSheet(`
+    <header><span class="form f-new">Welcome</span><span class="what"></span></header>
+    <h1>You are Theo. This is your workshop.</h1>
+    <div class="lesson">
+      <p>Here you learn the tools of C++26 reflection, one at a time, by using them. A real compiler checks everything you type.</p>
+      <p>At a <b>bench</b> you learn a new tool. Later, customers bring <b>orders</b> to the counter that need the tools you know: first after a few hours, then after a day, then after longer and longer breaks. That is how the tools stay with you.</p>
+      <p>Ten minutes a day are enough: five in the morning, five after lunch. Everything is played on the keyboard, and everything stays in this browser.</p>
+    </div>
+    <footer><span><kbd>Enter</kbd> into the workshop</span></footer>`);
+  big.play(['browWave', 'browWave']);
+}
+
+/** @param {string} id */
+function openLesson(id) {
+  const skill = /** @type {NonNullable<ReturnType<typeof SKILL.get>>} */ (SKILL.get(id));
+  sheet = { kind: 'lesson', skill: id };
+  const given = givenFor(skill.code);
+  showSheet(`
+    <header><span class="form f-new">New tool</span><span class="what">${esc(placeName(skill.area))}</span><span class="count">${skill.since ? `since ${esc(skill.since)}` : ''}</span></header>
+    <h1>${esc(skill.title)}</h1>
+    <div class="lesson">${LESSONS[id].map((p) => `<p>${esc(p)}</p>`).join('')}</div>
+    ${given ? `<div class="given-label">The example takes these as given:</div><div class="code given">${staticCode(given)}</div>` : ''}
+    <div class="code static">${staticCode(skill.code)}</div>
+    <footer><span><kbd>Enter</kbd> try it</span><span><kbd>Esc</kbd> step away</span></footer>`);
+  big.setLoop('think');
+}
+
+/**
+ * @param {string} id
+ * @param {'learn' | 'order' | 'extra'} why
+ * @param {Run} run
+ */
+function openOrder(id, why, run) {
+  const skill = /** @type {NonNullable<ReturnType<typeof SKILL.get>>} */ (SKILL.get(id));
+  const order = pickOrder(id, TEMPLATES[id], save.asked[id] ?? 0, save.recent[id], Math.random);
+  const count = why === 'learn' ? 'first try with the new tool' : why === 'extra' ? 'practice' : run.total ? `order ${run.index} of ${run.total}` : 'from the back room';
+  showSheet(`
+    <header><span class="form f-${order.form}">${FORM_WORD[order.form]}</span><span class="what">${esc(skill.title)}</span><span class="count">${count}</span></header>
+    <p class="ask">${esc(order.ask)}</p>
+    <div class="code" id="code"></div>
+    <div class="verdict" id="verdict"></div>
+    <pre class="details" id="details" hidden></pre>
+    <div class="hints" id="hints"></div>
+    <footer id="foot"></footer>`);
+  const view = new CodeView($('code'), order, { onSubmit: submit, onChange: () => {} });
+  sheet = { kind: 'order', skill: id, why, order, view, attempts: 0, hints: 0, shown: false, state: 'typing', doneAt: 0, run };
+  foot();
+  view.focus();
+}
+
+function foot() {
+  if (!sheet || sheet.kind !== 'order') return;
+  const o = sheet;
+  if (o.state === 'done') {
+    $('foot').innerHTML = `<span><kbd>Enter</kbd> ${o.run.rest.length ? 'next order' : 'back to the workshop'}</span>`;
+    return;
+  }
+  const next = o.hints < o.order.hints.length ? ['a nudge', 'the name of the tool'][o.hints] ?? 'a hint' : o.shown ? null : 'the solution';
+  const mac = /Mac/.test(navigator.platform);
+  $('foot').innerHTML = `<span><kbd>${o.order.multiline ? (mac ? '⌘ Enter' : 'Ctrl Enter') : 'Enter'}</kbd> compile</span>`
+    + (next ? `<span><kbd>Ctrl H</kbd> ${next}</span>` : '') + '<span><kbd>Esc</kbd> step away</span>';
+}
+
+/** @param {string} text @param {'' | 'bad' | 'good' | 'wait'} kind @param {string[]} [details] */
+function verdict(text, kind, details = []) {
+  const v = $('verdict');
+  v.textContent = text;
+  v.className = `verdict ${kind}`;
+  const d = $('details');
+  d.hidden = details.length === 0;
+  d.textContent = details.join('\n');
+}
+
+async function submit() {
+  if (!sheet || sheet.kind !== 'order' || sheet.state !== 'typing') return;
+  const o = sheet;
+  const typed = o.view.value;
+  if (!typed.trim()) { verdict('Type your code into the yellow gap first.', ''); return; }
+  o.state = 'compiling';
+  o.view.lock(true);
+  big.setLoop('think');
+  verdict(compiler.state === 'ready' ? 'Compiling…' : 'The compiler is still warming up. One moment…', 'wait');
+  const { source, hidden } = sourceFor(o.order, typed);
+  const r = await compiler.compile(source);
+  if (sheet !== o) return;                       // stepped away meanwhile
+  big.setLoop('idle');
+  const back = () => { o.state = 'typing'; o.view.lock(false); o.view.focus(); foot(); };
+  if (r.failed || r.exitCode < 0) {
+    verdict('The compiler could not be loaded. Check the connection, then compile again.', 'bad', [r.output.trim()]);
+    return back();
+  }
+  const sum = summarize(parse(r.output, hidden), r.exitCode);
+  const missing = r.exitCode === 0 ? missingUses(o.order, typed) : [];
+  if (r.exitCode === 0 && missing.length === 0) return solved(o);
+  o.attempts++;
+  if (r.exitCode === 0) verdict(`It compiles, but it goes around the task. The order asks you to use ${missing.join(' and ')}.`, 'bad');
+  else { verdict(sum.headline, 'bad', sum.details.slice(0, 8)); o.view.mark(sum.line); }
+  $('caption').textContent = 'Not yet.';
+  big.play(['notYet'], () => { if (sheet === o && o.state === 'typing') $('caption').textContent = ''; });
+  back();
+}
+
+/** @param {Extract<Sheet, { kind: 'order' }>} o */
+function solved(o) {
+  const t = now();
+  /** @type {S.Entry['result']} */
+  const result = o.shown ? 'shown' : o.attempts > 0 || o.hints > 0 ? 'retry' : 'first';
+  /** @type {S.Entry} */
+  const entry = { skill: o.skill, t, result, kind: o.why };
+  const { status, counted, tierUp } = S.apply(S.derive(save.log).get(o.skill), entry);
+  save.log.push(entry);
+  if (o.why === 'order') {
+    const sitting = S.currentSitting(save.sitting, t);
+    save.sitting = { start: sitting.start, served: sitting.served + 1 };
+  }
+  save.asked[o.skill] = (save.asked[o.skill] ?? 0) + 1;
+  save.recent[o.skill] = o.order.key;
+  persist();
+  if (result === 'first') o.run.firsts++;
+
+  const run = S.firstTryRun(save.log, save.sitting?.start ?? t - S.SITTING_GAP);
+  const dance = S.danceFor({ tierUp, tier: status.tier, run, result });
+  const title = SKILL.get(o.skill)?.title ?? o.skill;
+  const again = `It comes back ${backIn(status.due - t)}.`;
+  let line;
+  if (o.why === 'learn') line = `A new tool on your wall: ${title}. ${again}`;
+  else if (tierUp) line = `${status.tier === 3 ? 'Gold! Remembered after more than a month.' : 'Silver! Remembered after more than a week.'} ${again}`;
+  else if (!counted) line = `It compiles. Practice does not move the schedule: the order comes ${backIn(status.due - t)}.`;
+  else if (result === 'first') line = `It compiles. Remembered at the first try. ${again}`;
+  else if (result === 'retry') line = `It compiles. That one was shaky, so it keeps its place. ${again}`;
+  else line = `It compiles. You typed it from the solution, so it comes back tomorrow.`;
+  verdict(line, 'good');
+  $('caption').innerHTML = `${result === 'shown' ? 'Done.' : ['Yes!', 'There it is!', 'It holds!', 'Clean!'][danced % 4]}${run >= 2 ? `<span class="run">${run} in a row at the first try</span>` : ''}`;
+  o.state = 'done';
+  o.doneAt = performance.now();
+  o.view.lock(true);
+  o.view.clearMarks();
+  foot();
+  big.gold = dance === 'gold';
+  const moves = danceMoves(dance, danced++);
+  const first = o.why === 'learn' && SKILL.get(o.skill)?.area === 'bubbles' && o.skill === 'reflect-type';
+  big.play(first ? ['reflect', ...moves] : moves);
+}
+
+function hint() {
+  if (!sheet || sheet.kind !== 'order' || sheet.state !== 'typing') return;
+  const o = sheet;
+  if (o.hints < o.order.hints.length) o.hints++;
+  else o.shown = true;
+  const labels = ['A nudge', 'The tool'];
+  $('hints').innerHTML = o.order.hints.slice(0, o.hints).map((h, i) => `<div class="hint-label">${labels[i] ?? 'Hint'}</div><p>${esc(h)}</p>`).join('')
+    + (o.shown ? `<div class="hint-label">The solution. Type it yourself; the order then comes back tomorrow.</div><div class="code static">${staticCode(o.order.answer)}</div>` : '');
+  foot();
+  o.view.focus();
+}
+
+function stepAway() {
+  const wasOrder = sheet?.kind === 'order' && sheet.state !== 'done';
+  const why = sheet?.kind === 'order' ? sheet.why : null;
+  closeSheet();
+  if (wasOrder) toast(why === 'order' ? 'You step away. The order stays on the counter.' : 'You step away. Nothing is lost.', 1800);
+}
+
+/** Enter on a sheet that is not waiting for code. */
+function onward() {
+  if (!sheet) return;
+  if (sheet.kind === 'intro') { closeSheet(); return; }
+  if (sheet.kind === 'lesson') { openOrder(sheet.skill, 'learn', { rest: [], index: 0, total: 0, firsts: 0 }); return; }
+  if (sheet.state !== 'done' || performance.now() - sheet.doneAt < 500) return;
+  const { run, why } = sheet;
+  if (run.rest.length) { openOrder(run.rest[0], 'order', { ...run, rest: run.rest.slice(1), index: run.index + 1 }); return; }
+  closeSheet();
+  const v = look();
+  if (why === 'order' && run.total > 0) {
+    const more = v.queue.backRoom.length ? ` ${v.queue.backRoom.length} older ${v.queue.backRoom.length === 1 ? 'order waits' : 'orders wait'} in the back room, if you like.` : v.next ? ` A new tool waits at ${placeName(v.next.area)}.` : '';
+    toast(`${run.total === 1 ? 'The order is done.' : `The set is done: ${run.firsts} of ${run.total} at the first try.`}${more}`, 4200);
+    theo.play(['jump']);
+  } else if (why === 'learn') {
+    const learnedToday = save.log.filter((e) => e.kind === 'learn' && v.t - e.t < 16 * S.HOUR).length;
+    if (!v.next) toast('That was the last tool of this first part of the workshop. The orders will keep them fresh.', 4200);
+    else if (learnedToday === 2) toast('Two new tools today. That is a good day; more if you like.', 3200);
+  }
+}
+
+// -------------------------------------------------------------- the tool wall
+let deleteArmed = false;
+function openWall() {
+  mode = 'wall';
+  held.clear();
+  deleteArmed = false;
+  const v = look();
+  const rows = PLAYABLE.map((s) => {
+    const st = v.statuses.get(s.id);
+    const when = !st ? 'not learned yet' : st.due <= v.t ? 'an order is waiting' : `next order ${backIn(st.due - v.t)}`;
+    return `<div class="tool${st ? '' : ' none'}">${cardSvg(s.id, st?.tier ?? 0, 60)}<span class="name">${esc(s.title)}${st ? ` · ${TIER_WORD[st.tier]}` : ''}</span><span class="when${st && st.due <= v.t ? ' due' : ''}">${when}</span></div>`;
+  }).join('');
+  const count = (/** @type {number} */ tier) => [...v.statuses.values()].filter((st) => st.tier === tier).length;
+  const offline = 'serviceWorker' in navigator && navigator.serviceWorker.controller && compiler.state === 'ready';
+  $('wall').innerHTML = `
+    <h1>Your tool wall</h1>
+    <div class="tools">${rows}</div>
+    <footer>
+      <span>${v.statuses.size} of ${PLAYABLE.length} tools · ${count(1)} bronze, ${count(2)} silver, ${count(3)} gold · ${save.log.length} answers</span>
+      <span>Bronze: used once. Silver: remembered after a week. Gold: after a month.</span>
+      <span>Saved in this browser only. ${offline ? 'Works without internet.' : ''}</span>
+      <span>Compiler: ${compiler.version ? esc(compiler.version) : 'GCC'}, under the GPL (<a href="../spike/web/licenses.html">licenses and source</a>). Code font: JetBrains Mono (<a href="fonts/JetBrainsMono-OFL.txt">OFL</a>).</span>
+      <span><kbd>Esc</kbd> close · <kbd>X</kbd> <span class="danger" id="del">delete all progress</span></span>
+    </footer>`;
+  $('wall').hidden = false;
+}
+function closeWall() { mode = 'walk'; $('wall').hidden = true; refresh(); }
+
+// ---------------------------------------------------------------------- keys
+document.addEventListener('keydown', (e) => {
+  if (e.isComposing) return;
+  if (mode === 'sheet') {
+    if (e.key === 'Escape') { e.preventDefault(); stepAway(); }
+    else if ((e.ctrlKey || e.altKey) && e.code === 'KeyH') { e.preventDefault(); hint(); }
+    else if (e.key === 'Enter' && !e.repeat && !(sheet?.kind === 'order' && sheet.state !== 'done')) { e.preventDefault(); onward(); }
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (mode === 'wall') {
+    if (e.code === 'KeyX' && !e.repeat) {
+      if (!deleteArmed) { deleteArmed = true; $('del').textContent = 'press X again to delete everything, any other key to keep it'; }
+      else { localStorage.removeItem('cpp-reflection-game.save'); location.reload(); }
+      return;
+    }
+    if (deleteArmed) { deleteArmed = false; $('del').textContent = 'delete all progress'; }
+    if (e.key === 'Escape' || e.code === 'KeyT' || e.key === 'Enter') { e.preventDefault(); closeWall(); }
+    return;
+  }
+  if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) { held.add(e.code); e.preventDefault(); return; }
+  if (e.repeat) return;
+  if (e.key === 'Enter' || e.code === 'Space' || e.code === 'KeyE') { e.preventDefault(); use(); }
+  else if (e.code === 'KeyP') practise();
+  else if (e.code === 'KeyT') openWall();
+  else if (e.code === 'KeyH') later(4 * S.HOUR);
+  else if (e.code === 'KeyJ') later(S.DAY);
+});
+document.addEventListener('keyup', (e) => held.delete(e.code));
+window.addEventListener('blur', () => held.clear());
+$('sheet').addEventListener('mousedown', (e) => {
+  // The game is played on the keyboard: a click never takes the typing place away.
+  if (sheet?.kind === 'order' && !(e.target instanceof HTMLTextAreaElement)) { e.preventDefault(); sheet.view.area.focus({ preventScroll: true }); }
+});
+
+// ---------------------------------------------------------------------- loop
+let last = performance.now(), lastPlace = placeAt(theoX)?.id ?? null;
+function step() {
+  const t = performance.now();
+  const dt = Math.min(0.1, (t - last) / 1000);
+  last = t;
+  if (mode === 'sheet') { big.tick(dt); return; }
+  const dir = mode === 'walk' ? (held.has('ArrowRight') || held.has('KeyD') ? 1 : 0) - (held.has('ArrowLeft') || held.has('KeyA') ? 1 : 0) : 0;
+  if (dir) {
+    if (theo.busy) theo.play([]);               // walking ends a dance
+
+    theoX = Math.max(46, Math.min(1234, theoX + dir * 340 * dt));
+    const here = placeAt(theoX)?.id ?? null;
+    if (here !== lastPlace) { lastPlace = here; showPrompt(); }
+  }
+  theo.dir = dir;
+  theo.setLoop(dir ? 'walk' : 'idle');
+  theo.tick(dt);
+  $('theo').setAttribute('transform', `translate(${theoX.toFixed(1)} 0)`);
+}
+function frame() { step(); requestAnimationFrame(frame); }
+// A browser may hold animation frames back, for instance while the window is
+// covered. A timer keeps the game moving then.
+setInterval(() => { if (performance.now() - last > 90) step(); }, 45);
+
+// --------------------------------------------------------------------- start
+/** The service worker keeps a copy of every file, so the game works without a connection. */
+async function goOffline() {
+  // During development the files change all the time, and there is no service
+  // worker at the top of the repository: it is used only with ?sw, on a built site.
+  const wanted = 'serviceWorker' in navigator && (!local || params.has('sw'));
+  try {
+    if (!wanted) {
+      for (const r of await navigator.serviceWorker?.getRegistrations() ?? []) await r.unregister();
+      return;
+    }
+    const had = !!navigator.serviceWorker.controller;
+    // On the website the service worker sits one folder up, beside the start
+    // page, so that the start address works offline too.
+    const top = new URL('../', location.href);
+    await navigator.serviceWorker.register(new URL('sw.js', top), { scope: top.pathname });
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {
+      await new Promise((done) => { navigator.serviceWorker.addEventListener('controllerchange', done, { once: true }); setTimeout(done, 3000); });
+    }
+    if (!had && navigator.serviceWorker.controller) {
+      // The first visit: these files were loaded before the service worker
+      // was there. Asking for them once more lets it keep them.
+      const urls = [top.href, location.href.split('#')[0], ...performance.getEntriesByType('resource').map((r) => r.name)].filter((u) => u.startsWith(location.origin));
+      await Promise.all([...new Set(urls)].map((u) => fetch(u).catch(() => null)));
+    }
+  } catch { /* without a service worker the game still runs, only not offline */ }
+}
+
+compiler.onchange = () => { showStatus(); };
+const before = save.lastVisit;
+refresh();
+requestAnimationFrame(frame);
+goOffline().finally(() => compiler.start());
+setInterval(() => { if (mode === 'walk') refresh(); }, 30e3);
+
+if (save.log.length === 0) openIntro();
+else if (before !== null && now() - before > 20 * S.HOUR) {
+  const v = look();
+  const n = v.queue.set.length + v.queue.backRoom.length;
+  toast(`Welcome back, Theo. ${n ? `${n === 1 ? 'An order has' : `${n} orders have`} come in while you were away.` : 'The workshop is as you left it.'}`, 4200);
+  theo.play(['browWave', 'browWave', 'jump']);
+}
+persist();
+
+// For looking inside from the browser's console.
+Object.assign(window, { workshop: { get save() { return save; }, get sheet() { return sheet; }, look, compiler } });

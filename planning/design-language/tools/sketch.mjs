@@ -1,3 +1,4 @@
+// @ts-nocheck  (plain drawing code; the game checks its own files only)
 // A tiny hand-drawn SVG renderer. Every stroke is drawn twice with a little
 // wobble, fills sit slightly off their outline, and all randomness comes from
 // a seed, so the same symbol always comes out identical.

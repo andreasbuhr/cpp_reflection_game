@@ -1,18 +1,27 @@
 #!/bin/bash
-# Spike: assemble the static website into spike/site/, ready for any static
-# host. The page files come from git; the compiler, headers and license texts
-# come from a toolchain bundle (see package-toolchain.sh).
+# Assembles the static website into spike/site/, ready for any static host.
+# The game and the page files come from git; the compiler, its headers and
+# the license texts come from a toolchain bundle (see package-toolchain.sh).
 #
-#   site/index.html   redirect to web/
-#   site/web/         the test page and its worker
-#   site/out/         cc1plus (WebAssembly), packed headers, toolchain.json
-#   site/puzzles/     sample puzzles (used by the timing module)
-#   site/licenses/    license texts for everything that is shipped
+# The site keeps the folder layout of the repository, so that the game finds
+# the drawing code, the list of skills and the compiler under the same
+# relative addresses as during development:
+#
+#   site/index.html        redirect to game/
+#   site/sw.js             the service worker (a copy of game/sw.js; it has to
+#                          sit at the top to serve the start address offline)
+#   site/game/             the game: page, style, scripts, fonts
+#   site/planning/         only the drawing code and data that the game loads
+#   site/spike/out/        cc1plus (WebAssembly), packed headers, toolchain.json
+#   site/spike/web/        the compiler test page and its worker
+#   site/spike/puzzles/    sample puzzles (used by the test page)
+#   site/spike/licenses/   license texts for everything that is shipped
 #
 # Usage: build-site.sh [bundle directory]   (default: spike/work/toolchain)
 set -euo pipefail
 
 SPIKE="$(cd "$(dirname "$0")/.." && pwd)"
+REPO="$(cd "$SPIKE/.." && pwd)"
 BUNDLE="${1:-$SPIKE/work/toolchain}"
 SITE="$SPIKE/site"
 
@@ -21,20 +30,36 @@ for f in out/cc1plus.mjs out/cc1plus.wasm out/sysroot.pack out/toolchain.json li
 done
 
 rm -rf "$SITE"
-mkdir -p "$SITE"
-cp -R "$SPIKE/web" "$SPIKE/puzzles" "$BUNDLE/out" "$BUNDLE/licenses" "$SITE/"
+mkdir -p "$SITE/spike" "$SITE/game" "$SITE/planning/design-language" "$SITE/planning/curriculum"
+cp -R "$SPIKE/web" "$SPIKE/puzzles" "$BUNDLE/out" "$BUNDLE/licenses" "$SITE/spike/"
 
-cat > "$SITE/index.html" <<'HTML'
+# The game: everything a browser loads, nothing that only development needs.
+cp "$REPO/game/index.html" "$REPO/game/style.css" "$SITE/game/"
+cp -R "$REPO/game/src" "$REPO/game/fonts" "$SITE/game/"
+cp "$REPO/game/sw.js" "$SITE/sw.js"
+# The folders the game may import from (game/test/site.test.js checks this).
+cp -R "$REPO/planning/design-language/tools" "$REPO/planning/design-language/data" "$SITE/planning/design-language/"
+cp -R "$REPO/planning/curriculum/data" "$SITE/planning/curriculum/"
+find "$SITE/planning" -type f ! -name '*.mjs' -delete
+
+redirect() {   # redirect <file> <target> <link text>
+  mkdir -p "$(dirname "$1")"
+  cat > "$1" <<HTML
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="refresh" content="0; url=web/">
-<title>C++26 Reflection Game</title>
+<meta http-equiv="refresh" content="0; url=$2">
+<title>The Reflection Workshop</title>
 </head>
-<body><a href="web/">Continue to the compiler test page</a></body>
+<body><a href="$2">$3</a></body>
 </html>
 HTML
+}
+redirect "$SITE/index.html" "game/" "Continue to the game"
+# The compiler test page lived here before the game existed.
+redirect "$SITE/web/index.html" "../spike/web/" "The compiler test page has moved"
+
 # Tell GitHub Pages to serve the files as they are.
 touch "$SITE/.nojekyll"
 

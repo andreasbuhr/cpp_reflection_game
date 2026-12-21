@@ -4,8 +4,15 @@ A browser game for learning C++26 reflection. You walk around a small 2D world
 and solve puzzles by typing real C++ code, which a real compiler checks inside
 your browser.
 
-**Status:** the compiler feasibility spike succeeded (see below). There is no
-game yet.
+**Status:** a first playable prototype exists, with the first 16 of 76
+skills. Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>. It
+is made for a desktop browser with a keyboard; only Chromium has been tried.
+
+| Folder | Contents |
+| --- | --- |
+| [game/](game/) | The game: what it contains, its keys, how it is built and checked |
+| [planning/](planning/) | Design language, gameplay, list of skills, milestones |
+| [spike/](spike/) | The compiler as WebAssembly, and the scripts that build the website |
 
 ## Goals
 
@@ -94,7 +101,8 @@ native C/C++ compiler, and Docker. About 13 GB of disk are used.
 4. Run `spike/scripts/build-native-reference.sh`, then
    `spike/scripts/pack-sysroot.py`.
 5. Run `spike/scripts/compare-native.sh` to check the result.
-6. Serve `spike/` with any static web server and open `web/index.html`.
+6. Serve the top of the repository with any static web server and open
+   `spike/web/` for the test page or `game/` for the game.
 7. `spike/scripts/package-toolchain.sh` bundles the compiler, the packed
    headers and all license texts, and `spike/scripts/build-site.sh` assembles
    the static website in `spike/site/`.
@@ -116,15 +124,19 @@ Build notes, all handled in `build-cc1plus.sh`:
 
 ## Hosting
 
-The test page is published on GitHub Pages at
-<https://andreasbuhr.github.io/cpp_reflection_game/>.
+The game is published on GitHub Pages at
+<https://andreasbuhr.github.io/cpp_reflection_game/>. The compiler test page
+of the spike is at
+<https://andreasbuhr.github.io/cpp_reflection_game/spike/web/>.
 
-No binaries are stored in git. The compiler bundle (about 11 MB) is attached
-to a GitHub Release, one per GCC version. On every push to `main` that
-touches the page, the workflow in
+The compiler is not stored in git. Its bundle (about 11 MB) is attached to a
+GitHub Release, one per GCC version. On every push to `main` that touches the
+game or the pages, the workflow in
 [.github/workflows/pages.yml](.github/workflows/pages.yml) downloads the
 bundle named in [spike/toolchain.lock](spike/toolchain.lock), verifies its
-checksum, adds the page files from git and deploys the result.
+checksum, adds the game and the page files from git and deploys the result.
+The only binary files in git are the two font files of the game (about
+190 kB together).
 
 To publish a new compiler build: run `package-toolchain.sh`, create a release
 with the tag it prints and attach the `.tar.gz`, then commit the updated
@@ -135,5 +147,6 @@ with the tag it prints and attach the `.tar.gz`, then commit the updated
 GCC is licensed under GPLv3. A deployed game ships a GCC binary, so its
 source and any patches must be offered alongside. The assembled website does
 this on its "licenses and source code" page, which names the exact GCC commit
-and links the build scripts in this repository. No license has been chosen
-for this repository's own code yet.
+and links the build scripts in this repository. The code font, JetBrains
+Mono, is shipped under the SIL Open Font License, whose text lies beside the
+font files. No license has been chosen for this repository's own code yet.

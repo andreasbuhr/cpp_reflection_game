@@ -1,3 +1,4 @@
+// @ts-nocheck  (data)
 // The skills the counter repeats, in teaching order. Each entry:
 //   id      short name, used in "needs"
 //   area    the corner of the workshop where the skill is learned

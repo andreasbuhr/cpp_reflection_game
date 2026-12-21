@@ -1,13 +1,18 @@
 # Publishes the website on GitHub Pages.
 #
-# Nothing binary lives in git: the page files come from this repository, and
-# the WebAssembly compiler comes from the release named in spike/toolchain.lock.
+# Nothing binary lives in git but two font files: the game and the page files
+# come from this repository, and the WebAssembly compiler comes from the
+# release named in spike/toolchain.lock.
 name: Deploy website
 
 on:
   push:
     branches: [main]
     paths:
+      - game/**
+      - planning/design-language/tools/**
+      - planning/design-language/data/**
+      - planning/curriculum/data/**
       - spike/web/**
       - spike/puzzles/**
       - spike/toolchain.lock

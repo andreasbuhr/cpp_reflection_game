@@ -36,6 +36,18 @@
         "planning/design-language"
       ],
       "port": 8767
+    },
+    {
+      "name": "game",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8768",
+        "--directory",
+        "."
+      ],
+      "port": 8768
     }
   ]
 }

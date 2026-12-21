@@ -1,3 +1,4 @@
+// @ts-nocheck  (plain drawing code; the game checks its own files only)
 // The figure, Theo: a drop of soapy water with bushy, floating eyebrows.
 // Raised, the eyebrows are the two carets of the ^^ operator.
 //

@@ -1,0 +1,74 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { TEMPLATES, LESSONS, PLAYABLE, ORDER, SKILL } from '../src/content.js';
+import { allOrders, pickOrder, sourceFor, visibleCode, buildOrder } from '../src/orders.js';
+import { parse, summarize } from '../src/diagnostics.js';
+import { highlight, tokenize } from '../src/highlight.js';
+
+test('the first sixteen skills of the teaching order can be played', () => {
+  assert.equal(PLAYABLE.length, 16);
+  assert.deepEqual(PLAYABLE.map((s) => s.id), ORDER.slice(0, 16).map((s) => s.id));
+  for (const id of Object.keys(TEMPLATES)) assert.ok(SKILL.has(id) && LESSONS[id], id);
+});
+
+test('every skill has several orders, each with hints and a gap that differs from its answer', () => {
+  for (const s of PLAYABLE) {
+    const orders = allOrders(s.id, TEMPLATES[s.id]);
+    assert.ok(TEMPLATES[s.id].length >= 3, `${s.id}: at least three kinds of order`);
+    assert.ok(orders.length >= 9, `${s.id}: ${orders.length} orders`);
+    for (const o of orders) {
+      assert.equal(o.hints.length, o.form === 'predict' ? 1 : 2, `${s.id} ${o.key}: a nudge, and the tool unless that is the answer`);
+      assert.notEqual(o.start, o.answer, `${s.id} ${o.key}`);
+      assert.ok(o.ask.length > 10 && o.ask.length < 140, `${s.id} ${o.key}: ${o.ask}`);
+      if (o.form === 'fix') assert.ok(o.start !== '' && o.pre === '' && o.post === '', `${s.id} ${o.key}`);
+    }
+    assert.equal(new Set(orders.map((o) => visibleCode(o, o.answer) + o.ask)).size, orders.length, `${s.id}: no order twice`);
+  }
+});
+
+test('orders rotate through the templates and do not repeat the last variation', () => {
+  const t = TEMPLATES['reflect-type'];
+  const a = pickOrder('reflect-type', t, 0, undefined, () => 0);
+  assert.equal(a.key, '0:0');
+  assert.equal(pickOrder('reflect-type', t, 3, '0:0', () => 0).key, '0:1');
+  assert.equal(pickOrder('reflect-type', t, 1, undefined, () => 0.99).key, `1:${t[1].vary.length - 1}`);
+});
+
+test('the source for the compiler: hidden includes, then exactly what the player sees', () => {
+  const o = buildOrder('splice-member', TEMPLATES['splice-member'], 0, 0);
+  const { source, hidden, gapLine } = sourceFor(o, 'piece.[:m:]');
+  const lines = source.split('\n');
+  assert.equal(lines[0], '#include <meta>');
+  assert.equal(lines.slice(hidden).join('\n'), visibleCode(o, 'piece.[:m:]') + '\n');
+  assert.equal(lines[hidden + gapLine - 1], 'constexpr auto v = piece.[:m:];');
+});
+
+test('compiler output is reduced to one sentence and a line in the visible code', () => {
+  const out = [
+    'puzzle.cpp: In function \'int f()\':',
+    'puzzle.cpp:4:20: error: expected primary-expression before \';\' token',
+    '    4 | constexpr auto v = ;',
+    'puzzle.cpp:5:17: error: static assertion failed',
+    '/opt/gcc-trunk/include/c++/17.0.0/meta:10:1: note: declared here',
+  ].join('\n');
+  const list = parse(out, 2);
+  assert.equal(list.length, 3);
+  assert.deepEqual([list[0].line, list[0].inVisible, list[2].inVisible], [2, true, false]);
+  const s = summarize(list, 1);
+  assert.equal(s.headline, "Expected primary-expression before ';' token.");
+  assert.equal(s.line, 2);
+  assert.equal(summarize(parse('puzzle.cpp:3:15: error: static assertion failed\n', 1), 1).headline, 'It compiles, but this check does not hold.');
+  assert.match(summarize(parse("puzzle.cpp:3:15: error: uncaught exception of type 'std::meta::exception'; 'what()': 'reflection with has_identifier false'\n", 1), 1).headline, /A tool refused: reflection with has_identifier false/);
+  assert.equal(summarize([], 0).headline, 'It compiles.');
+});
+
+test('highlighting changes no text, and marks the reflection operators', () => {
+  const src = 'constexpr auto r = ^^int; // a <bubble>\nauto v = p.[:m:] + "s" + 42;\n#include <meta>';
+  assert.equal(tokenize(src).map((t) => t.text).join(''), src);
+  const html = highlight(src);
+  assert.match(html, /<span class="t-refl">\^\^<\/span>/);
+  assert.match(html, /<span class="t-refl">\[:<\/span>m<span class="t-refl">:\]<\/span>/);
+  assert.match(html, /<span class="t-kw">constexpr<\/span>/);
+  assert.match(html, /<span class="t-com">\/\/ a &lt;bubble&gt;<\/span>/);
+  assert.equal(html.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'), src);
+});
