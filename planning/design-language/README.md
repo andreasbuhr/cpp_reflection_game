@@ -11,6 +11,7 @@ what everything in that workshop looks like and why.
 | [entities.md](entities.md) | The 69 kinds of thing that can be inside a bubble |
 | [operators.md](operators.md) | `^^`, the splice `[: :]` in all its forms, comparison, `consteval`, `template for`, annotations, exceptions |
 | [awards.md](awards.md) | One award for each of the 252 `std::meta` functions |
+| [figure.md](figure.md) | Caret, the figure that raises its eyebrows, blows the bubbles and dances |
 | [reflection-bubbles.md](reflection-bubbles.md) | The original note that started this |
 
 The pictures are sketches made by a script, to fix shapes, meanings and
@@ -33,7 +34,8 @@ and what it makes leaves through one door into the running program.
 | A template | A yellow stencil with holes | Not a thing itself; it makes things once the holes are filled. |
 | A namespace | A cabinet with a sign | A place where named things are kept. |
 | A reflection (`std::meta::info`) | A soap bubble with a symbol inside | Light, the same whatever it holds, gone when it leaves. |
-| `^^` | Two raised eyebrows that blow the bubble | The operator's nickname is "eyebrows". |
+| `^^` | The figure raises its eyebrows and blows the bubble | The operator's nickname is "eyebrows". |
+| The player | Caret, a drop of soapy water with floating eyebrows | Bubbles are made of soap; raised, its eyebrows are `^^`. |
 | `[: r :]` | A frame that stamps out what the bubble holds | The bubble is read, not used up. |
 | A `std::meta` function | A hand tool on the tool wall | You earn it, then you own it. |
 | `std::meta::exception` | A red tag hung on the work | The tool refused, and says why. |
@@ -73,6 +75,7 @@ and what it makes leaves through one door into the running program.
 | Padlock, key | access | open, latch, shut; own key, no key, master key |
 | Chain link | linkage | inside a cabinet, through a wall, marked C |
 | Circle | bubble | nothing else is round |
+| Orange drop with floating eyebrows | the figure | eyebrows up = `^^` |
 | Rounded card with peg holes | award | |
 
 ## Where the picture is deliberately exact
@@ -178,7 +181,7 @@ order in which the game introduces them.
 
 - Background is warm paper, never pure white. Outlines are a soft ink, never
   pure black.
-- Each family has one fill colour. Red and green are reserved for no/yes,
+- Each family has one fill colour. Orange belongs to the figure alone. Red and green are reserved for no/yes,
   locked/open and for pointing at the part a card is about.
 - Lines are drawn twice with a small wobble, and fills sit slightly off their
   outline, like marker on paper. The wobble is seeded, so a symbol looks the
@@ -192,24 +195,22 @@ font with an open licence; none is chosen yet.
 
 ## Motion
 
-Not drawn yet. These are the intended movements, so that the still pictures
-are designed with them in mind.
+Drawn so far: the figure's own movements, including the `^^` moment and the
+dances ([figure.md](figure.md)). The rest of this table is intent only.
 
 | Moment | Movement |
 |---|---|
-| `^^X` is compiled | The eyebrows rise, a bubble swells from the wand around a copy of the symbol and floats free. The original stays where it was. |
+| `^^X` is compiled | The figure's eyebrows fly up, a bubble swells from its wand around a copy of the symbol and floats free. The original stays where it was. Drawn. |
 | `[: r :]` is compiled | The bubble drifts into the frame, the frame presses, a solid copy drops out below. The bubble drifts on. |
 | A tool is used | The bubble goes into the tool; what comes out matches the corner of the card: a lamp lights, a new bubble forms, a string of bubbles unrolls, a paper strip prints. |
 | A bubble reaches the door | It bursts with a small spray. |
 | A tool refuses | A red tag swings on the work. |
-| An award is earned or raised | The card flies to its place on the wall; the rim is painted and a star is stamped on. Then the figure dances. |
+| An award is earned or raised | The card flies to its place on the wall; the rim is painted and a star is stamped on. Then the figure dances: longer for a higher tier. The dances are drawn, the card is not. |
 
 ## Open questions
 
-1. **The dancing figure is not designed.** One proposal: the figure is the
-   owner of the eyebrows. Its raised eyebrows are the `^^` operator, and it
-   blows the bubbles. Then the character and the first operator are the same
-   memory.
+1. **The figure.** Designed in [figure.md](figure.md), which has its own open
+   questions: the name, whether it is the player, the side view, sound.
 2. **Can a tier be lost?** If a gold tool is failed after a long break, does
    it drop to silver? Anki would lower it. A tool wall that loses its shine
    may discourage. A middle way: the card keeps its tier but gets dusty until
@@ -253,7 +254,8 @@ are designed with them in mind.
   a vector of bubbles in a `constexpr` variable, `^^` on an expression, a
   literal, an overload set, a constructor or a pack). The compiler rejects
   all seven with the errors quoted in the file.
-- **Looks.** The gallery was viewed in Chromium at 1100 pixels wide.
+- **Looks.** The gallery, including the animations, was viewed in Chromium
+  at 1100 pixels wide.
 
 Not checked: other browsers, small screens, dark backgrounds, colour-blind
 simulation, and whether anyone but the author understands the symbols. The

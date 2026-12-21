@@ -14,7 +14,7 @@ Every code line below is checked by the compiler through [data/examples.cpp](dat
 constexpr std::meta::info r = ^^int;
 ```
 
-The raised eyebrows look at a thing and blow a bubble around its symbol. The thing itself is not touched.
+The figure raises its eyebrows at a thing and blows a bubble around its symbol. The thing itself is not touched.
 
 ### ^^ works on anything with a name
 

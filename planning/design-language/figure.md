@@ -1,0 +1,202 @@
+# The figure
+
+Status: first draft, for review. Working name: **Caret**.
+
+<img src="symbols/figure/anatomy.svg" alt="The figure with its parts named">
+
+Caret is a drop of soapy water that works in the workshop. Bubbles are made
+of soap, so the one who blows them is made of it too.
+
+Its eyebrows are not attached to its head. At rest they lie on the forehead.
+When it looks closely at something they fly up and become two carets: `^^`.
+
+<img src="symbols/figure/operator.svg" alt="The figure, its face, and the ^^ operator">
+
+So the first operator of the game and the face of the game are the same
+drawing. The small face in the middle is the compact form, used wherever the
+operator needs an icon.
+
+## What it does in the game
+
+Proposal: Caret is the player. You walk around the workshop as Caret, and
+what you type, Caret does.
+
+| You | Caret |
+|---|---|
+| walk | walks |
+| start typing | puts a hand to its chin and lowers its eyebrows |
+| type `^^X` and it compiles | raises its eyebrows at `X` and blows a bubble around a copy of it |
+| get it wrong | is startled, shrugs, then makes a fist: again |
+| solve a puzzle | dances |
+
+The alternative is a companion who stands next to an unseen player. That
+would make the dance a reward given by someone else. As the player, the dance
+is your own.
+
+## The `^^` moment
+
+<img src="symbols/figure/reflect.svg" alt="Animation: the figure blows a bubble around a copy of the int tile">
+
+<img src="symbols/figure/storyboard-reflect.svg" alt="The same, frame by frame">
+
+1. Caret looks at the tile.
+2. It gathers itself: a small squash.
+3. The eyebrows leave the head.
+4. They snap into two carets above it, overshooting a little. The wand goes up.
+5. A bubble swells from the wand, and a copy of the tile appears in it.
+6. The bubble grows to full size.
+7. It floats free. Caret watches it go.
+8. The tile is still where it was. The bubble holds its symbol.
+
+The tile never moves. That is the point of the picture: `^^` does not take
+the thing, it makes a bubble about it.
+
+## Expressions
+
+<img src="symbols/figure/expressions.svg" alt="Nine expressions">
+
+Everything is said with three parts: eyebrows, eyes, mouth. The eyebrows do
+most of the work, because they are the part the player should come to watch.
+
+| Eyebrows | Meaning |
+|---|---|
+| soft arcs on the forehead | at rest |
+| two carets above the head | `^^`: reflecting, or sheer joy |
+| slanted down towards the middle | thinking, determined |
+| slanted up towards the middle | not yet |
+| one caret up, one at rest | curious; also the eyebrow wave |
+
+Raised carets are reserved for `^^` and for celebration. Caret never raises
+them for anything else, so the shape keeps its meaning.
+
+## Poses
+
+<img src="symbols/figure/poses.svg" alt="Eight poses">
+
+The wand is only in the hand while a bubble is being blown. A bubble is
+carried above the head with both hands, never popped. A new tool is held up
+on its card before it flies to the tool wall.
+
+## Dancing
+
+The request was a figure that dances and jumps after every solved puzzle and
+gives a lot of positive emotion. With spaced repetition there are very many
+solved puzzles, so the dance has to stay fresh and must never be in the way.
+
+There are four moves. Each is under a second and a half and can follow any
+other.
+
+| Move | | Length |
+|---|---|---|
+| **The eyebrow wave.** The signature move. The eyebrows hop above the head one after the other while Caret looks up at them. | <img src="symbols/figure/brow-wave.svg" width="150" alt="Animation: the eyebrow wave"> | 0.8 s |
+| **The jump.** Crouch, leap, arms up, sparkles. The eyebrows fly higher than the body and land a moment after it. | <img src="symbols/figure/jump.svg" width="150" alt="Animation: the jump"> | 1.2 s |
+| **The wiggle.** Hips, arms and eyebrows swing from side to side. | <img src="symbols/figure/wiggle.svg" width="150" alt="Animation: the wiggle"> | 0.8 s |
+| **The spin.** One turn on the spot. | <img src="symbols/figure/spin.svg" width="150" alt="Animation: the spin"> | 0.8 s |
+
+Frame by frame:
+
+<img src="symbols/figure/storyboard-jump.svg" alt="The jump, eight key frames">
+<img src="symbols/figure/storyboard-wiggle.svg" alt="The wiggle, eight frames">
+<img src="symbols/figure/storyboard-brow-wave.svg" alt="The eyebrow wave, eight frames">
+<img src="symbols/figure/storyboard-spin.svg" alt="The spin, eight frames">
+
+How much dancing there is depends on what was achieved.
+
+| What happened | Dance | Length |
+|---|---|---|
+| A repeat puzzle solved, tier unchanged | One move, picked at random, never the same twice running | about 1 s |
+| A tool earned (bronze) | Jump, two wiggles, eyebrow wave | 3.6 s |
+| A tool raised to silver | Jump, spin, wiggle, eyebrow wave | 3.6 s |
+| A tool raised to gold | Every move, in a shower of bubbles | 5.6 s |
+
+| A new tool | Gold |
+|---|---|
+| <img src="symbols/figure/celebrate.svg" width="220" alt="Animation: the dance for a new tool"> | <img src="symbols/figure/celebrate-gold.svg" width="220" alt="Animation: the dance for gold"> |
+
+The silver dance is described but not drawn.
+
+### Rules for the dance
+
+1. **It never blocks.** The next puzzle is ready underneath. Any key ends the
+   dance at once, and that key counts as typed: nobody has to press a key
+   just to dismiss joy.
+2. **Short by default.** A second for the everyday case. The long dances are
+   rare by construction, because a tool changes tier only three times.
+3. **Variety from few parts.** Four moves in random order, not one long clip.
+   More moves can be added later without changing the rule.
+4. **The eyebrows always take part.** In every move at least one is up.
+5. **Reduced motion.** If the system asks for less motion, the dance is one
+   still pose (arms up, eyebrows up) held for a second. The animated pictures
+   in this folder are built to fall back to one still frame in that case;
+   that fallback has not been tested.
+
+## A wrong answer
+
+<img src="symbols/figure/not-yet.svg" width="180" alt="Animation: startled, a shrug, then a fist">
+
+<img src="symbols/figure/storyboard-not-yet.svg" alt="The same, frame by frame">
+
+Two seconds: startled, a shrug with a drop of sweat, then eyebrows down and a
+raised fist. It ends looking forward. Caret is never sad for long, never
+shakes its head at the player, and never repeats the reaction while the
+player is already typing the next attempt.
+
+## Standing, walking, waiting
+
+| Standing | Walking | While you type |
+|---|---|---|
+| <img src="symbols/figure/idle.svg" width="170" alt="Animation: standing"> | <img src="symbols/figure/walk.svg" width="170" alt="Animation: walking"> | <img src="symbols/figure/think.svg" width="170" alt="Animation: thinking"> |
+
+While the player types, Caret is calm on purpose: a slow sway and three dots.
+The editor has the attention then, not the figure.
+
+## How it is drawn
+
+- **Body:** a drop with a curl on top, wider below the middle. Not round: the
+  circle belongs to bubbles.
+- **Eyebrows:** two thick ink strokes, the heaviest lines on the figure.
+- **Eyes:** two ink dots. **Cheeks:** two soft blush marks.
+- **Arms and legs:** single ink lines. **Hands:** mittens in the body colour.
+- **Boots:** dark brown, the only dark shape, so the feet read on any floor.
+- **Motion:** the body squashes and stretches, the curl sways against the
+  movement, and the eyebrows lag behind: they leave last and land last.
+- **Line:** each frame is drawn afresh, so the outline trembles slightly from
+  frame to frame, as in hand-drawn film.
+
+<img src="symbols/figure/palette.svg" alt="The three colours of the figure">
+
+Orange is used for nothing else in the design language. To free it, the
+"second type" tile changed from peach to a deeper teal: both tiles are types,
+so both are teal.
+
+<img src="symbols/figure/sizes.svg" alt="The figure at 24, 32, 48, 64 and 96 pixels">
+
+The raised eyebrows can still be made out at 24 pixels. The mouth cannot; below 32
+pixels the figure speaks with eyebrows and posture only.
+
+## Open questions
+
+1. **The name.** Caret, after the `^` character. Alternatives: Brow, Lather.
+2. **Player or companion.** This draft assumes the player.
+3. **Front view only.** The view of the world (from the side, from above) is
+   not decided. A side view of the walk will be needed either way.
+4. **Sound.** A dance wants a sound. None is designed, and sound must stay
+   optional.
+5. **Does it get old?** The four moves were not tested over a long session.
+   That can only be answered by playing.
+6. **Frame rate.** The pictures here run at 8 to 10 frames a second. The game
+   can interpolate the same poses more smoothly; whether it should is a
+   matter of taste. The trembling line suits the low rate.
+
+## Files
+
+Everything under `symbols/figure/` is generated.
+
+| File | Role |
+|---|---|
+| [tools/figure.mjs](tools/figure.mjs) | Draws the figure from a pose: eyebrows, eyes, mouth, squash, lean, hands, feet |
+| [tools/figure-sheets.mjs](tools/figure-sheets.mjs) | The moves as lists of poses, and the sheets and animations made from them |
+
+The animations are single SVG files that play by themselves. They were
+viewed in Chromium only. They are meant to play in the GitHub view of this
+page too; that has not been checked.

@@ -3,9 +3,10 @@
 // award cards are all composed from these same glyphs, so a symbol learned in
 // one place means the same thing everywhere.
 import { INK } from './sketch.mjs';
+import { drawFigure, drawEyebrows } from './figure.mjs';
 
 export const C = {
-  tile: '#8fd3c4', tileB: '#f6b88f', value: '#ffffff', wood: '#e2b77c', woodLight: '#f1d6a8',
+  tile: '#8fd3c4', tileB: '#4fb3a3', value: '#ffffff', wood: '#e2b77c', woodLight: '#f1d6a8',
   machine: '#b9a2e0', bubble: '#9ccbf0', stencil: '#f5dc7a', sticker: '#f6a9bf', note: '#ffe873',
   room: '#d6cdbf', paper: '#ffffff', metal: '#c7ccd3', brass: '#e3c15a', red: '#e8736b',
   green: '#86c98a', blue: '#cfe3f7', bronze: '#c98b5a', silver: '#bfc5cc', gold: '#f0c24b',
@@ -295,7 +296,8 @@ export const G = {
   nothing: ['nothing at all', () => {}],
   door: ['the workshop door to the running program', (s, x, y, u) => { R(s, x, y, u * 1.2, u * 1.8, { fill: C.wood }); s.circle(x + u * 0.35, y + u * 0.1, u * 0.09, { fill: INK, single: true }); s.text(x, y - u * 0.5, 'run', { size: u * 0.34 }); }],
   // operator scenes
-  eyebrows: ['two raised eyebrows: the ^^ operator looks at a thing', (s, x, y, u) => { for (const k of [-0.45, 0.45]) { s.line(x + k * u - u * 0.3, y - u * 0.25, x + k * u, y - u * 0.75, { width: 3 }); s.line(x + k * u, y - u * 0.75, x + k * u + u * 0.3, y - u * 0.25, { width: 3 }); s.circle(x + k * u, y + u * 0.25, u * 0.13, { fill: INK, single: true }); } s.arc(x, y + u * 0.55, u * 0.3, 0.3, 2.84, { single: true }); }],
+  eyebrows: ['two raised eyebrows: the ^^ operator, the face of the figure', (s, x, y, u) => drawEyebrows(s, x, y, u)],
+  figure: ['the figure raising its eyebrows and its bubble wand', (s, x, y, u) => { drawFigure(s, x - u * 0.15, y + u * 1.25, u * 2.1, { brows: 'up', prop: 'wand', mouth: 'o', armR: [21, -54], shadow: false }); }],
   lampOn: ['a green lamp: true', (s, x, y, u) => { s.circle(x, y - u * 0.15, u * 0.62, { fill: C.green }); R(s, x, y + u * 0.62, u * 0.6, u * 0.36, { fill: C.metal }); for (const a of [-2.4, -1.57, -0.74]) s.line(x + Math.cos(a) * u * 0.8, y - u * 0.15 + Math.sin(a) * u * 0.8, x + Math.cos(a) * u * 1.05, y - u * 0.15 + Math.sin(a) * u * 1.05, { single: true }); check(s, x, y - u * 0.15, u * 0.4, INK); }],
   lampOff: ['a red lamp: false', (s, x, y, u) => { s.circle(x, y - u * 0.15, u * 0.62, { fill: C.red }); R(s, x, y + u * 0.62, u * 0.6, u * 0.36, { fill: C.metal }); s.line(x - u * 0.25, y - u * 0.4, x + u * 0.25, y + u * 0.1, { width: 2.4, single: true }); s.line(x + u * 0.25, y - u * 0.4, x - u * 0.25, y + u * 0.1, { width: 2.4, single: true }); }],
   crateNoted: ['a crate with a sticky note pinned on it', (s, x, y, u) => { crateAt(s, x, y, u); G.note[1](s, x + u * 0.5, y - u * 0.35, u * 0.45, '1'); }],

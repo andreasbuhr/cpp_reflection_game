@@ -59,7 +59,7 @@ A symbol language for the things inside the bubbles. First thoughts:
   `dealias` peels it off.
 - Templates are yellow stencils, namespaces are cabinets, values are white
   tiles with the value written on them. See [entities.md](entities.md).
-- `^^` is drawn as two raised eyebrows that blow the bubble. Whether the
-  eyebrows belong to the player character is still open.
+- `^^` is drawn as two raised eyebrows. They belong to the figure, which
+  blows the bubble. See [figure.md](figure.md).
 - Functions such as `type_of` became hand tools that are earned as awards,
   not machines. Machines are now reserved for the program's own functions.

@@ -84,6 +84,12 @@ export class Sketch {
       }
       return d;
     };
+    if (st.fill && st.merge && closed) {
+      // One path for fill and outline: half the data, for animation frames.
+      const { color = INK, width = 1.7 } = st;
+      this.out.push(`<path d="${build(st.rough ?? 0.7)}Z" fill="${st.fill}"${color !== INK ? ` stroke="${color}"` : ''}${width !== 1.7 ? ` stroke-width="${f(width)}"` : ''}/>`);
+      return this;
+    }
     if (st.fill) {
       this.out.push(`<path d="${build(0.6)}${closed ? 'Z' : ''}" stroke="none" fill="${st.fill}"${st.fillOpacity ? ` fill-opacity="${st.fillOpacity}"` : ''} transform="translate(${f(this.j(1))} ${f(this.j(1))})"/>`);
     }

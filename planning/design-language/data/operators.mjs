@@ -11,10 +11,10 @@ export const SYNTAX_GROUPS = [
   {
     id: 'reflect', title: 'Making bubbles',
     items: [
-      ['reflect', 'The reflection operator ^^', 'g:int:3 g:eyebrows > b:int:3',
+      ['reflect', 'The reflection operator ^^', 'g:int:3 g:figure > b:int:3',
         'constexpr std::meta::info r = ^^int;',
-        'The raised eyebrows look at a thing and blow a bubble around its symbol. The thing itself is not touched.'],
-      ['reflect-anything', '^^ works on anything with a name', 'g:crate:Point g:eyebrows > b:crate:Point',
+        'The figure raises its eyebrows at a thing and blows a bubble around its symbol. The thing itself is not touched.'],
+      ['reflect-anything', '^^ works on anything with a name', 'g:crate:Point g:figure > b:crate:Point',
         'constexpr std::meta::info c = ^^shop::Point;',
         'Types, variables, functions, members, enumerators, namespaces, templates and concepts can all go into a bubble.'],
       ['info', 'std::meta::info', 'b:int:3 b:machine:f b:room:ns',
