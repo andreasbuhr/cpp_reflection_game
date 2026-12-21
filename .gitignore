@@ -1,0 +1,12 @@
+# Downloaded toolchains, sources and build trees (several GB)
+spike/work/
+
+# Build outputs
+spike/out/
+build/
+dist/
+
+# Tooling
+node_modules/
+.DS_Store
+*.log
