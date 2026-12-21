@@ -1,12 +1,12 @@
-// The figure: a drop of soapy water with floating eyebrows. Raised, the
-// eyebrows are the two carets of the ^^ operator.
+// The figure, Theo: a drop of soapy water with bushy, floating eyebrows.
+// Raised, the eyebrows are the two carets of the ^^ operator.
 //
 // The figure is drawn in its own units: 100 units tall when standing with the
 // eyebrows at rest, feet on the ground at y = 0, y growing downwards. A pose
 // is a plain object; anything left out takes the value in REST.
 import { INK } from './sketch.mjs';
 
-export const FC = { body: '#ffa24a', boot: '#5a3b2e', blush: '#ef6a35', mouth: '#7a2e1d' };
+export const FC = { body: '#ffa24a', boot: '#5a3b2e', blush: '#ef6a35', mouth: '#7a2e1d', grey: '#9c9ba8' };
 
 export const REST = {
   brows: 'rest',        // rest | happy | up | surprise | focus | worried | waveL | waveR
@@ -82,19 +82,21 @@ export function drawFigure(s, x, y, h, pose = {}) {
     else if (p.mouth === 'flat') line(m(-4, 1), m(4, 1), { width: w(2) });
     else if (p.mouth === 'wobble') curve([m(-6, 1), m(-3, -0.6), m(0, 1.6), m(3, -0.6), m(6, 1)], { width: w(2), rough: 0.25 });
 
-    // The eyebrows. At rest they lie on the forehead. Raised, they leave the
-    // head and become two carets: ^^
+    // The eyebrows: thick and bushy. At rest they lie on the forehead.
+    // Raised, they leave the head and become two carets: ^^
     const brow = (side, kind) => {
-      const q = (bx, by) => [side * bx * fx, by];
-      const st = { width: w(3.3), rough: 0.25 };
-      if (kind === 'rest') curve([q(4, -55.5), q(8, -57.3), q(12.5, -55)], st);
-      else if (kind === 'happy') curve([q(3.5, -58), q(8, -61.5), q(13, -58)], st);
-      else if (kind === 'focus') line(q(3.5, -53.5), q(13, -58), st);
-      else if (kind === 'worried') line(q(3.5, -59), q(13, -54.5), st);
+      // spine from the inner end to the outer end, in body space
+      const q = ([bx, by]) => T([side * bx * fx, by]);
+      let spine, sharp = true;
+      if (kind === 'rest') { spine = [[3, -55], [8.5, -58.2], [14.5, -55.8]]; sharp = false; }
+      else if (kind === 'happy') { spine = [[3, -58.5], [8.5, -62.5], [14.5, -58.5]]; sharp = false; }
+      else if (kind === 'focus') spine = [[3, -53.5], [14, -58.5]];
+      else if (kind === 'worried') spine = [[3, -59.5], [14, -54.5]];
       else {
         const top = (kind === 'surprise' ? -81 : -93) - p.browLift;
-        line(q(4.5, top + 8), q(10, top), st); line(q(10, top), q(15.5, top + 8), st);
+        spine = [[4, top + 8.5], [10, top], [16, top + 8.5]];
       }
+      bushyBrow(s, spine.map(q), side, k, { sharp, caret: kind === 'up' || kind === 'surprise', light: p.light });
     };
     const kinds = p.brows === 'waveL' ? ['up', 'happy'] : p.brows === 'waveR' ? ['happy', 'up'] : [p.brows, p.brows];
     brow(-1, kinds[0]); brow(1, kinds[1]);
@@ -119,13 +121,60 @@ export function drawFigure(s, x, y, h, pose = {}) {
   return { k, handL: hands[-1], handR: hands[1], ring: hands.ring, top: T([0, -82]) };
 }
 
+// One bushy eyebrow. P is its spine on screen, from the inner end to the outer
+// end; side is -1 or 1 (which way "outer" points); k is the figure's scale.
+// A thick core, and wiry hairs that stand up from its upper edge and fan
+// outwards, longer towards the outer end. A few hairs are grey. The underside
+// stays clean, so that a raised eyebrow still reads as a caret.
+const r1 = (n) => (Math.round(n * 10) / 10).toString();
+export function bushyBrow(s, P, side, k, { sharp = true, caret = false, light = false } = {}) {
+  const core = Math.max(1.3, (caret ? 3.7 : 4.3) * k);
+  if (sharp) for (let i = 0; i + 1 < P.length; i++) s.line(P[i][0], P[i][1], P[i + 1][0], P[i + 1][1], { width: core, single: light });
+  else s.curve(P, { width: core, rough: 0.25, single: light });
+  if (k < 0.45) return;                      // too small for single hairs
+  const seg = [];
+  let total = 0;
+  for (let i = 0; i + 1 < P.length; i++) { const l = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); seg.push(l); total += l; }
+  if (total < 4 * k) return;                 // seen edge-on
+  const d = { dark: '', grey: '' };
+  let count = 0;
+  const hair = (bx, by, a, len) => {
+    const hx = Math.cos(a), hy = Math.sin(a), ex = bx + hx * len, ey = by + hy * len, bend = s.j(0.8) * k;
+    d[count++ % 5 === 2 ? 'grey' : 'dark'] += `M${r1(bx)} ${r1(by)}Q${r1((bx + ex) / 2 - hy * bend)} ${r1((by + ey) / 2 + hx * bend)} ${r1(ex)} ${r1(ey)}`;
+  };
+  const at = (t) => {
+    let l = t * total, j = 0;
+    while (j < seg.length - 1 && l > seg[j]) { l -= seg[j]; j++; }
+    const tx = (P[j + 1][0] - P[j][0]) / (seg[j] || 1), ty = (P[j + 1][1] - P[j][1]) / (seg[j] || 1);
+    let nx = ty, ny = -tx;
+    if (ny > 0) { nx = -nx; ny = -ny; }       // the upper side
+    return { x: P[j][0] + tx * l, y: P[j][1] + ty * l, tx, ty, nx, ny };
+  };
+  // A caret keeps its inner stroke almost clean; its outer stroke is feathered.
+  const ts = caret ? [0.14, 0.27, 0.4, 0.52, 0.58, 0.65, 0.71, 0.77, 0.83, 0.89, 0.95]
+    : Array.from({ length: 14 }, (_, i) => (i + 0.5) / 14);
+  for (const t0 of ts) {
+    const t = Math.min(0.98, Math.max(0.02, t0 + s.j(0.02))), o = at(t);
+    // hairs lean the way the eyebrow runs, more so towards its outer end
+    const sweep = caret ? 0.1 + 0.45 * t : 0.5 + 0.8 * t;
+    const a = Math.atan2(o.ny + sweep * o.ty, o.nx + sweep * o.tx) + s.j(0.32);
+    const grow = caret ? (t < 0.5 ? 1.2 : 1.5 + 4.4 * (t - 0.5)) : 1.2 + 3.6 * t * Math.sqrt(t);
+    hair(o.x, o.y, a, core * 0.4 + grow * k * (1 + s.j(0.32)));
+  }
+  // the tuft at the outer end
+  const e = at(0.97), ta = Math.atan2(e.ty, e.tx);
+  for (let i = 0; i < 3; i++) hair(e.x, e.y, ta - side * (0.1 + 0.33 * i + s.j(0.08)) - (caret ? side * 0.55 : 0), (caret ? 3.6 - 0.5 * i : 4.8 - 0.8 * i) * k + core * 0.3);
+  const hw = r1(Math.max(0.6, 0.85 * k));
+  s.raw(`<path d="${d.dark}" stroke-width="${hw}"/>`);
+  s.raw(`<path d="${d.grey}" stroke="${FC.grey}" stroke-width="${hw}"/>`);
+}
+
 // Only the face: the compact form of the ^^ operator.
 export function drawEyebrows(s, x, y, u) {
   const k = u / 30;
   for (const side of [-1, 1]) {
     const bx = x + side * 10 * k;
-    s.line(bx - 5.5 * k, y - 8 * k, bx, y - 16 * k, { width: Math.max(1.6, 3.3 * k) });
-    s.line(bx, y - 16 * k, bx + 5.5 * k, y - 8 * k, { width: Math.max(1.6, 3.3 * k) });
+    bushyBrow(s, [[bx - side * 6 * k, y - 7.5 * k], [bx, y - 16 * k], [bx + side * 6 * k, y - 7.5 * k]], side, k * 0.85, { caret: true });
     s.ellipse(x + side * 8 * k, y + 4 * k, 2.5 * k, 2.9 * k, { fill: INK, single: true, width: 1 });
   }
   s.curve([[x - 5 * k, y + 13 * k], [x, y + 16.6 * k], [x + 5 * k, y + 13 * k]], { width: Math.max(1.3, 2 * k), rough: 0.25 });

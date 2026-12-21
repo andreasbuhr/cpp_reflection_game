@@ -1,14 +1,16 @@
 # The figure
 
-Status: first draft, for review. Working name: **Caret**.
+Status: first draft, for review. The figure is called **Theo**.
 
 <img src="symbols/figure/anatomy.svg" alt="The figure with its parts named">
 
-Caret is a drop of soapy water that works in the workshop. Bubbles are made
+Theo is a drop of soapy water that works in the workshop. Bubbles are made
 of soap, so the one who blows them is made of it too.
 
-Its eyebrows are not attached to its head. At rest they lie on the forehead.
-When it looks closely at something they fly up and become two carets: `^^`.
+Its eyebrows are its most striking feature: thick and bushy, with wiry
+hairs that stand up and fan outwards, a few of them grey. They are not
+attached to its head. At rest they lie on the forehead. When it looks closely
+at something they fly up and become two carets: `^^`.
 
 <img src="symbols/figure/operator.svg" alt="The figure, its face, and the ^^ operator">
 
@@ -18,10 +20,11 @@ operator needs an icon.
 
 ## What it does in the game
 
-Proposal: Caret is the player. You walk around the workshop as Caret, and
-what you type, Caret does.
+Theo is the player. You walk around the workshop as Theo, and what you type,
+Theo does. How the game is played is described in the
+[gameplay note](../gameplay/README.md).
 
-| You | Caret |
+| You | Theo |
 |---|---|
 | walk | walks |
 | start typing | puts a hand to its chin and lowers its eyebrows |
@@ -39,13 +42,13 @@ is your own.
 
 <img src="symbols/figure/storyboard-reflect.svg" alt="The same, frame by frame">
 
-1. Caret looks at the tile.
+1. Theo looks at the tile.
 2. It gathers itself: a small squash.
 3. The eyebrows leave the head.
 4. They snap into two carets above it, overshooting a little. The wand goes up.
 5. A bubble swells from the wand, and a copy of the tile appears in it.
 6. The bubble grows to full size.
-7. It floats free. Caret watches it go.
+7. It floats free. Theo watches it go.
 8. The tile is still where it was. The bubble holds its symbol.
 
 The tile never moves. That is the point of the picture: `^^` does not take
@@ -60,13 +63,13 @@ most of the work, because they are the part the player should come to watch.
 
 | Eyebrows | Meaning |
 |---|---|
-| soft arcs on the forehead | at rest |
+| bushy arcs on the forehead | at rest |
 | two carets above the head | `^^`: reflecting, or sheer joy |
 | slanted down towards the middle | thinking, determined |
 | slanted up towards the middle | not yet |
 | one caret up, one at rest | curious; also the eyebrow wave |
 
-Raised carets are reserved for `^^` and for celebration. Caret never raises
+Raised carets are reserved for `^^` and for celebration. Theo never raises
 them for anything else, so the shape keeps its meaning.
 
 ## Poses
@@ -88,7 +91,7 @@ other.
 
 | Move | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Length |
 |---|---|---|
-| **The eyebrow wave.** The signature move. The eyebrows hop above the head one after the other while Caret looks up at them. | <img src="symbols/figure/brow-wave.svg" width="150" alt="Animation: the eyebrow wave"> | 0.8 s |
+| **The eyebrow wave.** The signature move. The eyebrows hop above the head one after the other while Theo looks up at them. | <img src="symbols/figure/brow-wave.svg" width="150" alt="Animation: the eyebrow wave"> | 0.8 s |
 | **The jump.** Crouch, leap, arms up, sparkles. The eyebrows fly higher than the body and land a moment after it. | <img src="symbols/figure/jump.svg" width="150" alt="Animation: the jump"> | 1.2 s |
 | **The wiggle.** Hips, arms and eyebrows swing from side to side. | <img src="symbols/figure/wiggle.svg" width="150" alt="Animation: the wiggle"> | 0.8 s |
 | **The spin.** One turn on the spot. | <img src="symbols/figure/spin.svg" width="150" alt="Animation: the spin"> | 0.8 s |
@@ -137,7 +140,7 @@ The silver dance is described but not drawn.
 <img src="symbols/figure/storyboard-not-yet.svg" alt="The same, frame by frame">
 
 Two seconds: startled, a shrug with a drop of sweat, then eyebrows down and a
-raised fist. It ends looking forward. Caret is never sad for long, never
+raised fist. It ends looking forward. Theo is never sad for long, never
 shakes its head at the player, and never repeats the reaction while the
 player is already typing the next attempt.
 
@@ -147,14 +150,19 @@ player is already typing the next attempt.
 |---|---|---|
 | <img src="symbols/figure/idle.svg" width="170" alt="Animation: standing"> | <img src="symbols/figure/walk.svg" width="170" alt="Animation: walking"> | <img src="symbols/figure/think.svg" width="170" alt="Animation: thinking"> |
 
-While the player types, Caret is calm on purpose: a slow sway and three dots.
+While the player types, Theo is calm on purpose: a slow sway and three dots.
 The editor has the attention then, not the figure.
 
 ## How it is drawn
 
 - **Body:** a drop with a curl on top, wider below the middle. Not round: the
   circle belongs to bubbles.
-- **Eyebrows:** two thick ink strokes, the heaviest lines on the figure.
+- **Eyebrows:** a thick ink stroke each, the heaviest line on the figure,
+  with fine hairs along its upper edge that lean outwards and grow longer
+  towards the outer end, where they form a tuft. About one hair in five is
+  grey. The underside stays clean, and a raised eyebrow keeps its inner
+  stroke almost bare, so that it still reads as a caret. Below 45 pixels
+  the hairs are left out and only the stroke remains.
 - **Eyes:** two ink dots. **Cheeks:** two soft blush marks.
 - **Arms and legs:** single ink lines. **Hands:** mittens in the body colour.
 - **Boots:** dark brown, the only dark shape, so the feet read on any floor.
@@ -176,8 +184,12 @@ pixels the figure speaks with eyebrows and posture only.
 
 ## Open questions
 
-1. **The name.** Caret, after the `^` character. Alternatives: Brow, Lather.
-2. **Player or companion.** This draft assumes the player.
+1. **The eyebrows in motion.** The hairs are drawn afresh in every frame, so
+   they bristle while Theo moves. Whether that is lively or restless was
+   judged from the animations here only, not in play.
+2. **The dance and the first-try run.** The gameplay note lets the dance
+   grow while orders are solved at the first try. The table of dances above
+   does not show that yet.
 3. **Front view only.** The view of the world (from the side, from above) is
    not decided. A side view of the walk will be needed either way.
 4. **Sound.** A dance wants a sound. None is designed, and sound must stay

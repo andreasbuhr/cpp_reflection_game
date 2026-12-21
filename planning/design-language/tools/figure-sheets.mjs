@@ -192,7 +192,7 @@ export function buildFigure(write) {
     const s = new Sketch('figure-anatomy', 760, 330);
     const a = drawFigure(s, 380, 300, 220, { brows: 'up', prop: 'wand', armR: [24, -50], mouth: 'smile' });
     const call = (x1, y1, x2, y2, lines, anchor) => { s.line(x1, y1, x2, y2, { single: true, width: 1.3 }); lines.forEach((t, i) => s.text(x2 + (anchor === 'end' ? -6 : 6), y2 + i * 16, t, { size: 13, anchor, rot: 0 })); };
-    call(356, 104, 250, 60, ['eyebrows: float free of the head;', 'raised, they are the two carets of ^^'], 'end');
+    call(356, 104, 250, 60, ['eyebrows: bushy, and free of the head;', 'raised, they are the two carets of ^^'], 'end');
     call(390, 130, 520, 84, ['curl: sways with every move'], 'start');
     call(336, 200, 250, 160, ['drop of soapy water:', 'squashes and stretches'], 'end');
     call(a.ring[0] + 13, a.ring[1], 520, 150, ['bubble wand: only in hand', 'when a bubble is blown'], 'start');

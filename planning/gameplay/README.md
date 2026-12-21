@@ -1,0 +1,249 @@
+# Gameplay
+
+Status: first draft, for review. Nothing here is built or tested. Every number
+is an estimate.
+
+This note says how the game is played: what a day looks like, how repetition
+works, what keeps it fun, and what happens when you come back. The pictures
+and symbols it refers to are in the [design language](../design-language/README.md).
+
+## In short
+
+The workshop has two kinds of work, and they are played differently.
+
+- **The counter** is for repetition. Orders arrive at the door to run time, and
+  you fill them one after another without walking. This is the daily ten
+  minutes.
+- **The workshop** is for everything new and everything optional: new tools at
+  their benches, larger builds, and collecting rare tools. This is where an
+  hour can go.
+
+Theo is the player. You walk as Theo, and what you type, Theo does.
+
+## What is decided
+
+These points were decided in conversation. Everything else in this note is a
+proposal that follows from them.
+
+| Decision | Why |
+|---|---|
+| A day is ten minutes, in two sittings of five | Five minutes after arriving at the desk, five after lunch. |
+| It must be possible to spend an hour | For days when the player wants to stay. |
+| Repetition comes to the counter; new tools have a place | Walking to every repetition would be boring. Walking is kept short. |
+| Rare tools are collected, not drilled | Of the 252 functions, well over a hundred repeat one idea under different names. |
+| The game should be a little addictive | A learning game that bores is not played. |
+| No streaks | Nothing counts the days, and nothing breaks when a day is missed. |
+| Coming back after a long time is rewarded | The longer the absence, the warmer the welcome. |
+| Theo is the player | Not a companion. |
+| A tool is earned, then raised to silver and gold | From the design language. |
+
+## A day
+
+**Morning, five minutes.** The game opens at the counter. Five orders wait.
+Each is a short answer, about one line. After the last one a note says that a
+new tool has arrived. Theo walks the few steps to its bench, the tool is
+shown, and a first puzzle earns it. Theo dances. The counter closes until the
+afternoon, and the outline of the next tool is shown.
+
+**After lunch, five minutes.** The same again. The tool from the morning is
+among the orders: the first repeat of a new tool comes a few hours after it
+was learned.
+
+**With an hour to spare.** The counter is done, and the workshop is open. See
+[The hour](#the-hour).
+
+Progress is saved after every order. Two minutes are a valid sitting.
+
+## The counter
+
+Orders come from run time, from customers who cannot come in. That gives a
+repetition a reason: somebody outside wants something that only the workshop
+can make.
+
+- **An order is a repetition of one skill.** The schedule picks the skill. The
+  puzzle is a fresh variation each time, with other names and other numbers,
+  so an answer cannot be learned by heart.
+- **An order is small.** Anything at the counter must be solvable in under a
+  minute. Larger puzzles are commissions and live in the workshop.
+- **The checks are visible.** The `static_assert` lines are the order slip.
+  Any answer that compiles is accepted.
+- **The set is capped.** A sitting shows about five orders, the most urgent
+  first. After two weeks away there are still five, not fifty. What does not
+  fit waits in the back room.
+
+### Forms of an order
+
+The same skill is asked in different forms, so that repetition does not feel
+like typing one line again and again.
+
+| Form | The player |
+|---|---|
+| Predict | types the value an expression has |
+| Fill the gap | completes one expression |
+| Fix | repairs code that does not compile, reading the compiler's message |
+| Write | writes the line or the small function from nothing |
+
+A new skill starts with the easier forms and moves towards "write".
+
+### How an answer is judged
+
+The compiler judges, not the player. There are no timers, so a slow typist is
+not punished.
+
+| What happened | Counts as | Next repeat |
+|---|---|---|
+| Compiled at the first try | remembered | one step later on the ladder |
+| Compiled after one or more errors | shaky | the same step again |
+| The solution was shown | forgotten | tomorrow |
+
+A wrong answer costs nothing else. There are no lives and no points to lose.
+
+### Hints
+
+Three steps, each on a key press: a nudge, then the name of the tool, then the
+solution. The solution still has to be typed by hand.
+
+## Tiers and the schedule
+
+A tier says how long a gap the player has bridged from memory.
+
+| Tier | Earned by |
+|---|---|
+| Bronze | the first solve |
+| Silver | a recall after at least a week without the tool |
+| Gold | a recall after at least a month without the tool |
+
+- **The ladder of gaps:** a few hours, 1 day, 3 days, 7 days, 16 days, 35
+  days, then roughly doubling.
+- **Tiers never drop.** A tool that was forgotten comes round more often for a
+  while and keeps its tier.
+- **An hour cannot buy gold.** A use shortly after the last one is recorded
+  but does not move the tool on the ladder. Extra play gives practice and
+  cards; only time gives tiers.
+
+## New tools
+
+- **About 60 to 80 skills are scheduled.** These are the tools and ideas that
+  carry understanding: `^^`, the splice, `identifier_of`, `members_of`, and
+  so on. The list is not written yet.
+- **Each skill has a place.** The 16 groups of the tool wall are 16 corners of
+  the workshop. A new corner opens when the skills it builds on are earned.
+- **One new tool per sitting** is offered after the orders. More are allowed,
+  with a plain note that they join the queue for the counter.
+- **Rare tools are collected.** A family such as the twins of the type traits
+  is one scheduled skill. Each card of the family is earned by using that
+  function once, anywhere, and carries the tier of the family skill.
+
+## The hour
+
+Everything here is optional. None of it makes tomorrow's ten minutes longer,
+except learning more new tools.
+
+| What | Description |
+|---|---|
+| Commissions | Larger builds of 10 to 30 minutes, such as turning an enumerator into its name at run time. One per corner, as its masterpiece. Finished ones go on a shelf. |
+| The free bench | Type and compile anything. A tool used here for the first time is earned as a card. |
+| Collecting | The tool wall shows all 252 cards from the start, the missing ones as grey outlines. |
+| The back room | Orders that are due but did not fit under the cap. |
+| More new tools | See above. |
+| Browsing | Every card on the wall shows its signature and an example. |
+
+## What pulls the player back
+
+In order of expected strength.
+
+1. **The first-try run.** Each order solved at the first compile extends a run
+   within the sitting, and Theo's dance grows with it: one move, two moves
+   from the third, the full dance at the fifth. It rewards real recall, and
+   it gives the fourth order something to lose.
+2. **Always one step from something.** The nearest goal is always on screen:
+   "one more recall until silver", "Name tags 9 of 10".
+3. **The wall with gaps.** Empty slots next to full ones.
+4. **Surprises.** Most orders are ordinary. Now and then a special customer
+   comes with an odd request, a bonus card, or a first look at a tool the
+   player does not have yet.
+5. **A cliffhanger at closing time.** The outline of the next tool; "this one
+   comes back after lunch".
+6. **The workshop grows.** Corners open, the shelf fills, and Theo can earn
+   new ways to wear the eyebrows.
+
+What is left out on purpose: streaks, timers, lives, anything that punishes
+absence, and anything that needs a server, such as rankings.
+
+## Coming back
+
+There is no streak, so nothing is lost by staying away. The welcome is the
+opposite of a streak: it grows with the absence.
+
+Theo is the player, so Theo cannot be the one who waits. The workshop waits.
+The game opens with Theo coming in through the door, and what was earned
+greets him.
+
+| Away for | The welcome |
+|---|---|
+| A few hours | A few tools nod on their hooks. |
+| A day | A wave runs along the tool wall. |
+| A week | The wave, the gold tools gleam, and Theo jumps. |
+| A month or more | Everything: the wall waves twice, bubbles rise from the shelf, and Theo does the long dance. |
+
+- **No reproach.** No count of days missed, no pile of overdue work. The
+  counter shows the usual five orders.
+- **The first orders back are easy.** After a long gap the sitting starts with
+  the tools most likely still known, so the first minute back is a success.
+- **Short.** One to five seconds, and any key ends it.
+
+Whether a wall of tools can be as glad as a dog is the first open question.
+
+## Keys
+
+| Where | Keys |
+|---|---|
+| Walking | arrow keys or WASD to walk, Enter to use what Theo stands at |
+| At the counter and at a bench | typing goes into the editor; Ctrl+Enter compiles; Esc steps away |
+| Anywhere | one key for the hint, one for the tool wall |
+
+The workshop fits on one or two screens. Nothing is more than a few steps
+away.
+
+## What is saved
+
+The record of every answer is the saved data: which skill, when, and how it
+was judged. Tiers and due dates are worked out from that record. The rules of
+the schedule can then change in an update without anybody losing progress.
+The time of the last visit is saved too, for the welcome. All of it stays in
+the browser.
+
+## The numbers
+
+Estimates, not measurements.
+
+| Question | Estimate | From |
+|---|---|---|
+| Orders per sitting | about 5 | 40 seconds each, plus a minute for a new tool |
+| New skills per day | 2 | one per sitting |
+| Repeats per day while learning | about 10 | each new skill is repeated about five times in its first four weeks |
+| Days until every skill was met | 30 to 40 | 60 to 80 skills at two a day |
+| First silver | day 11 | the gap of 7 days is the fourth on the ladder |
+| First gold | about day 62 | the gap of 35 days is the sixth |
+
+After roughly three months the counter has little left to ask. What the game
+offers then is an open question.
+
+## Open questions
+
+1. **Who is glad when Theo comes back?** This draft uses the tool wall. A
+   living thing in the workshop that waits for Theo would be warmer, and
+   would be a new character to design.
+2. **Typing slips.** A missing semicolon is not a forgotten tool, but it ends
+   the first-try run and counts as "shaky". Whether the first compile error
+   should be forgiven is undecided.
+3. **The list of skills.** The 60 to 80 skills, their order, and which builds
+   on which are not written. The pace above depends on that count.
+4. **After three months.** When most tools are silver or gold, the daily
+   orders thin out. More commissions, or is the game then finished?
+5. **The surprises.** What a special customer brings is only sketched.
+6. **The dance and the run.** The growing dance changes the table of dances
+   in the [figure document](../design-language/figure.md), which gives one
+   move to every repeated puzzle.
+7. **View of the world.** From the side or from above; open in the design
+   language as well.

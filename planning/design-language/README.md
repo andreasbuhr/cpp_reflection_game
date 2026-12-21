@@ -11,7 +11,7 @@ what everything in that workshop looks like and why.
 | [entities.md](entities.md) | The 69 kinds of thing that can be inside a bubble |
 | [operators.md](operators.md) | `^^`, the splice `[: :]` in all its forms, comparison, `consteval`, `template for`, annotations, exceptions |
 | [awards.md](awards.md) | One award for each of the 252 `std::meta` functions |
-| [figure.md](figure.md) | Caret, the figure that raises its eyebrows, blows the bubbles and dances |
+| [figure.md](figure.md) | Theo, the figure that raises its eyebrows, blows the bubbles and dances |
 | [reflection-bubbles.md](reflection-bubbles.md) | The original note that started this |
 
 The pictures are sketches made by a script, to fix shapes, meanings and
@@ -35,7 +35,7 @@ and what it makes leaves through one door into the running program.
 | A namespace | A cabinet with a sign | A place where named things are kept. |
 | A reflection (`std::meta::info`) | A soap bubble with a symbol inside | Light, the same whatever it holds, gone when it leaves. |
 | `^^` | The figure raises its eyebrows and blows the bubble | The operator's nickname is "eyebrows". |
-| The player | Caret, a drop of soapy water with floating eyebrows | Bubbles are made of soap; raised, its eyebrows are `^^`. |
+| The player | Theo, a drop of soapy water with bushy, floating eyebrows | Bubbles are made of soap; raised, its eyebrows are `^^`. |
 | `[: r :]` | A frame that stamps out what the bubble holds | The bubble is read, not used up. |
 | A `std::meta` function | A hand tool on the tool wall | You earn it, then you own it. |
 | `std::meta::exception` | A red tag hung on the work | The tool refused, and says why. |
