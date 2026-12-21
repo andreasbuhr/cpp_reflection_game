@@ -35,6 +35,8 @@ proposal that follows from them.
 | No streaks | Nothing counts the days, and nothing breaks when a day is missed. |
 | Coming back after a long time is rewarded | The longer the absence, the warmer the welcome. |
 | Theo is the player | Not a companion. |
+| The player is a professional C++ developer, fluent in C++17 | Nothing older is explained; everything newer that reflection needs is taught. |
+| Desktop only, and offline after the first load | A keyboard and a large screen are assumed. No connection is needed on later visits. |
 | A tool is earned, then raised to silver and gold | From the design language. |
 
 ## A day
@@ -123,11 +125,13 @@ A tier says how long a gap the player has bridged from memory.
 
 ## New tools
 
-- **About 60 to 80 skills are scheduled.** These are the tools and ideas that
-  carry understanding: `^^`, the splice, `identifier_of`, `members_of`, and
-  so on. The list is not written yet.
-- **Each skill has a place.** The 16 groups of the tool wall are 16 corners of
-  the workshop. A new corner opens when the skills it builds on are earned.
+- **76 skills are scheduled.** These are the tools and ideas that carry
+  understanding: `^^`, the splice, `identifier_of`, `members_of`, and so on.
+  They are listed in the [curriculum](../curriculum/README.md).
+- **Each skill has a place.** The workshop has 14 corners, one per subject.
+  A skill can be learned when the skills it builds on are earned.
+- **The game proposes the next skill.** The order aims at an early first
+  program and then at breadth, so it moves between the corners.
 - **One new tool per sitting** is offered after the orders. More are allowed,
   with a plain note that they join the queue for the counter.
 - **Rare tools are collected.** A family such as the twins of the type traits
@@ -222,7 +226,8 @@ Estimates, not measurements.
 | Orders per sitting | about 5 | 40 seconds each, plus a minute for a new tool |
 | New skills per day | 2 | one per sitting |
 | Repeats per day while learning | about 10 | each new skill is repeated about five times in its first four weeks |
-| Days until every skill was met | 30 to 40 | 60 to 80 skills at two a day |
+| Days until every skill was met | 38 | 76 skills at two a day |
+| First real program | day 8 | skill 16 turns an enumerator into its name |
 | First silver | day 11 | the gap of 7 days is the fourth on the ladder |
 | First gold | about day 62 | the gap of 35 days is the sixth |
 
@@ -237,8 +242,9 @@ offers then is an open question.
 2. **Typing slips.** A missing semicolon is not a forgotten tool, but it ends
    the first-try run and counts as "shaky". Whether the first compile error
    should be forgiven is undecided.
-3. **The list of skills.** The 60 to 80 skills, their order, and which builds
-   on which are not written. The pace above depends on that count.
+3. **Small programs at the counter.** About ten skills are programs of five
+   to ten lines. Written from nothing they take longer than a minute, so at
+   the counter they can only be asked as "fill the gap" or "fix".
 4. **After three months.** When most tools are silver or gold, the daily
    orders thin out. More commissions, or is the game then finished?
 5. **The surprises.** What a special customer brings is only sketched.
