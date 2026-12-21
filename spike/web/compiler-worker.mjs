@@ -5,38 +5,25 @@
 // instances, so only the first compile pays for download and compilation.
 import createCc1plus from '../out/cc1plus.mjs';
 
-const GCC = '/usr/local/lib/gcc/aarch64-linux-gnu/16.2.0';
-const CXX = '/usr/local/include/c++/16.2.0';
-const ARGS = [
-  '-quiet', '-nostdinc',
-  '-isystem', CXX,
-  '-isystem', `${CXX}/aarch64-linux-gnu`,
-  '-isystem', `${CXX}/backward`,
-  '-isystem', `${GCC}/include`,
-  '-isystem', '/usr/include/aarch64-linux-gnu',
-  '-isystem', '/usr/include',
-  '-D_GNU_SOURCE', '-mlittle-endian', '-mabi=lp64',
-  '-std=c++26', '-freflection', '-fsyntax-only',
-  '-fdiagnostics-color=never', '-fmessage-length=0',
-  'puzzle.cpp', '-o', '/dev/null',
-];
-
 let wasmModule;   // WebAssembly.Module, compiled once
 let headers;      // [[path, Uint8Array], ...], unpacked once
+let toolchain;    // { version, args } written by pack-sysroot.py
 let loadInfo;
 
 async function load() {
   const t0 = performance.now();
-  const [mod, pack] = await Promise.all([
+  const [mod, pack, tc] = await Promise.all([
     WebAssembly.compileStreaming(fetch(new URL('../out/cc1plus.wasm', import.meta.url))),
     fetch(new URL('../out/sysroot.pack', import.meta.url)).then((r) => r.arrayBuffer()),
+    fetch(new URL('../out/toolchain.json', import.meta.url)).then((r) => r.json()),
   ]);
   wasmModule = mod;
+  toolchain = tc;
   const n = new DataView(pack).getUint32(0, true);
   const index = JSON.parse(new TextDecoder().decode(new Uint8Array(pack, 4, n)));
   const base = 4 + n;
   headers = index.map(([path, off, size]) => [path, new Uint8Array(pack, base + off, size)]);
-  loadInfo = { loadMs: performance.now() - t0, headerFiles: headers.length, packBytes: pack.byteLength };
+  loadInfo = { loadMs: performance.now() - t0, headerFiles: headers.length, packBytes: pack.byteLength, version: tc.version };
 }
 const ready = load();
 
@@ -70,7 +57,7 @@ async function compile(source) {
 
   let exitCode;
   try {
-    exitCode = mod.callMain([...ARGS]);  // callMain modifies its argument
+    exitCode = mod.callMain([...toolchain.args, 'puzzle.cpp', '-o', '/dev/null']);
   } catch (e) {
     if (e && e.name === 'ExitStatus') exitCode = e.status;
     else { output += `\n[compiler crashed: ${e}]\n`; exitCode = -1; }

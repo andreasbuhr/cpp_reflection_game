@@ -15,11 +15,16 @@ game yet.
   puzzles until you handle it reliably.
 - **Keyboard only.** Walking, menus and coding all work without a mouse.
 - **A plain editor.** A good coding font with ligatures and syntax
-  highlighting, but no autocompletion. What you type is what appears.
+  highlighting, but no autocompletion and no other typing assistance. The
+  one exception is auto-indent: a new line starts at the indentation of the
+  previous one. Apart from that, what you type is what appears.
 - **Positive feedback.** A character dances and jumps after each solved puzzle.
 - **No server, no tracking.** The game is a set of static files. The compiler
   runs as WebAssembly in the browser, and all progress and settings stay in
   browser storage. Nothing is ever uploaded.
+- **Progress survives updates.** Saved data carries a format version, and
+  every game update migrates older data forward step by step, so players
+  keep their progress and settings and can simply continue playing.
 
 ## How puzzles are checked
 
@@ -41,29 +46,34 @@ browser, not a code generator, assembler or linker.
 as a WebAssembly program and compile reflection code in a browser fast enough
 to be fun? **Yes.**
 
-GCC 16.2.0 `cc1plus`, built unpatched with Emscripten 7.0.5, compiles
-reflection puzzles in a browser tab and prints the same diagnostics as native
-GCC 16.2 on all sample puzzles.
+GCC trunk `cc1plus` (17.0.0 experimental, commit `3761f9ad` of 2026-12-21),
+built from unpatched sources with Emscripten 7.0.5, compiles reflection
+puzzles in a browser tab. On all sample puzzles it returns the same exit
+status and byte-identical diagnostics as a native build of the same commit.
 
 Measured in Chromium on an Apple-silicon laptop, served from localhost:
 
 | What | Result |
 | --- | --- |
-| Simple puzzle with `#include <meta>` | about 230 ms, 111 MB wasm memory |
-| Puzzle with `<meta>`, `<string>`, `<vector>`, `<format>`, `<ranges>`, `<algorithm>` | about 580 ms, 198 MB |
-| Every standard header at once (`<bits/stdc++.h>` + `<meta>`) | about 1.2 s, 349 MB |
+| Simple puzzle with `#include <meta>` | about 240 ms, 111 MB wasm memory |
+| Puzzle with `<meta>`, `<string>`, `<vector>`, `<format>`, `<ranges>`, `<algorithm>` | about 605 ms, 198 MB |
+| Every standard header at once (`<bits/stdc++.h>` + `<meta>`) | about 1.2 s, 347 MB |
 | Per-compile setup (fresh instance + headers) | about 7 ms |
-| `cc1plus.wasm` download | 30.0 MB raw, 7.8 MB Brotli |
-| All standard library headers (502 files) | 9.0 MB raw, 1.1 MB Brotli |
+| `cc1plus.wasm` download | 32.4 MB raw, 8.2 MB Brotli |
+| All standard library headers (509 files) | 9.2 MB raw, 1.2 MB Brotli |
 
-Not measured yet: other browsers, phones, and load time over a real network.
+The GCC 16.2.0 release was tried first and gave almost the same numbers
+(about 230 ms, 30.0 MB raw). Not measured yet: other browsers, phones, and
+load time over a real network.
 
 | Path | Contents |
 | --- | --- |
-| [spike/scripts/build-cc1plus.sh](spike/scripts/build-cc1plus.sh) | Builds GCC 16.2 `cc1plus` with Emscripten (host `wasm32-emscripten`) |
+| [spike/scripts/build-cc1plus.sh](spike/scripts/build-cc1plus.sh) | Builds `cc1plus` with Emscripten (host `wasm32-emscripten`) |
 | [spike/scripts/link-cc1plus.sh](spike/scripts/link-cc1plus.sh) | Links it as an ES module for browsers and Node into `spike/out/` |
-| [spike/scripts/pack-sysroot.py](spike/scripts/pack-sysroot.py) | Packs the needed headers into one file for the browser |
+| [spike/scripts/build-native-reference.sh](spike/scripts/build-native-reference.sh) | Builds the same GCC natively in Docker: matching headers and a reference compiler |
+| [spike/scripts/pack-sysroot.py](spike/scripts/pack-sysroot.py) | Packs the headers into one file and writes the compiler arguments |
 | [spike/scripts/run-node.mjs](spike/scripts/run-node.mjs) | Runs the WebAssembly `cc1plus` on a puzzle under Node |
+| [spike/scripts/compare-native.sh](spike/scripts/compare-native.sh) | Checks WebAssembly and native output are identical on every puzzle |
 | [spike/web/](spike/web/) | Test page: a text box, Ctrl+Enter compiles in a web worker |
 | [spike/puzzles/](spike/puzzles/) | Sample puzzles: correct, wrong answer, syntax error, heavier ones |
 
@@ -72,23 +82,32 @@ Downloads and build trees go to `spike/work/` and build results to
 
 ### Reproducing the build
 
-Needs macOS or Linux with `git`, `gmake`, `python3`, `node`, a native C/C++
-compiler, and Docker (only to copy the matching libstdc++ and libc headers
-out of the official `gcc:16.2.0` image).
+Needs macOS or Linux with `git`, `gmake`, `flex`, `python3`, `node`, a
+native C/C++ compiler, and Docker. About 13 GB of disk are used.
 
 1. Install the Emscripten SDK into `spike/work/emsdk`.
-2. Unpack GCC 16.2.0 into `spike/work/src/gcc-16.2.0` and run
+2. Clone GCC into `spike/work/src/gcc-trunk` and run
    `contrib/download_prerequisites --no-isl` there.
 3. Run `spike/scripts/build-cc1plus.sh`, then `spike/scripts/link-cc1plus.sh`.
-4. Copy `/usr/local/include/c++`, the GCC `include` directory and the needed
-   `/usr/include` files from the `gcc:16.2.0` image into `spike/work/sysroot`,
-   list the headers with `g++ -M`, and pack them with `pack-sysroot.py`.
-   This step is not scripted yet.
-5. Serve `spike/` with any static web server and open `web/index.html`.
+4. Run `spike/scripts/build-native-reference.sh`, then
+   `spike/scripts/pack-sysroot.py`.
+5. Run `spike/scripts/compare-native.sh` to check the result.
+6. Serve `spike/` with any static web server and open `web/index.html`.
 
-Two build workarounds were needed, both in `build-cc1plus.sh`: GCC's garbage
-collector is told to use `malloc` instead of `mmap`, and `psignal` is marked
-as present.
+The libstdc++ headers must come from exactly the same GCC commit as
+`cc1plus`, because `<meta>` relies on compiler built-ins. That is why step 4
+builds the same sources natively instead of taking headers from a release.
+
+Build notes, all handled in `build-cc1plus.sh`:
+
+- GCC's garbage collector is told to use `malloc` instead of `mmap`, because
+  Emscripten cannot unmap part of a mapping.
+- `psignal` is marked as present, because Emscripten declares but does not
+  define it.
+- The bundled gettext is detached from the build; it has no Emscripten port
+  and is not needed without translations.
+- `--enable-checking=release` is set. GCC trunk otherwise enables internal
+  self-checks that made the binary 42 MB instead of 32 MB.
 
 ## Licensing note
 

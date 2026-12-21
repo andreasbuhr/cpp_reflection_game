@@ -26,7 +26,7 @@
 </head>
 <body>
 <main>
-  <h1>GCC 16.2 <code>cc1plus</code> running in your browser</h1>
+  <h1>GCC <code>cc1plus</code> running in your browser</h1>
   <p>Edit the code and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to compile with
      <code>-std=c++26 -freflection -fsyntax-only</code>. Nothing leaves this page.</p>
   <textarea id="src" spellcheck="false" autocomplete="off" autocapitalize="off">#include &lt;meta&gt;
@@ -65,7 +65,7 @@ static_assert(std::meta::nonstatic_data_members_of(
     const m = ev.data;
     if ('ready' in m) {
       if (!m.ready) { status.textContent = 'Failed to load: ' + m.output; status.className = 'bad'; return; }
-      load = `compiler ready after ${(performance.now() - t0).toFixed(0)} ms, ${m.headerFiles} headers`;
+      load = `${m.version} · ready after ${(performance.now() - t0).toFixed(0)} ms, ${m.headerFiles} headers`;
       window.loadInfo = { readyMs: performance.now() - t0, ...m };
       run();
       return;

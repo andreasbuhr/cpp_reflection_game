@@ -1,33 +1,57 @@
 #!/usr/bin/env python3
 """Spike: pack the headers cc1plus needs into one file for the browser.
 
-Format of out/sysroot.pack:
-    4 bytes   little-endian length N of the index
-    N bytes   JSON index: [[path, offset, size], ...]  (offset into the data)
-    rest      file contents, concatenated
+Reads what build-native-reference.sh left in spike/work/native/ and writes
 
-Usage: pack-sysroot.py <sysroot dir> <list of absolute header paths> <out file>
+  out/sysroot.pack    4 bytes   little-endian length N of the index
+                      N bytes   JSON index: [[path, offset, size], ...]
+                      rest      file contents, concatenated
+  out/toolchain.json  compiler version and the cc1plus arguments to use
+
+Usage: pack-sysroot.py
 """
 import json
 import struct
-import sys
+import subprocess
 from pathlib import Path
 
-sysroot, listing, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+spike = Path(__file__).resolve().parent.parent
+native = spike / "work" / "native"
+out = spike / "out"
+sysroot = native / "sysroot"
 
 index, blobs, offset = [], [], 0
-for line in listing.read_text().split():
+for line in (native / "closure.txt").read_text().split():
     data = (sysroot / line.lstrip("/")).read_bytes()
     index.append([line, offset, len(data)])
     blobs.append(data)
     offset += len(data)
 
 head = json.dumps(index, separators=(",", ":")).encode()
-out.parent.mkdir(parents=True, exist_ok=True)
-with out.open("wb") as f:
+out.mkdir(parents=True, exist_ok=True)
+with (out / "sysroot.pack").open("wb") as f:
     f.write(struct.pack("<I", len(head)))
     f.write(head)
     for b in blobs:
         f.write(b)
 
-print(f"{len(index)} files, {offset / 1e6:.1f} MB of headers -> {out}")
+# Only keep include directories that actually contain packed headers.
+dirs = [d for d in (native / "include-dirs.txt").read_text().split()
+        if any(path.startswith(d + "/") for path, _, _ in index)]
+args = ["-quiet", "-nostdinc"]
+for d in dirs:
+    args += ["-isystem", d]
+args += ["-D_GNU_SOURCE", "-mlittle-endian", "-mabi=lp64",
+         "-std=c++26", "-freflection", "-fsyntax-only",
+         "-fdiagnostics-color=never", "-fmessage-length=0"]
+src = spike / "work" / "src" / "gcc-trunk"
+commit = subprocess.run(["git", "-C", str(src), "rev-parse", "HEAD"],
+                        capture_output=True, text=True).stdout.strip()
+toolchain = {"version": (native / "version.txt").read_text().strip(),
+             "commit": commit or None,
+             "args": args}
+(out / "toolchain.json").write_text(json.dumps(toolchain, indent=2) + "\n")
+
+print(f"{toolchain['version']}")
+print(f"{len(index)} files, {offset / 1e6:.1f} MB of headers, "
+      f"{len(dirs)} include directories")
