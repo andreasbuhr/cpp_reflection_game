@@ -29,7 +29,7 @@ How to read a card is explained in the [README](README.md#awards). Cards are sho
 
 Tools that read what is written on a thing.
 
-| Card | Function | What it does | What the card shows |
+| Card&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Function | What it does | What the card shows |
 |---|---|---|---|
 | <img src="symbols/awards/identifier_of.svg" width="84" alt="identifier_of"> | `identifier_of(info)`<br>→ `string_view` | The name of the thing, exactly as declared. | a name tag: identifier. Hands back a paper strip with text (string_view). |
 | <img src="symbols/awards/u8identifier_of.svg" width="84" alt="u8identifier_of"> | `u8identifier_of(info)`<br>→ `u8string_view` | The name of the thing as UTF-8 text. | a name tag: identifier. a u8 mark: the UTF-8 variant. Hands back a paper strip with text (string_view). |
@@ -46,7 +46,7 @@ Tools that read what is written on a thing.
 
 Testers that tell you what kind of thing is in a bubble.
 
-| Card | Function | What it does | What the card shows |
+| Card&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Function | What it does | What the card shows |
 |---|---|---|---|
 | <img src="symbols/awards/is_type.svg" width="84" alt="is_type"> | `is_type(info)`<br>→ `bool` | Is it a type (or a type alias)? | a type tile. Hands back a lamp: the answer is yes or no (bool). |
 | <img src="symbols/awards/is_type_alias.svg" width="84" alt="is_type_alias"> | `is_type_alias(info)`<br>→ `bool` | Is it an alias for a type (typedef or using)? | a sticker with another name on a tile: type alias. Hands back a lamp: the answer is yes or no (bool). |
@@ -78,7 +78,7 @@ Testers that tell you what kind of thing is in a bubble.
 
 Tools that take one bubble and blow another one for a related thing.
 
-| Card | Function | What it does | What the card shows |
+| Card&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Function | What it does | What the card shows |
 |---|---|---|---|
 | <img src="symbols/awards/type_of.svg" width="84" alt="type_of"> | `type_of(info)`<br>→ `info` | The type of a variable, function, member, parameter, enumerator, value, object or base. | a named drawer: variable; leads to; a type tile. Hands back a bubble: a new reflection (info). |
 | <img src="symbols/awards/parent_of.svg" width="84" alt="parent_of"> | `parent_of(info)`<br>→ `info` | The class, namespace or function that the thing is declared in. | one level up: the thing that contains it. Hands back a bubble: a new reflection (info). |
@@ -100,7 +100,7 @@ Tools that take one bubble and blow another one for a related thing.
 
 Tools for looking inside classes, enums and namespaces.
 
-| Card | Function | What it does | What the card shows |
+| Card&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Function | What it does | What the card shows |
 |---|---|---|---|
 | <img src="symbols/awards/members_of.svg" width="84" alt="members_of"> | `members_of(info, access_context)`<br>→ `vector<info>` | Everything declared directly in a class or namespace that the given key lets you see. | a crate with everything in it showing: all members; your own key: access from where you stand. Hands back a string of bubbles: many reflections (vector<info>). |
 | <img src="symbols/awards/nonstatic_data_members_of.svg" width="84" alt="nonstatic_data_members_of"> | `nonstatic_data_members_of(info, access_context)`<br>→ `vector<info>` | The non-static data members of a class, in declaration order. | the row of slots in a crate: non-static data members; your own key: access from where you stand. Hands back a string of bubbles: many reflections (vector<info>). |
@@ -122,7 +122,7 @@ Tools for looking inside classes, enums and namespaces.
 
 Locks and the keys (access_context) that decide what the crate openers may see.
 
-| Card | Function | What it does | What the card shows |
+| Card&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Function | What it does | What the card shows |
 |---|---|---|---|
 | <img src="symbols/awards/is_public.svg" width="84" alt="is_public"> | `is_public(info)`<br>→ `bool` | Is the member or base public? | an open lock: public. Hands back a lamp: the answer is yes or no (bool). |
 | <img src="symbols/awards/is_protected.svg" width="84" alt="is_protected"> | `is_protected(info)`<br>→ `bool` | Is the member or base protected? | a latch: protected. Hands back a lamp: the answer is yes or no (bool). |
@@ -142,7 +142,7 @@ Locks and the keys (access_context) that decide what the crate openers may see.
 
 Testers for functions and how they were declared.
 
-| Card | Function | What it does | What the card shows |
+| Card&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Function | What it does | What the card shows |
 |---|---|---|---|
 | <img src="symbols/awards/is_constructor.svg" width="84" alt="is_constructor"> | `is_constructor(info)`<br>→ `bool` | Is it a constructor? | a hammer: constructor. Hands back a lamp: the answer is yes or no (bool). |
 | <img src="symbols/awards/is_default_constructor.svg" width="84" alt="is_default_constructor"> | `is_default_constructor(info)`<br>→ `bool` | Is it a default constructor? | a hammer: constructor; from nothing: default. Hands back a lamp: the answer is yes or no (bool). |
@@ -177,7 +177,7 @@ Testers for functions and how they were declared.
 
 Testers for how long a thing lives and who can see its name.
 
-| Card | Function | What it does | What the card shows |
+| Card&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Function | What it does | What the card shows |
 |---|---|---|---|
 | <img src="symbols/awards/has_static_storage_duration.svg" width="84" alt="has_static_storage_duration"> | `has_static_storage_duration(info)`<br>→ `bool` | Does the object or variable live for the whole program? | bolted to the floor for the whole program: static storage. Hands back a lamp: the answer is yes or no (bool). |
 | <img src="symbols/awards/has_thread_storage_duration.svg" width="84" alt="has_thread_storage_duration"> | `has_thread_storage_duration(info)`<br>→ `bool` | Does each thread get its own copy (thread_local)? | a spool of thread: one per thread. Hands back a lamp: the answer is yes or no (bool). |
@@ -192,7 +192,7 @@ Testers for how long a thing lives and who can see its name.
 
 Rulers and calipers for sizes and positions.
 
-| Card | Function | What it does | What the card shows |
+| Card&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Function | What it does | What the card shows |
 |---|---|---|---|
 | <img src="symbols/awards/size_of.svg" width="84" alt="size_of"> | `size_of(info)`<br>→ `size_t` | The size in bytes of a type, object, variable or data member. | a caliper: size in bytes. Hands back a paper strip with a number (size_t). |
 | <img src="symbols/awards/alignment_of.svg" width="84" alt="alignment_of"> | `alignment_of(info)`<br>→ `size_t` | The alignment in bytes. | a tile snapped to grid lines: alignment. Hands back a paper strip with a number (size_t). |
@@ -204,7 +204,7 @@ Rulers and calipers for sizes and positions.
 
 Tools that put values into bubbles, take them out again, or carry them out of the workshop.
 
-| Card | Function | What it does | What the card shows |
+| Card&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Function | What it does | What the card shows |
 |---|---|---|---|
 | <img src="symbols/awards/reflect_constant.svg" width="84" alt="reflect_constant"> | `reflect_constant(T)`<br>→ `info` | Blows a bubble around a value. | a tile with a number written on it: value; the bubble wand: makes a bubble. Hands back a bubble: a new reflection (info). |
 | <img src="symbols/awards/reflect_object.svg" width="84" alt="reflect_object"> | `reflect_object(T&)`<br>→ `info` | Blows a bubble around an object with static storage duration. | a drawer holding a value: object; the bubble wand: makes a bubble. Hands back a bubble: a new reflection (info). |
@@ -220,7 +220,7 @@ Tools that put values into bubbles, take them out again, or carry them out of th
 
 Tools that make new things: specializations, classes and annotations.
 
-| Card | Function | What it does | What the card shows |
+| Card&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Function | What it does | What the card shows |
 |---|---|---|---|
 | <img src="symbols/awards/can_substitute.svg" width="84" alt="can_substitute"> | `can_substitute(info, R&&)`<br>→ `bool` | Would these template arguments fit this template? | do these pieces fit the stencil?. Hands back a lamp: the answer is yes or no (bool). |
 | <img src="symbols/awards/substitute.svg" width="84" alt="substitute"> | `substitute(info, R&&)`<br>→ `info` | Presses template arguments through a template and gives the specialization (without instantiating it yet). | pieces pressed through the stencil. Hands back a bubble: a new reflection (info). |
@@ -233,7 +233,7 @@ Tools that make new things: specializations, classes and annotations.
 
 What a tool hangs on the work when it refuses: std::meta::exception.
 
-| Card | Function | What it does | What the card shows |
+| Card&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Function | What it does | What the card shows |
 |---|---|---|---|
 | <img src="symbols/awards/exception-what.svg" width="84" alt="what"> | `what()`<br>→ `const char*`<br>member of `exception` | The message on the tag. | a red tag: the tool refused. Hands back a paper strip with text (string_view). |
 | <img src="symbols/awards/exception-u8what.svg" width="84" alt="u8what"> | `u8what()`<br>→ `u8string_view`<br>member of `exception` | The message on the tag as UTF-8 text. | a red tag: the tool refused. a u8 mark: the UTF-8 variant. Hands back a paper strip with text (string_view). |
@@ -244,7 +244,7 @@ What a tool hangs on the work when it refuses: std::meta::exception.
 
 The type traits as reflection functions. Each asks what kind of type a tile is.
 
-| Card | Function | What it does | What the card shows |
+| Card&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Function | What it does | What the card shows |
 |---|---|---|---|
 | <img src="symbols/awards/is_void_type.svg" width="84" alt="is_void_type"> | `is_void_type(info)`<br>→ `bool` | Is it void? | a hollow tile: void. Hands back a lamp: the answer is yes or no (bool). |
 | <img src="symbols/awards/is_null_pointer_type.svg" width="84" alt="is_null_pointer_type"> | `is_null_pointer_type(info)`<br>→ `bool` | Is it std::nullptr_t? | a tile pointing at the ground: nullptr_t. Hands back a lamp: the answer is yes or no (bool). |
@@ -273,7 +273,7 @@ The type traits as reflection functions. Each asks what kind of type a tile is.
 
 Type traits about what a type is like.
 
-| Card | Function | What it does | What the card shows |
+| Card&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Function | What it does | What the card shows |
 |---|---|---|---|
 | <img src="symbols/awards/is_const_type.svg" width="84" alt="is_const_type"> | `is_const_type(info)`<br>→ `bool` | Is the type const-qualified? | a nail through the tile: const. Hands back a lamp: the answer is yes or no (bool). |
 | <img src="symbols/awards/is_volatile_type.svg" width="84" alt="is_volatile_type"> | `is_volatile_type(info)`<br>→ `bool` | Is the type volatile-qualified? | steam rising from the tile: volatile. Hands back a lamp: the answer is yes or no (bool). |
@@ -298,7 +298,7 @@ Type traits about what a type is like.
 
 Type traits about constructing, assigning, swapping, destroying and calling.
 
-| Card | Function | What it does | What the card shows |
+| Card&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Function | What it does | What the card shows |
 |---|---|---|---|
 | <img src="symbols/awards/is_constructible_type.svg" width="84" alt="is_constructible_type"> | `is_constructible_type(info, R&&)`<br>→ `bool` | Can the type be constructed from arguments of the given types? | a hammer striking a tile: construct. Hands back a lamp: the answer is yes or no (bool). |
 | <img src="symbols/awards/is_default_constructible_type.svg" width="84" alt="is_default_constructible_type"> | `is_default_constructible_type(info)`<br>→ `bool` | Can the type be constructed from nothing? | from nothing: default; a hammer striking a tile: construct. Hands back a lamp: the answer is yes or no (bool). |
@@ -339,7 +339,7 @@ Type traits about constructing, assigning, swapping, destroying and calling.
 
 Type traits that compare one type with another, and traits that count.
 
-| Card | Function | What it does | What the card shows |
+| Card&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Function | What it does | What the card shows |
 |---|---|---|---|
 | <img src="symbols/awards/is_same_type.svg" width="84" alt="is_same_type"> | `is_same_type(info, info)`<br>→ `bool` | Are the two types the same type? | a type tile; is the same as; a type tile. Hands back a lamp: the answer is yes or no (bool). |
 | <img src="symbols/awards/is_base_of_type.svg" width="84" alt="is_base_of_type"> | `is_base_of_type(info, info)`<br>→ `bool` | Is the first type a base class of the second (or the same class)? | the pallet a crate stands on: base class. Hands back a lamp: the answer is yes or no (bool). |
@@ -360,7 +360,7 @@ Type traits that compare one type with another, and traits that count.
 
 Type transformations: each takes a tile in a bubble and gives a reshaped tile in a new bubble.
 
-| Card | Function | What it does | What the card shows |
+| Card&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Function | What it does | What the card shows |
 |---|---|---|---|
 | <img src="symbols/awards/add_const.svg" width="84" alt="add_const"> | `add_const(info)`<br>→ `info` | Adds const. | add a nail through the tile: const. Hands back a bubble: a new reflection (info). |
 | <img src="symbols/awards/remove_const.svg" width="84" alt="remove_const"> | `remove_const(info)`<br>→ `info` | Removes top-level const. | take away a nail through the tile: const. Hands back a bubble: a new reflection (info). |

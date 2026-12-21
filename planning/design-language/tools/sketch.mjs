@@ -147,6 +147,6 @@ export class Sketch {
   raw(svg) { this.out.push(svg); return this; }
 
   svg({ title, bg } = {}) {
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${this.w} ${this.h}" width="${this.w}" height="${this.h}" role="img">${title ? `<title>${title.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</title>` : ''}${bg ? `<rect width="${this.w}" height="${this.h}" fill="${bg}"/>` : ''}<g fill="none" stroke="${INK}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" font-family='${FONT}'>${this.out.join('')}</g></svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${this.w} ${this.h}" width="${this.w}" height="${this.h}" role="img">${title ? `<title>${title.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</title>` : ''}${bg ? `<rect width="${this.w}" height="${this.h}" rx="10" fill="${bg}"/>` : ''}<g fill="none" stroke="${INK}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" font-family='${FONT}'>${this.out.join('')}</g></svg>`;
   }
 }

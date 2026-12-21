@@ -11,7 +11,7 @@ The "how to get it" column is real code: every line is checked by the compiler t
 
 Plain factory-made tiles. A mark on the tile says which type it is: pips for whole numbers (more pips, wider type; hollow pips, unsigned), waves for floating point, a letter for characters.
 
-| Symbol | What | How to get it in a bubble | What the symbol shows |
+| Symbol&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | What | How to get it in a bubble | What the symbol shows |
 |---|---|---|---|
 | <img src="symbols/entities/void.svg" width="180" alt="void"> | **void** | `^^void` | A hollow tile: there is nothing there. |
 | <img src="symbols/entities/bool.svg" width="180" alt="bool"> | **bool** | `^^bool` | Half dark, half light: one of two. |
@@ -40,7 +40,7 @@ Plain factory-made tiles. A mark on the tile says which type it is: pips for who
 
 A mark added to a tile, or a container made for tiles.
 
-| Symbol | What | How to get it in a bubble | What the symbol shows |
+| Symbol&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | What | How to get it in a bubble | What the symbol shows |
 |---|---|---|---|
 | <img src="symbols/entities/const.svg" width="180" alt="const T"> | **const T** | `^^const int` | A nail through the tile: it cannot be changed. |
 | <img src="symbols/entities/volatile.svg" width="180" alt="volatile T"> | **volatile T** | `^^volatile int` | Steam: it may change by itself. |
@@ -65,7 +65,7 @@ A mark added to a tile, or a container made for tiles.
 
 Things that hold values and things that do work.
 
-| Symbol | What | How to get it in a bubble | What the symbol shows |
+| Symbol&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | What | How to get it in a bubble | What the symbol shows |
 |---|---|---|---|
 | <img src="symbols/entities/variable.svg" width="180" alt="variable"> | **variable** | `^^shop::total` | A drawer with a name plate. |
 | <img src="symbols/entities/static-member.svg" width="180" alt="static data member"> | **static data member** | `^^shop::Point::count` | A drawer fixed to the outside of the crate: one for all. |
@@ -87,7 +87,7 @@ Things that hold values and things that do work.
 
 Places where things are kept.
 
-| Symbol | What | How to get it in a bubble | What the symbol shows |
+| Symbol&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | What | How to get it in a bubble | What the symbol shows |
 |---|---|---|---|
 | <img src="symbols/entities/namespace.svg" width="180" alt="namespace"> | **namespace** | `^^shop` | A cabinet with a sign. |
 | <img src="symbols/entities/global-namespace.svg" width="180" alt="the global namespace"> | **the global namespace** | `^^::` | The whole workshop. |
@@ -97,7 +97,7 @@ Places where things are kept.
 
 Stencils: yellow card with holes. The cut-out shows what the stencil makes.
 
-| Symbol | What | How to get it in a bubble | What the symbol shows |
+| Symbol&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | What | How to get it in a bubble | What the symbol shows |
 |---|---|---|---|
 | <img src="symbols/entities/class-template.svg" width="180" alt="class template"> | **class template** | `^^shop::Box` | A stencil that cuts crates. |
 | <img src="symbols/entities/function-template.svg" width="180" alt="function template"> | **function template** | `^^shop::twice` | A stencil that cuts machines. |
@@ -109,7 +109,7 @@ Stencils: yellow card with holes. The cut-out shows what the stencil makes.
 
 These cannot be written after ^^. They come out of tools.
 
-| Symbol | What | How to get it in a bubble | What the symbol shows |
+| Symbol&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | What | How to get it in a bubble | What the symbol shows |
 |---|---|---|---|
 | <img src="symbols/entities/value.svg" width="180" alt="value"> | **value** | `std::meta::reflect_constant(42)` | A white tile with the value written on it. |
 | <img src="symbols/entities/object.svg" width="180" alt="object"> | **object** | `std::meta::reflect_object(shop::total)` | A drawer with something in it: the storage itself, not its name. |

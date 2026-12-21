@@ -86,7 +86,7 @@ solved puzzles, so the dance has to stay fresh and must never be in the way.
 There are four moves. Each is under a second and a half and can follow any
 other.
 
-| Move | | Length |
+| Move | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Length |
 |---|---|---|
 | **The eyebrow wave.** The signature move. The eyebrows hop above the head one after the other while Caret looks up at them. | <img src="symbols/figure/brow-wave.svg" width="150" alt="Animation: the eyebrow wave"> | 0.8 s |
 | **The jump.** Crouch, leap, arms up, sparkles. The eyebrows fly higher than the body and land a moment after it. | <img src="symbols/figure/jump.svg" width="150" alt="Animation: the jump"> | 1.2 s |
@@ -197,6 +197,5 @@ Everything under `symbols/figure/` is generated.
 | [tools/figure.mjs](tools/figure.mjs) | Draws the figure from a pose: eyebrows, eyes, mouth, squash, lean, hands, feet |
 | [tools/figure-sheets.mjs](tools/figure-sheets.mjs) | The moves as lists of poses, and the sheets and animations made from them |
 
-The animations are single SVG files that play by themselves. They were
-viewed in Chromium only. They are meant to play in the GitHub view of this
-page too; that has not been checked.
+The animations are single SVG files that play by themselves, also in the
+GitHub view of this page. They were viewed in Chromium only.

@@ -255,7 +255,8 @@ dances ([figure.md](figure.md)). The rest of this table is intent only.
   literal, an overload set, a constructor or a pack). The compiler rejects
   all seven with the errors quoted in the file.
 - **Looks.** The gallery, including the animations, was viewed in Chromium
-  at 1100 pixels wide.
+  at 1100 pixels wide. The documents were also viewed on GitHub in its dark
+  theme.
 
 Not checked: other browsers, small screens, dark backgrounds, colour-blind
 simulation, and whether anyone but the author understands the symbols. The
