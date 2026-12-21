@@ -6,7 +6,8 @@ your browser.
 
 **Status:** a first playable prototype exists, with the first 16 of 76
 skills. Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>. It
-is made for a desktop browser with a keyboard; only Chromium has been tried.
+is made for a desktop browser with a keyboard. It was played through by
+script in Chromium and Firefox; Safari has not been tried.
 
 | Folder | Contents |
 | --- | --- |

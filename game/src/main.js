@@ -7,7 +7,7 @@ import { PLAYABLE, SKILL, TEMPLATES, LESSONS, givenFor } from './content.js';
 import { pickOrder, sourceFor, missingUses } from './orders.js';
 import { parse, summarize } from './diagnostics.js';
 import * as S from './schedule.js';
-import { load, store } from './save.js';
+import { load, store, fromBackup, replaceWith } from './save.js';
 import { Compiler } from './compiler.js';
 import { CodeView, staticCode, esc } from './editor.js';
 import { Theo, danceMoves } from './theo.js';
@@ -38,6 +38,17 @@ function look() {
   const queue = S.counterQueue(statuses, sitting, t);
   const nextId = S.nextNewSkill(PLAYABLE, statuses);
   return { t, statuses, sitting, queue, next: nextId ? SKILL.get(nextId) ?? null : null };
+}
+
+// Safari deletes what a website has stored after seven days of use without a
+// visit to the site, unless the site was added to the Dock as a web app.
+const ua = navigator.userAgent;
+const safari = /Safari\//.test(ua) && !/Chrom(e|ium)\/|Firefox\/|Edg\//.test(ua);
+const asApp = window.matchMedia('(display-mode: standalone)').matches;
+/** Asks the browser not to clear the saved progress when space runs short. */
+function keepStorage() {
+  // Firefox would ask the player with a dialog; the other browsers decide silently.
+  if (!/Firefox\//.test(ua)) navigator.storage?.persist?.().catch(() => {});
 }
 
 // ------------------------------------------------------------------ pieces
@@ -109,12 +120,12 @@ function showStatus() {
   const lines = [];
   if (compiler.state === 'loading') lines.push('the compiler is warming up…');
   if (compiler.state === 'failed') lines.push('<span class="warn">the compiler did not load</span>');
-  if (save.clockOffset) lines.push(`test clock: +${S.inWords(save.clockOffset)}`);
+  if (save.clockOffset) lines.push(`test clock: +${Math.floor(save.clockOffset / S.DAY)} d ${Math.round((save.clockOffset % S.DAY) / S.HOUR)} h`);
   if (saveProblem) lines.push(`<span class="warn">${esc(saveProblem)}</span>`);
   $('status').innerHTML = lines.join('<br>');
 }
 
-$('keys').innerHTML = '<kbd>←</kbd> <kbd>→</kbd> walk · <kbd>Enter</kbd> use · <kbd>T</kbd> tool wall<br>for testing: <kbd>H</kbd> 4 hours later · <kbd>J</kbd> a day later';
+$('keys').innerHTML = '<kbd>←</kbd> <kbd>→</kbd> walk · <kbd>Enter</kbd> use · <kbd>T</kbd> tool wall<br>for testing: <kbd>H</kbd> 4 hours · <kbd>J</kbd> a day · <kbd>K</kbd> a week later';
 
 let toastTimer = 0;
 /** @param {string} html @param {number} [ms] */
@@ -284,7 +295,7 @@ async function submit() {
   big.setLoop('idle');
   const back = () => { o.state = 'typing'; o.view.lock(false); o.view.focus(); foot(); };
   if (r.failed || r.exitCode < 0) {
-    verdict('The compiler could not be loaded. Check the connection, then compile again.', 'bad', [r.output.trim()]);
+    verdict(/took too long/.test(r.output) ? r.output.trim() : 'The compiler could not be loaded. Check the connection, then compile again.', 'bad', /took too long/.test(r.output) ? [] : [r.output.trim()]);
     return back();
   }
   const sum = summarize(parse(r.output, hidden), r.exitCode);
@@ -375,7 +386,9 @@ function onward() {
     theo.play(['jump']);
   } else if (why === 'learn') {
     const learnedToday = save.log.filter((e) => e.kind === 'learn' && v.t - e.t < 16 * S.HOUR).length;
-    if (!v.next) toast('That was the last tool of this first part of the workshop. The orders will keep them fresh.', 4200);
+    keepStorage();
+    if (safari && !asApp && save.log.length === 1) toast('Safari forgets a website after seven days without a visit. <kbd>T</kbd> shows how to keep your progress.', 6000);
+    else if (!v.next) toast('That was the last tool of this first part of the workshop. The orders will keep them fresh.', 4200);
     else if (learnedToday === 2) toast('Two new tools today. That is a good day; more if you like.', 3200);
   }
 }
@@ -400,7 +413,8 @@ function openWall() {
     <footer>
       <span>${v.statuses.size} of ${PLAYABLE.length} tools · ${count(1)} bronze, ${count(2)} silver, ${count(3)} gold · ${save.log.length} answers</span>
       <span>Bronze: used once. Silver: remembered after a week. Gold: after a month.</span>
-      <span>Saved in this browser only. ${offline ? 'Works without internet.' : ''}</span>
+      <span>Saved in this browser only. ${offline ? 'Works without internet.' : ''} <kbd>S</kbd> save a backup file · <kbd>L</kbd> load one <span id="backup-note"></span></span>
+      ${safari && !asApp ? '<span class="danger">Safari deletes a website\'s data after seven days without a visit. Save a backup now and then, or add the game to the Dock (File menu), where this does not happen.</span>' : ''}
       <span>Compiler: ${compiler.version ? esc(compiler.version) : 'GCC'}, under the GPL (<a href="../spike/web/licenses.html">licenses and source</a>). Code font: JetBrains Mono (<a href="fonts/JetBrainsMono-OFL.txt">OFL</a>).</span>
       <span><kbd>Esc</kbd> close · <kbd>X</kbd> <span class="danger" id="del">delete all progress</span></span>
     </footer>`;
@@ -408,12 +422,40 @@ function openWall() {
 }
 function closeWall() { mode = 'walk'; $('wall').hidden = true; refresh(); }
 
+function saveBackup() {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(save, null, 1)], { type: 'application/json' }));
+  link.download = `reflection-workshop-${new Date().toISOString().slice(0, 10)}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10e3);
+  $('backup-note').textContent = '(saved to your downloads)';
+}
+
+function loadBackup() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.onchange = async () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      const restored = fromBackup(await file.text(), Date.now());
+      if (!replaceWith(localStorage, restored, Date.now())) throw new Error('the browser refused to save');
+      location.reload();
+    } catch (e) {
+      const note = document.getElementById('backup-note');
+      if (note) note.textContent = `(that file could not be read: ${e instanceof Error ? e.message : e})`;
+    }
+  };
+  input.click();
+}
+
 // ---------------------------------------------------------------------- keys
 document.addEventListener('keydown', (e) => {
   if (e.isComposing) return;
   if (mode === 'sheet') {
     if (e.key === 'Escape') { e.preventDefault(); stepAway(); }
-    else if ((e.ctrlKey || e.altKey) && e.code === 'KeyH') { e.preventDefault(); hint(); }
+    else if (e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'KeyH') { e.preventDefault(); hint(); }
     else if (e.key === 'Enter' && !e.repeat && !(sheet?.kind === 'order' && sheet.state !== 'done')) { e.preventDefault(); onward(); }
     return;
   }
@@ -426,6 +468,8 @@ document.addEventListener('keydown', (e) => {
     }
     if (deleteArmed) { deleteArmed = false; $('del').textContent = 'delete all progress'; }
     if (e.key === 'Escape' || e.code === 'KeyT' || e.key === 'Enter') { e.preventDefault(); closeWall(); }
+    else if (e.code === 'KeyS' && !e.repeat) saveBackup();
+    else if (e.code === 'KeyL' && !e.repeat) loadBackup();
     return;
   }
   if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) { held.add(e.code); e.preventDefault(); return; }
@@ -435,6 +479,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.code === 'KeyT') openWall();
   else if (e.code === 'KeyH') later(4 * S.HOUR);
   else if (e.code === 'KeyJ') later(S.DAY);
+  else if (e.code === 'KeyK') later(7 * S.DAY);
 });
 document.addEventListener('keyup', (e) => held.delete(e.code));
 window.addEventListener('blur', () => held.clear());
@@ -461,8 +506,9 @@ function step() {
   theo.dir = dir;
   theo.setLoop(dir ? 'walk' : 'idle');
   theo.tick(dt);
-  $('theo').setAttribute('transform', `translate(${theoX.toFixed(1)} 0)`);
+  placeTheo();
 }
+function placeTheo() { $('theo').setAttribute('transform', `translate(${theoX.toFixed(1)} 0)`); }
 function frame() { step(); requestAnimationFrame(frame); }
 // A browser may hold animation frames back, for instance while the window is
 // covered. A timer keeps the game moving then.
@@ -500,6 +546,7 @@ async function goOffline() {
 compiler.onchange = () => { showStatus(); };
 const before = save.lastVisit;
 refresh();
+placeTheo();
 requestAnimationFrame(frame);
 goOffline().finally(() => compiler.start());
 setInterval(() => { if (mode === 'walk') refresh(); }, 30e3);

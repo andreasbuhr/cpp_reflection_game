@@ -80,3 +80,34 @@ export function load(storage, now) {
 export function store(storage, save) {
   try { storage.setItem(KEY, JSON.stringify(save)); return true; } catch { return false; }
 }
+
+/**
+ * Reads the text of a backup file. Older versions are carried forward.
+ * @param {string} text
+ * @param {number} now
+ * @returns {Save}
+ * @throws if the text is not a save
+ */
+export function fromBackup(text, now) {
+  const data = migrate(JSON.parse(text));
+  const entry = (/** @type {any} */ e) => e && typeof e.skill === 'string' && typeof e.t === 'number' && ['first', 'retry', 'shown'].includes(e.result);
+  if (!Array.isArray(data.log) || !data.log.every(entry)) throw new Error('not a save');
+  return { ...fresh(now), ...data };
+}
+
+/**
+ * Puts a backup in place of the current save. The current one is not thrown
+ * away: it is kept under another key.
+ * @param {Pick<Storage, 'getItem' | 'setItem'>} storage
+ * @param {Save} save
+ * @param {number} now
+ * @returns {boolean} whether it worked
+ */
+export function replaceWith(storage, save, now) {
+  try {
+    const old = storage.getItem(KEY);
+    if (old !== null) storage.setItem(`${KEY}.before-restore-${now}`, old);
+    storage.setItem(KEY, JSON.stringify(save));
+    return true;
+  } catch { return false; }
+}

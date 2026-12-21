@@ -29,7 +29,7 @@ export class Compiler {
       }
       const done = this.waiting.get(m.id);
       this.waiting.delete(m.id);
-      if (m.failed) { this.state = 'failed'; this.error = m.output; this.onchange?.(); }
+      if (m.failed) { this.state = 'failed'; this.error = m.output; this.worker?.terminate(); this.worker = null; this.onchange?.(); }
       else if (this.state !== 'ready') { this.state = 'ready'; this.onchange?.(); }
       done?.(m);
     };
@@ -44,13 +44,32 @@ export class Compiler {
     };
   }
 
-  /** @param {string} source @returns {Promise<Result>} */
-  compile(source) {
+  /**
+   * @param {string} source
+   * @param {number} [limit] milliseconds after which the compiler is stopped and started afresh
+   * @returns {Promise<Result>}
+   */
+  compile(source, limit = 30e3) {
     this.start();
     return new Promise((resolve) => {
       const id = this.next++;
-      this.waiting.set(id, resolve);
+      // The time limit counts only while the compiler itself is at work, not while it loads.
+      let timer = 0;
+      const arm = () => { timer = window.setTimeout(() => (this.state === 'ready' ? this.stop('The compiler took too long and was stopped. Is there an endless loop in the code?') : arm()), limit); };
+      arm();
+      this.waiting.set(id, (r) => { clearTimeout(timer); resolve(r); });
       /** @type {Worker} */ (this.worker).postMessage({ id, source });
     });
+  }
+
+  /** Stops the compiler thread and answers everything that waits. The next compile starts a new one. @param {string} why */
+  stop(why) {
+    this.worker?.terminate();
+    this.worker = null;
+    const waiting = [...this.waiting.values()];
+    this.waiting.clear();
+    this.state = 'loading';
+    for (const done of waiting) done({ exitCode: -1, output: why + '\n', ms: 0, failed: true });
+    this.onchange?.();
   }
 }

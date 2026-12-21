@@ -22,9 +22,14 @@ Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
   for migrations. Nothing is sent anywhere.
 - **Offline**: after the first visit the game, the compiler and the headers
   are kept by a service worker.
+- **A backup file**: the progress can be saved to a file and loaded again.
+  This matters most in Safari, which deletes a website's stored data after
+  seven days of use without a visit to the site, unless the site was added to
+  the Dock as a web app. The game says so in Safari.
 
 Not in it yet: the other 60 skills, commissions, the free bench, surprises,
-sound, the full welcome after a long absence, any browser but Chromium.
+sound, the full welcome after a long absence. Played through by script in
+Chromium and in Firefox; Safari has not been tried.
 
 ## Keys
 
@@ -34,11 +39,12 @@ sound, the full welcome after a long absence, any browser but Chromium.
 | | Enter | use the place Theo stands at |
 | | P | practise a tool of this bench (does not move the schedule) |
 | | T | the tool wall as a list |
-| | H, J | for testing: 4 hours later, a day later |
+| | H, J, K | for testing: 4 hours, a day, a week later |
 | Order | Enter | compile (⌘ Enter or Ctrl Enter when the gap has several lines) |
 | | Ctrl H | a hint: a nudge, then the name of the tool, then the solution |
 | | Esc | step away |
-| Tool wall | X, then X | delete all progress |
+| Tool wall | S, L | save the progress as a backup file, load one |
+| | X, then X | delete all progress |
 
 ## How it is built
 
@@ -79,6 +85,7 @@ Run from the top of the repository. Node is needed, and `npm install` once
 | `npm test` | the schedule, saving and migrations, the orders, highlighting, and that the website gets every file the game loads |
 | `npm run orders` | compiles all 301 orders with the WebAssembly compiler: each must pass with its answer and fail without it |
 | `npm run all` | all three |
+| `node game/tools/browser-test.mjs <address>` | plays the start of the game in a real browser with real key presses; see the head of the file for how to start the browser |
 
 To play locally, serve the top of the repository with any static web server
 and open `game/`. The service worker is left out on localhost unless the

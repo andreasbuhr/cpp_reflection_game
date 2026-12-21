@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { KEY, VERSION, fresh, load, store, migrate } from '../src/save.js';
+import { KEY, VERSION, fresh, load, store, migrate, fromBackup, replaceWith } from '../src/save.js';
 
 const memory = () => { const m = new Map(); return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); } }; };
 
@@ -53,4 +53,25 @@ test('a browser that refuses storage does not stop the game', () => {
   const { save, problem } = load(refusing, 1);
   assert.ok(problem);
   assert.equal(store(refusing, save), false);
+});
+
+test('a backup file brings the progress back, and the replaced progress is kept aside', () => {
+  const st = memory();
+  const mine = fresh(10);
+  mine.log.push({ skill: 'a', t: 10, result: 'first', kind: 'learn' });
+  store(st, mine);
+  const backup = fresh(5);
+  backup.log.push({ skill: 'a', t: 5, result: 'retry', kind: 'learn' }, { skill: 'b', t: 6, result: 'first', kind: 'learn' });
+  const restored = fromBackup(JSON.stringify(backup), 99);
+  assert.deepEqual(restored, backup);
+  assert.ok(replaceWith(st, restored, 99));
+  assert.deepEqual(load(st, 100).save.log, backup.log);
+  assert.deepEqual(JSON.parse(st.m.get(`${KEY}.before-restore-99`)).log, mine.log);
+});
+
+test('a file that is not a backup is refused', () => {
+  assert.throws(() => fromBackup('hello', 1));
+  assert.throws(() => fromBackup('{"version":1,"log":"x"}', 1), /not a save/);
+  assert.throws(() => fromBackup('{"version":1,"log":[{"skill":"a"}]}', 1), /not a save/);
+  assert.throws(() => fromBackup('{"version":99,"log":[]}', 1), /newer/);
 });
