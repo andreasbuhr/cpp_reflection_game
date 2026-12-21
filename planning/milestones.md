@@ -8,7 +8,7 @@ are attached.
 | Decision | Consequence |
 |---|---|
 | The player is a professional C++ developer, fluent in C++17 | Nothing up to C++17 is explained. Everything newer that reflection code needs is taught. |
-| Desktop only | A keyboard and a large screen are assumed. Phones and touch are not planned or tested. |
+| Desktop and phone | On a desktop a keyboard and a large screen are assumed, and everything works without a mouse. On a phone, held upright, taps stand in for the keys. (Until 2026-12-21 the decision was "desktop only".) |
 | No connection is needed after the first load | The game, the compiler and the headers are kept by the browser. All later visits work offline. |
 | No server, no tracking | Static files only. All progress stays in the browser. |
 
@@ -37,7 +37,7 @@ touches four milestones without finishing any of them:
 | Milestone | What the prototype settles | What is still open |
 |---|---|---|
 | 2 The puzzle format | Templates with variations, four forms, three steps of hints, every order compiled by a tool | Whether the forms and the wording teach well; nobody but the author has played |
-| 3 The technology | Plain JavaScript without a build step, SVG drawn live, an own small editor, JetBrains Mono, saved data with a version, offline by service worker | A migration that has actually run (there is only version 1); the size of the first download; Safari (Chromium and Firefox were tried), and what to do about Safari deleting stored data after seven days without a visit |
+| 3 The technology | Plain JavaScript without a build step, SVG drawn live, an own small editor, JetBrains Mono, saved data with a version, offline by service worker | A migration that has actually run (there is only version 1); the size of the first download; Safari and real phones (Chromium and Firefox were tried, at desktop and at phone size), and what to do about Safari deleting stored data after seven days without a visit; a hand-writing font that is shipped with the game, so that every device shows the same one (never Comic Sans or one of its relatives) |
 | 4 Screen and first five minutes | One screen from the front; welcome, first lesson, first order | Whether a newcomer finds the way without help |
 | 5 The first slice | The first 16 skills with 301 orders, the schedule, tiers, the cap, the back room | A week of real play; the numbers of the schedule |
 
@@ -162,7 +162,7 @@ fun.
 
 **Done when:**
 - it was tested in the current desktop versions of Chrome, Firefox and
-  Safari, and on a slow machine;
+  Safari, on an iPhone and an Android phone, and on a slow machine;
 - the first load was measured over a real network;
 - the repository's own code has a licence, and the licences of the compiler,
   the headers and the font are shown in the game;
@@ -173,6 +173,6 @@ fun.
 
 ## Outside the milestones
 
-- Phones, tablets and touch.
+- Tablets, and phones held on their side.
 - Accounts, synchronising between devices, rankings.
 - Other compilers than GCC.

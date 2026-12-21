@@ -36,7 +36,7 @@ proposal that follows from them.
 | Coming back after a long time is rewarded | The longer the absence, the warmer the welcome. |
 | Theo is the player | Not a companion. |
 | The player is a professional C++ developer, fluent in C++17 | Nothing older is explained; everything newer that reflection needs is taught. |
-| Desktop only, and offline after the first load | A keyboard and a large screen are assumed. No connection is needed on later visits. |
+| Desktop and phone, and offline after the first load | On a desktop everything is played on the keyboard. On a phone, held upright, taps stand in for the keys. No connection is needed on later visits. |
 | A tool is earned, then raised to silver and gold | From the design language. |
 
 ## A day

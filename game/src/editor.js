@@ -25,26 +25,56 @@ export class CodeView {
     const row = (/** @type {number} */ n, /** @type {string} */ html) => `<div class="row" data-line="${n}"><span class="no">${n}</span><span class="tx">${html}</span></div>`;
     host.innerHTML =
       before.map((l, i) => row(i + 1, highlight(l) || ' ')).join('') +
-      `<div class="row gap-row" data-line="${this.gapLine}"><span class="no">${this.gapLine}</span><span class="tx">${highlight(code.pre)}<span class="gap${code.pre || code.post ? '' : ' whole'}"><pre aria-hidden="true"></pre><textarea rows="1" wrap="off" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="Your code"></textarea></span>${highlight(code.post)}</span></div>` +
+      `<div class="row gap-row" data-line="${this.gapLine}"><span class="no">${this.gapLine}</span><span class="tx">${highlight(code.pre)}<span class="gap${code.pre || code.post ? '' : ' whole'}"><pre aria-hidden="true"></pre><textarea rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" enterkeyhint="${code.multiline ? 'enter' : 'go'}" aria-label="Your code"></textarea></span>${highlight(code.post)}</span></div>` +
       after.map((l, i) => `<div class="row after" data-offset="${i}"><span class="no"></span><span class="tx">${highlight(l) || ' '}</span></div>`).join('');
     this.area = /** @type {HTMLTextAreaElement} */ (host.querySelector('textarea'));
     this.layer = /** @type {HTMLElement} */ (host.querySelector('.gap pre'));
     this.area.value = code.start;
-    this.area.addEventListener('input', () => { this.render(); this.clearMarks(); this.on.onChange(); });
+    this.locked = false;
+    this.area.addEventListener('beforeinput', (e) => { if (this.locked) e.preventDefault(); });
+    this.area.addEventListener('input', (e) => {
+      if (!(/** @type {InputEvent} */ (e).isComposing)) this.plain();
+      this.render(); this.clearMarks(); this.on.onChange();
+    });
     this.area.addEventListener('keydown', (e) => this.key(e));
     this.render();
   }
 
   get value() { return this.area.value; }
 
+  /** Gives the gap the typing place. The caret stays where it is if the gap already has it. */
   focus() {
+    if (document.activeElement === this.area) return;
     this.area.focus({ preventScroll: true });
     const end = this.area.value.length;
     this.area.setSelectionRange(end, end);
   }
 
-  /** @param {boolean} locked */
-  lock(locked) { this.area.readOnly = locked; this.host.classList.toggle('locked', locked); }
+  /**
+   * @param {boolean} locked
+   * @param {boolean} [soft] for a moment only, while the compiler runs: the gap keeps the typing place,
+   *   so that a phone does not put its keyboard away
+   */
+  lock(locked, soft = false) {
+    this.locked = locked;
+    this.area.readOnly = locked && !soft;
+    this.host.classList.toggle('locked', locked && !soft);
+  }
+
+  /**
+   * A phone keyboard turns straight quotes into curly ones and two hyphens
+   * into a dash. That is undone here: the compiler knows only the plain signs.
+   */
+  plain() {
+    const text = this.area.value;
+    /** @param {string} t */
+    const fix = (t) => t.replace(/[\u201C\u201D\u201E]/g, '"').replace(/[\u2018\u2019\u201A]/g, "'").replace(/[\u2014\u2013]/g, '--').replace(/\u2026/g, '...').replace(/\u00A0/g, ' ');
+    const fixed = fix(text);
+    if (fixed === text) return;
+    const at = fix(text.slice(0, this.area.selectionStart)).length;
+    this.area.value = fixed;
+    this.area.setSelectionRange(at, at);
+  }
 
   render() {
     const text = this.area.value;
@@ -63,7 +93,7 @@ export class CodeView {
 
   /** @param {KeyboardEvent} e */
   key(e) {
-    if (this.area.readOnly) return;
+    if (this.locked) { if (e.key === 'Enter' || e.key === 'Tab') e.preventDefault(); return; }
     if (e.key === 'Enter' && !e.isComposing) {
       if (e.ctrlKey || e.metaKey || !this.code.multiline) { e.preventDefault(); this.on.onSubmit(); return; }
       // A new line starts with the indentation of the current one.
@@ -80,6 +110,7 @@ export class CodeView {
 
   /** @param {string} text */
   insert(text) {
+    if (this.locked) return;
     this.area.setRangeText(text, this.area.selectionStart, this.area.selectionEnd, 'end');
     this.area.dispatchEvent(new Event('input'));
   }

@@ -20,6 +20,19 @@ const FORM_WORD = { write: 'Write', fill: 'Fill in', predict: 'Predict', fix: 'R
 const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 const params = new URLSearchParams(location.search);
 
+// A phone has no keyboard for walking and no Ctrl key: there every key hint is
+// a button, and Theo walks to where the player taps. ?touch shows that on a desktop.
+const touch = window.matchMedia('(pointer: coarse)').matches || params.has('touch');
+document.documentElement.classList.toggle('touch', touch);
+/** The upright layout of a phone: see the end of style.css. */
+const narrow = window.matchMedia('(max-width: 700px)');
+/**
+ * A key hint that is also a button.
+ * @param {string} act a name in ACTS @param {string} key @param {string} label @param {boolean} [main]
+ */
+const K = (act, key, label, main = false) => `<button type="button" tabindex="-1" class="k${main ? ' main' : ''}" data-act="${act}"><kbd>${key}</kbd> ${label}</button>`;
+const WALK = '<span class="keys-only"><kbd>←</kbd> <kbd>→</kbd> walk</span><span class="touch-only">Tap there.</span>';
+
 // ---------------------------------------------------------------- the save
 const loaded = load(localStorage, Date.now());
 let save = loaded.save;
@@ -56,6 +69,8 @@ const compiler = new Compiler();
 const theo = new Theo($('theo'), { x: 0, y: FLOOR + 10, h: 128 });
 const big = new Theo($('theo-big'), { x: 150, y: 216, h: 112 });
 let theoX = PLACES[1].x - 74;
+/** Where a tap sends Theo, and whether he uses the place when he gets there. @type {{ x: number, use: boolean } | null} */
+let goal = null;
 /** @type {'walk' | 'sheet' | 'wall'} */
 let mode = 'walk';
 const held = new Set();
@@ -87,12 +102,12 @@ function showPrompt() {
   const orders = v.queue.set.length, back = v.queue.backRoom.length;
   let html = '';
   if (!place) {
-    if (orders) html = `${orders === 1 ? 'An order waits' : `${orders} orders wait`} at the counter. <kbd>←</kbd> <kbd>→</kbd> walk`;
-    else if (v.next) html = `A new tool waits at ${placeName(v.next.area)}. <kbd>←</kbd> <kbd>→</kbd> walk`;
-    else html = 'All is quiet. <kbd>←</kbd> <kbd>→</kbd> walk';
+    if (orders) html = `${orders === 1 ? 'An order waits' : `${orders} orders wait`} at the counter. ${WALK}`;
+    else if (v.next) html = `A new tool waits at ${placeName(v.next.area)}. ${WALK}`;
+    else html = `All is quiet. ${WALK}`;
   } else if (place.id === 'counter') {
-    if (orders) html = `<b>The counter.</b> ${orders === 1 ? 'One order waits' : `${orders} orders wait`}. <kbd>Enter</kbd> serve`;
-    else if (back) html = `<b>The counter.</b> This sitting is done. ${back === 1 ? 'One older order waits' : `${back} older orders wait`} in the back room. <kbd>Enter</kbd> take one`;
+    if (orders) html = `<b>The counter.</b> ${orders === 1 ? 'One order waits' : `${orders} orders wait`}. ${K('use', 'Enter', 'serve', true)}`;
+    else if (back) html = `<b>The counter.</b> This sitting is done. ${back === 1 ? 'One older order waits' : `${back} older orders wait`} in the back room. ${K('use', 'Enter', 'take one')}`;
     else {
       const due = S.nextDue(v.statuses);
       html = due === null ? '<b>The counter.</b> No orders yet. Learn a tool at a bench, and customers will come.'
@@ -100,11 +115,11 @@ function showPrompt() {
     }
   } else {
     const earned = PLAYABLE.filter((s) => s.area === place.corner && v.statuses.has(s.id)).length;
-    const practise = earned ? ` · <kbd>P</kbd> practise` : '';
+    const practise = earned ? ` ${K('practise', 'P', 'practise')}` : '';
     if (v.next && v.next.area === place.corner) {
       html = orders ? `<b>${place.name}.</b> A new tool waits here, but first the orders at the counter.${practise}`
-        : `<b>${place.name}.</b> New tool: ${esc(v.next.title)}. <kbd>Enter</kbd> learn it${practise}`;
-    } else if (earned) html = `<b>${place.name}.</b> ${earned === 1 ? 'One tool' : `${earned} tools`} of yours. <kbd>P</kbd> practise`;
+        : `<b>${place.name}.</b> New tool: ${esc(v.next.title)}. ${K('use', 'Enter', 'learn it', true)}${practise}`;
+    } else if (earned) html = `<b>${place.name}.</b> ${earned === 1 ? 'One tool' : `${earned} tools`} of yours. ${K('practise', 'P', 'practise')}`;
     else html = `<b>${place.name}.</b> Nothing to do here yet.`;
   }
   $('prompt').innerHTML = html;
@@ -122,13 +137,14 @@ function showStatus() {
   if (compiler.state === 'failed') lines.push('<span class="warn">the compiler did not load</span>');
   if (save.clockOffset) {
     const d = Math.floor(save.clockOffset / S.DAY), h = Math.round((save.clockOffset % S.DAY) / S.HOUR);
-    lines.push(`test clock<br><span class="nowrap">+${d ? `${d} d ` : ''}${h || !d ? `${h} h` : ''}</span>`);
+    lines.push(`test clock <br><span class="nowrap">+${d ? `${d} d ` : ''}${h || !d ? `${h} h` : ''}</span>`);
   }
   if (saveProblem) lines.push(`<span class="warn">${esc(saveProblem)}</span>`);
   $('status').innerHTML = lines.join('<br>');
 }
 
-$('keys').innerHTML = '<kbd>←</kbd> <kbd>→</kbd> walk · <kbd>Enter</kbd> use · <kbd>T</kbd> tool wall<br>for testing: <kbd>H</kbd> 4 hours · <kbd>J</kbd> a day · <kbd>K</kbd> a week later';
+$('keys').innerHTML = `<span class="keys-only"><kbd>←</kbd> <kbd>→</kbd> walk · <kbd>Enter</kbd> use · </span>${K('wall', 'T', 'tool wall')}<br>`
+  + `<span class="testing">for testing: ${K('h4', 'H', '4 hours')} · ${K('day', 'J', 'a day')} · ${K('week', 'K', 'a week')} later</span>`;
 
 let toastTimer = 0;
 /** @param {string} html @param {number} [ms] */
@@ -195,6 +211,8 @@ function showSheet(html) {
   $('slip').innerHTML = html;
   $('caption').innerHTML = '';
   $('sheet').hidden = false;
+  $('sheet').classList.remove('done');
+  $('sheet').scrollTop = 0;
   big.gold = false;
   big.play([]);
   big.setLoop('idle');
@@ -216,9 +234,9 @@ function openIntro() {
     <div class="lesson">
       <p>Here you learn the tools of C++26 reflection, one at a time, by using them. A real compiler checks everything you type.</p>
       <p>At a <b>bench</b> you learn a new tool. Later, customers bring <b>orders</b> to the counter that need the tools you know: first after a few hours, then after a day, then after longer and longer breaks. That is how the tools stay with you.</p>
-      <p>Ten minutes a day are enough: five in the morning, five after lunch. Everything is played on the keyboard, and everything stays in this browser.</p>
+      <p>Ten minutes a day are enough: five in the morning, five after lunch. <span class="keys-only">Everything is played on the keyboard, and everything stays in this browser.</span><span class="touch-only">Everything stays in this browser; nothing is sent anywhere.</span></p>
     </div>
-    <footer><span><kbd>Enter</kbd> into the workshop</span></footer>`);
+    <footer>${K('onward', 'Enter', 'into the workshop', true)}</footer>`);
   big.play(['browWave', 'browWave']);
 }
 
@@ -233,7 +251,7 @@ function openLesson(id) {
     <div class="lesson">${LESSONS[id].map((p) => `<p>${esc(p)}</p>`).join('')}</div>
     ${given ? `<div class="given-label">The example takes these as given:</div><div class="code given">${staticCode(given)}</div>` : ''}
     <div class="code static">${staticCode(skill.code)}</div>
-    <footer><span><kbd>Enter</kbd> try it</span><span><kbd>Esc</kbd> step away</span></footer>`);
+    <footer>${K('onward', 'Enter', 'try it', true)}${K('away', 'Esc', 'step away')}</footer>`);
   big.setLoop('think');
 }
 
@@ -250,6 +268,7 @@ function openOrder(id, why, run) {
     <header><span class="form f-${order.form}">${FORM_WORD[order.form]}</span><span class="what">${esc(skill.title)}</span><span class="count">${count}</span></header>
     <p class="ask">${esc(order.ask)}</p>
     <div class="code" id="code"></div>
+    <div class="symbols" id="symbols">${[...'^[]:()<>{}_=;*&'].map((c) => `<button type="button" tabindex="-1" data-ch="${esc(c)}">${esc(c)}</button>`).join('')}</div>
     <div class="verdict" id="verdict"></div>
     <pre class="details" id="details" hidden></pre>
     <div class="hints" id="hints"></div>
@@ -264,13 +283,13 @@ function foot() {
   if (!sheet || sheet.kind !== 'order') return;
   const o = sheet;
   if (o.state === 'done') {
-    $('foot').innerHTML = `<span><kbd>Enter</kbd> ${o.run.rest.length ? 'next order' : 'back to the workshop'}</span>`;
+    $('foot').innerHTML = K('onward', 'Enter', o.run.rest.length ? 'next order' : 'back to the workshop', true);
     return;
   }
   const next = o.hints < o.order.hints.length ? ['a nudge', 'the name of the tool'][o.hints] ?? 'a hint' : o.shown ? null : 'the solution';
   const mac = /Mac/.test(navigator.platform);
-  $('foot').innerHTML = `<span><kbd>${o.order.multiline ? (mac ? '⌘ Enter' : 'Ctrl Enter') : 'Enter'}</kbd> compile</span>`
-    + (next ? `<span><kbd>Ctrl H</kbd> ${next}</span>` : '') + '<span><kbd>Esc</kbd> step away</span>';
+  $('foot').innerHTML = K('submit', o.order.multiline ? (mac ? '⌘ Enter' : 'Ctrl Enter') : 'Enter', 'compile', true)
+    + (next ? K('hint', 'Ctrl H', next) : '') + K('away', 'Esc', 'step away');
 }
 
 /** @param {string} text @param {'' | 'bad' | 'good' | 'wait'} kind @param {string[]} [details] */
@@ -289,7 +308,7 @@ async function submit() {
   const typed = o.view.value;
   if (!typed.trim()) { verdict('Type your code into the yellow gap first.', ''); return; }
   o.state = 'compiling';
-  o.view.lock(true);
+  o.view.lock(true, true);
   big.setLoop('think');
   verdict(compiler.state === 'ready' ? 'Compiling…' : 'The compiler is still warming up. One moment…', 'wait');
   const { source, hidden } = sourceFor(o.order, typed);
@@ -348,6 +367,10 @@ function solved(o) {
   o.view.lock(true);
   o.view.clearMarks();
   foot();
+  // On a phone the keyboard goes away and Theo gets the room to dance.
+  $('sheet').classList.add('done');
+  $('symbols').hidden = true;
+  if (touch) { o.view.area.blur(); $('sheet').scrollTo({ top: 0, behavior: 'smooth' }); }
   big.gold = dance === 'gold';
   const moves = danceMoves(dance, danced++);
   const first = o.why === 'learn' && SKILL.get(o.skill)?.area === 'bubbles' && o.skill === 'reflect-type';
@@ -390,7 +413,7 @@ function onward() {
   } else if (why === 'learn') {
     const learnedToday = save.log.filter((e) => e.kind === 'learn' && v.t - e.t < 16 * S.HOUR).length;
     keepStorage();
-    if (safari && !asApp && save.log.length === 1) toast('Safari forgets a website after seven days without a visit. <kbd>T</kbd> shows how to keep your progress.', 6000);
+    if (safari && !asApp && save.log.length === 1) toast('Safari forgets a website after seven days without a visit. The tool wall shows how to keep your progress.', 6000);
     else if (!v.next) toast('That was the last tool of this first part of the workshop. The orders will keep them fresh.', 4200);
     else if (learnedToday === 2) toast('Two new tools today. That is a good day; more if you like.', 3200);
   }
@@ -411,19 +434,25 @@ function openWall() {
   const count = (/** @type {number} */ tier) => [...v.statuses.values()].filter((st) => st.tier === tier).length;
   const offline = 'serviceWorker' in navigator && navigator.serviceWorker.controller && compiler.state === 'ready';
   $('wall').innerHTML = `
-    <h1>Your tool wall</h1>
+    <h1>Your tool wall</h1><span class="touch-only top-close">${K('closeWall', 'Esc', 'close', true)}</span>
     <div class="tools">${rows}</div>
     <footer>
       <span>${v.statuses.size} of ${PLAYABLE.length} tools · ${count(1)} bronze, ${count(2)} silver, ${count(3)} gold · ${save.log.length} answers</span>
       <span>Bronze: used once. Silver: remembered after a week. Gold: after a month.</span>
-      <span>Saved in this browser only. ${offline ? 'Works without internet.' : ''} <kbd>S</kbd> save a backup file · <kbd>L</kbd> load one <span id="backup-note"></span></span>
-      ${safari && !asApp ? '<span class="danger">Safari deletes a website\'s data after seven days without a visit. Save a backup now and then, or add the game to the Dock (File menu), where this does not happen.</span>' : ''}
+      <span>Saved in this browser only. ${offline ? 'Works without internet.' : ''} ${K('save', 'S', 'save a backup file')} · ${K('load', 'L', 'load one')} <span id="backup-note"></span></span>
+      ${safari && !asApp ? `<span class="danger">Safari deletes a website's data after seven days without a visit. Save a backup now and then, or add the game to the ${touch ? 'Home Screen (Share menu)' : 'Dock (File menu)'}, where this does not happen.</span>` : ''}
       <span>Compiler: ${compiler.version ? esc(compiler.version) : 'GCC'}, under the GPL (<a href="../spike/web/licenses.html">licenses and source</a>). Code font: JetBrains Mono (<a href="fonts/JetBrainsMono-OFL.txt">OFL</a>).</span>
-      <span><kbd>Esc</kbd> close · <kbd>X</kbd> <span class="danger" id="del">delete all progress</span></span>
+      <span>${K('closeWall', 'Esc', 'close', true)} · ${K('del', 'X', '<span class="danger" id="del">delete all progress</span>')}</span>
     </footer>`;
   $('wall').hidden = false;
 }
 function closeWall() { mode = 'walk'; $('wall').hidden = true; refresh(); }
+/** Deleting takes two steps. */
+function deleteStep() {
+  if (!deleteArmed) { deleteArmed = true; $('del').textContent = touch ? 'tap again to delete everything, anything else to keep it' : 'press X again to delete everything, any other key to keep it'; }
+  else { localStorage.removeItem('cpp-reflection-game.save'); location.reload(); }
+}
+function keepProgress() { if (deleteArmed) { deleteArmed = false; $('del').textContent = 'delete all progress'; } }
 
 function saveBackup() {
   const link = document.createElement('a');
@@ -464,12 +493,8 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (mode === 'wall') {
-    if (e.code === 'KeyX' && !e.repeat) {
-      if (!deleteArmed) { deleteArmed = true; $('del').textContent = 'press X again to delete everything, any other key to keep it'; }
-      else { localStorage.removeItem('cpp-reflection-game.save'); location.reload(); }
-      return;
-    }
-    if (deleteArmed) { deleteArmed = false; $('del').textContent = 'delete all progress'; }
+    if (e.code === 'KeyX') { if (!e.repeat) deleteStep(); return; }
+    keepProgress();
     if (e.key === 'Escape' || e.code === 'KeyT' || e.key === 'Enter') { e.preventDefault(); closeWall(); }
     else if (e.code === 'KeyS' && !e.repeat) saveBackup();
     else if (e.code === 'KeyL' && !e.repeat) loadBackup();
@@ -487,9 +512,65 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('keyup', (e) => held.delete(e.code));
 window.addEventListener('blur', () => held.clear());
 $('sheet').addEventListener('mousedown', (e) => {
-  // The game is played on the keyboard: a click never takes the typing place away.
-  if (sheet?.kind === 'order' && !(e.target instanceof HTMLTextAreaElement)) { e.preventDefault(); sheet.view.area.focus({ preventScroll: true }); }
+  // A click never takes the typing place away. On a phone it does not bring
+  // the keyboard back either, when the player has put it away to read.
+  if (sheet?.kind === 'order' && !(e.target instanceof HTMLTextAreaElement)) { e.preventDefault(); if (!touch) sheet.view.area.focus({ preventScroll: true }); }
 });
+
+// ------------------------------------------------------------ taps and clicks
+/** What the buttons do: the same as the keys. @type {Record<string, () => void>} */
+const ACTS = {
+  use: () => { if (mode === 'walk') use(); },
+  practise: () => { if (mode === 'walk') practise(); },
+  wall: () => { if (mode === 'walk') openWall(); },
+  h4: () => { if (mode === 'walk') later(4 * S.HOUR); },
+  day: () => { if (mode === 'walk') later(S.DAY); },
+  week: () => { if (mode === 'walk') later(7 * S.DAY); },
+  onward, submit, hint, away: stepAway,
+  closeWall: () => { if (mode === 'wall') closeWall(); },
+  save: saveBackup, load: loadBackup, del: deleteStep,
+};
+// A button never takes the typing place: the keys keep working after a click.
+$('app').addEventListener('mousedown', (e) => { if (e.target instanceof Element && e.target.closest('.k, [data-ch]')) e.preventDefault(); });
+$('app').addEventListener('click', (e) => {
+  const el = e.target instanceof Element ? e.target : null;
+  const ch = /** @type {HTMLElement | null} */ (el?.closest('[data-ch]'));
+  if (ch) { if (sheet?.kind === 'order' && sheet.state === 'typing') sheet.view.insert(ch.dataset.ch ?? ''); return; }
+  const b = /** @type {HTMLElement | null} */ (el?.closest('[data-act]'));
+  if (mode === 'wall' && b?.dataset.act !== 'del') keepProgress();
+  if (b) ACTS[b.dataset.act ?? '']?.();
+});
+
+/** A tap in the workshop: Theo walks there, and uses the place he was sent to. */
+$('stage').addEventListener('pointerdown', (e) => {
+  if (mode !== 'walk' || e.button > 0) return;
+  const stage = /** @type {SVGSVGElement} */ (/** @type {unknown} */ ($('stage')));
+  const m = stage.getScreenCTM();
+  if (!m) return;
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+  if (p.y < STAGE_TOP) { openWall(); return; }
+  const place = PLACES.find((q) => Math.abs(q.x - p.x) < 72) ?? null;
+  if (place && placeAt(theoX)?.id === place.id) { goal = null; use(); return; }
+  goal = { x: Math.max(46, Math.min(1234, place ? place.x : p.x)), use: !!place };
+});
+$('board').addEventListener('click', () => { if (mode === 'walk') openWall(); });
+
+// On a phone the keyboard covers the lower half of the screen. The sheet is
+// made as high as the part that is still to be seen.
+const vv = window.visualViewport;
+if (vv) {
+  const fit = () => {
+    const st = document.documentElement.style;
+    st.setProperty('--vvh', `${vv.height}px`);
+    st.setProperty('--vvt', `${vv.offsetTop}px`);
+  };
+  vv.addEventListener('resize', () => {
+    fit();
+    if (sheet?.kind === 'order' && document.activeElement === sheet.view.area) sheet.view.area.scrollIntoView({ block: 'nearest' });
+  });
+  vv.addEventListener('scroll', fit);
+  fit();
+}
 
 // ---------------------------------------------------------------------- loop
 let last = performance.now(), lastPlace = placeAt(theoX)?.id ?? null;
@@ -498,10 +579,15 @@ function step() {
   const dt = Math.min(0.1, (t - last) / 1000);
   last = t;
   if (mode === 'sheet') { big.tick(dt); return; }
-  const dir = mode === 'walk' ? (held.has('ArrowRight') || held.has('KeyD') ? 1 : 0) - (held.has('ArrowLeft') || held.has('KeyA') ? 1 : 0) : 0;
-  if (dir) {
+  let dir = mode === 'walk' ? (held.has('ArrowRight') || held.has('KeyD') ? 1 : 0) - (held.has('ArrowLeft') || held.has('KeyA') ? 1 : 0) : 0;
+  let arrived = false;
+  if (dir || mode !== 'walk') goal = null;         // the keys win over a tap
+  else if (goal) {
+    const d = goal.x - theoX;
+    if (Math.abs(d) <= 340 * dt) { theoX = goal.x; arrived = true; } else dir = Math.sign(d);
+  }
+  if (dir || arrived) {
     if (theo.busy) theo.play([]);               // walking ends a dance
-
     theoX = Math.max(46, Math.min(1234, theoX + dir * 340 * dt));
     const here = placeAt(theoX)?.id ?? null;
     if (here !== lastPlace) { lastPlace = here; showPrompt(); }
@@ -509,9 +595,37 @@ function step() {
   theo.dir = dir;
   theo.setLoop(dir ? 'walk' : 'idle');
   theo.tick(dt);
-  placeTheo();
+  placeTheo(dt);
+  if (arrived) {
+    const useIt = goal?.use;
+    goal = null;
+    if (useIt) use();
+  }
 }
-function placeTheo() { $('theo').setAttribute('transform', `translate(${theoX.toFixed(1)} 0)`); }
+
+// In the upright layout the stage shows only a part of the workshop, below
+// the tool wall, and that part follows Theo.
+const STAGE_TOP = 294;
+/** @type {number | null} */
+let cam = null;
+let stageRatio = 16 / 9;
+new ResizeObserver(([entry]) => {
+  const { width, height } = entry.contentRect;
+  if (width > 0 && height > 0) stageRatio = width / height;
+  cam = cam === null ? null : NaN;                 // jump, do not glide, after a change of size
+}).observe($('stage'));
+/** @param {number} [dt] */
+function placeTheo(dt = 0) {
+  $('theo').setAttribute('transform', `translate(${theoX.toFixed(1)} 0)`);
+  if (!narrow.matches) {
+    if (cam !== null) { cam = null; $('stage').setAttribute('viewBox', '0 0 1280 720'); }
+    return;
+  }
+  const h = 720 - STAGE_TOP, w = Math.min(1280, h * stageRatio);
+  const want = Math.max(0, Math.min(1280 - w, theoX - w / 2));
+  cam = cam === null || Number.isNaN(cam) || dt === 0 ? want : cam + (want - cam) * Math.min(1, dt * 7);
+  $('stage').setAttribute('viewBox', `${cam.toFixed(1)} ${STAGE_TOP} ${w.toFixed(1)} ${h}`);
+}
 function frame() { step(); requestAnimationFrame(frame); }
 // A browser may hold animation frames back, for instance while the window is
 // covered. A timer keeps the game moving then.
@@ -564,4 +678,8 @@ else if (before !== null && now() - before > 20 * S.HOUR) {
 persist();
 
 // For looking inside from the browser's console.
-Object.assign(window, { workshop: { get save() { return save; }, get sheet() { return sheet; }, look, compiler } });
+Object.assign(window, { workshop: {
+  get save() { return save; }, get sheet() { return sheet; }, look, compiler,
+  /** Opens a practice order for a tool, learned or not. @param {string} id */
+  open: (id) => openOrder(id, 'extra', { rest: [], index: 0, total: 0, firsts: 0 }),
+} });

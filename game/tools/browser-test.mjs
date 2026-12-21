@@ -4,16 +4,19 @@
 // Start a browser with an empty profile and a debugging port first. Firefox:
 //   open -n -g -a Firefox --args --headless --no-remote --profile <empty folder> --remote-debugging-port 9334
 // Then:
-//   node game/tools/browser-test.mjs <address of the game> [port] [folder for pictures] [again]
+//   node game/tools/browser-test.mjs <address of the game> [port] [folder for pictures] [again | phone]
 //
 // The run starts with a new game, so it deletes the progress saved for that
 // address in the test profile. With "again" as the last word it only loads
 // the game and compiles once, keeping the progress: run it after the server
 // has been stopped, to see that the game works without a connection.
+// With "phone" it plays the start at the size of a phone held upright, with
+// taps on the buttons that stand in for the keys there.
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-const [url, port = '9334', dir = '.', again] = process.argv.slice(2);
+const [url, port = '9334', dir = '.', how] = process.argv.slice(2);
+const again = how === 'again', phone = how === 'phone';
 if (!url) { console.error('usage: browser-test.mjs <address> [port] [folder]'); process.exit(2); }
 mkdirSync(dir, { recursive: true });
 
@@ -41,7 +44,7 @@ process.on('uncaughtException', (e) => { console.error(String(e)); end(1); });
 process.on('unhandledRejection', (e) => { console.error(String(e)); end(1); });
 const { context } = await send('browsingContext.create', { type: 'tab' });
 await send('browsingContext.navigate', { context, url, wait: 'complete' });
-await send('browsingContext.setViewport', { context, viewport: { width: 1280, height: 720 } });
+await send('browsingContext.setViewport', { context, viewport: phone ? { width: 390, height: 760 } : { width: 1280, height: 720 } });
 
 /** Evaluates an expression in the page; promises are awaited. */
 async function page(expression) {
@@ -86,6 +89,109 @@ if (again) {
     report['server'] = await page(`fetch(location.href + '?probe=' + Date.now(), { cache: 'no-store' }).then(() => 'answers', () => 'unreachable')`);
     await shot('again');
   } catch (e) { report.stopped = String(e); failed = true; }
+  console.log(JSON.stringify(report, null, 2));
+  await end(failed ? 1 : 0);
+}
+
+if (phone) {
+  /** Taps the middle of an element, or a point of the workshop given in its own coordinates. */
+  const tapAt = (x, y) => send('input.performActions', { context, actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [
+    { type: 'pointerMove', x: Math.round(x), y: Math.round(y) }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 40 }, { type: 'pointerUp', button: 0 }] }] });
+  async function tap(selector, text) {
+    const r = await page(`(() => { const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => e.getClientRects().length && (${JSON.stringify(text ?? '')} === '' || e.textContent.includes(${JSON.stringify(text ?? '')}))); if (!el) return null; el.scrollIntoView({ block: 'nearest' }); const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);
+    if (!r) throw new Error(`nothing to tap: ${selector} ${text ?? ''}`);
+    await tapAt(r[0], r[1]);
+    await sleep(120);
+  }
+  async function tapWorkshop(x, y) {
+    const r = await page(`(() => { const p = new DOMPoint(${x}, ${y}).matrixTransform(document.getElementById('stage').getScreenCTM()); return [p.x, p.y]; })()`);
+    await tapAt(r[0], r[1]);
+  }
+  /** Nothing may stick out of the screen to the side. */
+  const fits = (name) => page(`(() => { const w = innerWidth; const out = [...document.querySelectorAll('#app *')].filter((e) => e.getClientRects().length && !e.closest('svg') && (e.getBoundingClientRect().right > w + 1 || e.getBoundingClientRect().left < -1)).map((e) => e.tagName + '.' + e.className + '#' + e.id); return out.slice(0, 5); })()`).then((out) => expect(`${name}: nothing sticks out`, out.length === 0, out));
+  try {
+    const sep = url.includes('?') ? '&' : '?';
+    await send('browsingContext.navigate', { context, url: `${url}${sep}touch`, wait: 'complete' });
+    await page(`(localStorage.removeItem('cpp-reflection-game.save'), true)`);
+    await send('browsingContext.navigate', { context, url: `${url}${sep}touch`, wait: 'complete' });
+    await until(`!!window.workshop`, 'the game to start');
+    report.address = await page(`location.href`);
+    report.screen = await page(`[innerWidth, innerHeight]`);
+    await sleep(400);
+    await shot('p1-welcome');
+    await fits('welcome');
+    await tap('.k', 'into the workshop');
+    expect('the welcome closes on a tap', await page(`document.getElementById('sheet').hidden`) === true);
+    await sleep(300);
+    await shot('p2-workshop');
+    await fits('workshop');
+
+    // A tap on the bubble bench: Theo walks there and the lesson opens.
+    await tapWorkshop(273, 372);
+    await until(`window.workshop.sheet?.kind === 'lesson'`, 'Theo to reach the bench and open the lesson', 8000);
+    await sleep(300);
+    await shot('p3-lesson');
+    await fits('lesson');
+    await tap('.k', 'try it');
+    expect('the first order opens', await page(`window.workshop.sheet?.kind`) === 'order');
+    await tap('.gap textarea');
+    await type('^int');
+    await sleep(200);
+    await shot('p4-typing');
+    await fits('order');
+    await tap('.k', 'compile');
+    await until(`document.getElementById('verdict').className.includes('bad')`, 'the verdict on a wrong answer', 120000);
+    expect('the gap keeps the typing place after a wrong answer', await page(`document.activeElement?.tagName`) === 'TEXTAREA');
+    await sleep(500);
+    await shot('p5-not-yet');
+    await fits('not yet');
+
+    // The right answer, its first two signs from the row of symbols.
+    for (let i = 0; i < 4; i++) await press('Backspace');
+    const answer = await page(`window.workshop.sheet.order.answer`);
+    await tap('.symbols button', '^');
+    await tap('.symbols button', '^');
+    expect('the symbol buttons type', await page(`document.querySelector('.gap textarea').value`) === '^^');
+    await type(answer.slice(2));
+    await tap('.k', 'compile');
+    await until(`window.workshop.sheet?.state === 'done'`, 'the order to be solved', 30000);
+    report.verdict = await page(`document.getElementById('verdict').textContent`);
+    await sleep(1500);
+    await shot('p6-solved');
+    await fits('solved');
+    await sleep(1500);
+    await tap('.k', 'back to the workshop');
+    expect('back in the workshop', await page(`document.getElementById('sheet').hidden`) === true);
+
+    // Four hours later: a tap on the counter serves the order.
+    await tap('.k', '4 hours');
+    await sleep(300);
+    await tapWorkshop(126, 420);
+    await until(`window.workshop.sheet?.kind === 'order'`, 'Theo to reach the counter and take the order', 8000);
+    const second = await page(`window.workshop.sheet.order`);
+    await tap('.gap textarea');
+    await type(second.answer);
+    await sleep(200);
+    await shot('p7-counter-order');
+    await fits('counter order');
+    await tap('.k', 'compile');
+    await until(`window.workshop.sheet?.state === 'done'`, 'the counter order to be solved', 30000);
+    report['verdict at the counter'] = await page(`document.getElementById('verdict').textContent`);
+    await sleep(700);
+    await tap('.k', 'back to the workshop');
+    await sleep(300);
+    await tap('#board');
+    await sleep(300);
+    expect('a tap on the tool wall opens the list', await page(`document.getElementById('wall').hidden`) === false);
+    await shot('p8-tool-wall');
+    await fits('tool wall');
+    await tap('.k', 'close');
+    expect('the list closes', await page(`document.getElementById('wall').hidden`) === true);
+  } catch (e) {
+    report.stopped = String(e);
+    failed = true;
+    try { await shot('stopped'); } catch { /* no picture then */ }
+  }
   console.log(JSON.stringify(report, null, 2));
   await end(failed ? 1 : 0);
 }

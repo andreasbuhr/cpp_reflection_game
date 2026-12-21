@@ -6,8 +6,10 @@ your browser.
 
 **Status:** a first playable prototype exists, with the first 16 of 76
 skills. Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>. It
-is made for a desktop browser with a keyboard. It was played through by
-script in Chromium and Firefox; Safari has not been tried.
+is made for a desktop browser with a keyboard, and it also works on a phone
+held upright, with taps. It was played through by script in Chromium and
+Firefox, at desktop and at phone size; Safari and a real phone have not been
+tried by the author of the code.
 
 | Folder | Contents |
 | --- | --- |
@@ -21,7 +23,8 @@ script in Chromium and Firefox; Safari has not been tried.
   starting very simple (`^^int`) and building up step by step.
 - **Spaced repetition.** Like Anki: the same knowledge comes back in new
   puzzles until you handle it reliably.
-- **Keyboard only.** Walking, menus and coding all work without a mouse.
+- **Keyboard only on a desktop.** Walking, menus and coding all work without
+  a mouse. On a phone, taps stand in for the keys.
 - **A plain editor.** A good coding font with ligatures and syntax
   highlighting, but no autocompletion and no other typing assistance. The
   one exception is auto-indent: a new line starts at the indentation of the

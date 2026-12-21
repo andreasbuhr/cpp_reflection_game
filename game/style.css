@@ -10,7 +10,7 @@
   --hand: "Noteworthy", "Segoe Print", "Ink Free", system-ui, sans-serif;  /* never Comic Sans or its relatives */
   --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
 }
-html, body { margin: 0; height: 100%; background: #24232b; overflow: hidden; }
+html, body { margin: 0; height: 100%; background: #24232b; overflow: hidden; touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 body { display: grid; place-items: center; }
 #app {
   position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; overflow: hidden;
@@ -22,6 +22,27 @@ kbd {
   font-family: var(--mono); font-size: .78em; background: #fff; border: 1px solid var(--ink); border-bottom-width: .2em;
   border-radius: .35em; padding: .05em .4em; white-space: nowrap;
 }
+
+/* A key hint that is also a button. With a keyboard it looks like the hint it
+   was; on a touch screen the key is hidden and the button is drawn as one. */
+.k { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: inherit; -webkit-tap-highlight-color: transparent; }
+.touch-only, .symbols, #board, #turn { display: none; }
+.touch .keys-only { display: none; }
+.touch .touch-only { display: inline; }
+.touch .k kbd { display: none; }
+.touch .k {
+  background: #fff; color: var(--ink); font-weight: 700; border: .1em solid var(--ink); border-bottom-width: .24em; border-radius: .6em;
+  padding: .3em .85em; margin: .15em .1em; white-space: nowrap;
+}
+.touch .k.main { background: var(--note); }
+.touch .k:active { transform: translateY(.1em); border-bottom-width: .14em; }
+.touch .k .danger { font-weight: 400; white-space: normal; }
+.touch .symbols { display: flex; flex-wrap: wrap; gap: .3em; }
+.symbols button {
+  font-family: var(--mono); font-size: 1.05em; min-width: 2.15em; padding: .32em 0; color: var(--ink); background: #fff;
+  border: 1px solid var(--ink); border-bottom-width: .2em; border-radius: .45em; -webkit-tap-highlight-color: transparent;
+}
+.symbols button:active { background: var(--note); }
 
 #title { position: absolute; left: 1em; top: .9em; font-size: 1.05em; font-weight: 700; line-height: 1.15; transform: rotate(-3deg); }
 #status { position: absolute; right: .8em; top: .9em; width: 7.4em; font-size: .78em; line-height: 1.3; text-align: right; color: var(--soft); }
@@ -125,3 +146,69 @@ kbd {
 #wall footer a { color: inherit; }
 
 @media (prefers-reduced-motion: reduce) { .bounce, .slip-wait, #toast { animation: none; } }
+
+/* ---- a phone, held upright: the tool wall, below it the part of the workshop
+   around Theo, below that what he can do. The sheet takes the whole screen. ---- */
+@media (max-width: 700px) {
+  html, body { background: var(--paper); }
+  body { display: block; }
+  #app {
+    width: 100vw; height: 100vh; height: 100dvh; aspect-ratio: auto; font-size: clamp(14px, 4.2vw, 20px);
+    display: flex; flex-direction: column;
+  }
+  #title { position: static; order: 1; transform: none; padding: .55em .8em .35em; font-size: 1.1em; }
+  #title br { display: none; }
+  #status { right: .7em; top: .7em; width: auto; max-width: 45vw; font-size: .72em; }
+  #status br { display: none; }
+  #board { display: block; order: 2; width: 100%; height: auto; flex: none; }
+  #stage { position: static; order: 3; flex: 1 1 0; min-height: 0; max-height: 92vw; height: auto; }
+  #prompt { position: static; order: 4; margin: .2em .6em .3em; max-width: none; transform: none; font-size: 1.05em; padding: .5em .8em; min-height: 2.7em; }
+  #keys { position: static; order: 5; text-align: left; padding: .1em .7em .7em; font-size: .78em; line-height: 2.2; }
+  #keys br { display: none; }
+  #keys .testing { display: block; }
+  #toast { top: 44%; width: max-content; max-width: 84vw; font-size: 1.08em; }
+
+  #sheet {
+    position: fixed; inset: auto 0 auto 0; top: var(--vvt, 0px); height: var(--vvh, 100dvh); display: block; overflow-y: auto;
+    padding: .5em .5em 1.2em; background: var(--paper); overscroll-behavior: contain;
+  }
+  .side { flex-direction: row; justify-content: flex-start; align-items: center; gap: .5em; padding: 0 .4em .3em; }
+  #big { width: 4.4em; flex: none; transition: width .3s ease-out; }
+  #sheet.done #big { width: 10em; }
+  #sheet.done .side { flex-direction: column; gap: 0; }
+  #sheet.done #caption { text-align: center; min-height: 1.6em; }
+  #caption { min-height: 0; text-align: left; padding: 0; }
+  .slip { padding: .8em .8em .9em; max-height: none; overflow: visible; box-shadow: .2em .25em 0 rgba(43, 42, 51, .13); }
+  .slip header { flex-wrap: wrap; gap: .2em .6em; }
+  .slip h1 { font-size: 1.3em; }
+  .slip .ask { font-size: 1.12em; }
+  .lesson p { font-size: 1em; }
+  .slip footer { gap: .3em .5em; font-size: .95em; align-items: center; }
+
+  /* Code wraps instead of running out of the screen, and has no line numbers. */
+  .code { font-size: 13px; line-height: 1.6; padding: .5em .35em; overflow-x: visible; }
+  .code.given { font-size: 12px; }
+  .row { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .no { display: none; }
+  .tx, .code.static .tx, .code.given .tx { min-width: 0; padding-left: .3em; }
+  .gap { max-width: 100%; min-width: 7ch; }
+  .gap pre, .gap textarea { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .details { font-size: 11px; max-height: 9em; }
+
+  #wall { position: fixed; inset: 0; border: 0; border-radius: 0; box-shadow: none; overflow-y: auto; padding: .8em .8em 1.2em; display: block; }
+  #wall h1 { margin-bottom: .4em; }
+  #wall .top-close { position: fixed; right: .7em; top: .6em; z-index: 1; }
+  #wall .tools { display: block; }
+  #wall .tool { grid-template-columns: 2.6em 1fr; gap: 0 .6em; padding: .15em 0; }
+  #wall .tool svg { width: 2.5em; grid-row: span 2; }
+  #wall .tool .when { text-align: left; white-space: normal; }
+  #wall footer { margin-top: .8em; flex-direction: column; gap: .5em; font-size: .85em; }
+}
+
+/* A phone on its side is too low for the workshop and the keyboard together. */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 701px) {
+  .touch #turn {
+    display: grid; place-items: center; position: fixed; inset: 0; z-index: 10; background: var(--paper);
+    font-size: 20px; text-align: center; padding: 1em;
+  }
+}

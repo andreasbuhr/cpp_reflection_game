@@ -29,7 +29,31 @@ Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
 
 Not in it yet: the other 60 skills, commissions, the free bench, surprises,
 sound, the full welcome after a long absence. Played through by script in
-Chromium and in Firefox; Safari has not been tried.
+Chromium and in Firefox, at desktop and at phone size; Safari and a real
+phone have not been tried.
+
+## On a phone
+
+Below a width of 700 pixels the game changes its layout: the tool wall on
+top, below it the part of the workshop around Theo, below that what he can
+do. Lessons and orders take the whole screen.
+
+- Every key hint is a button. `K(...)` in `main.js` writes a hint; with a
+  keyboard it looks like a hint, on a touch screen like a button.
+- A tap in the workshop sends Theo there. If the tap was on a bench or the
+  counter, he uses it when he arrives. A tap on the tool wall opens the list.
+- Code wraps instead of running out of the screen, and has no line numbers.
+- Under the code is a row of the signs that phone keyboards hide two levels
+  down: `^ [ ] : ( ) < > { } _ = ; * &`. Each button types that one sign and
+  nothing more, so the rule "no typing help" still holds.
+- Curly quotes and dashes that a phone keyboard puts in are turned back into
+  the plain signs.
+- While the compiler runs, the gap keeps the typing place, so the phone does
+  not put its keyboard away. When the order is solved the keyboard goes and
+  Theo gets the room to dance.
+- A phone on its side is asked to be turned upright.
+
+`?touch` at the end of the address shows the touch version on a desktop.
 
 ## Keys
 
@@ -85,7 +109,7 @@ Run from the top of the repository. Node is needed, and `npm install` once
 | `npm test` | the schedule, saving and migrations, the orders, highlighting, and that the website gets every file the game loads |
 | `npm run orders` | compiles all 301 orders with the WebAssembly compiler: each must pass with its answer and fail without it |
 | `npm run all` | all three |
-| `node game/tools/browser-test.mjs <address>` | plays the start of the game in a real browser with real key presses; see the head of the file for how to start the browser |
+| `node game/tools/browser-test.mjs <address>` | plays the start of the game in a real browser with real key presses; see the head of the file for how to start the browser. With `phone` as the fourth word it plays at phone size with taps |
 
 To play locally, serve the top of the repository with any static web server
 and open `game/`. The service worker is left out on localhost unless the
