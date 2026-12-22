@@ -346,7 +346,9 @@ function later(ms) {
  * @typedef {{ rest: string[], index: number, total: number, firsts: number }} Run  the orders of a set at the counter
  * @typedef {{ kind: 'lesson', skill: string } | { kind: 'intro' } | {
  *   kind: 'order', skill: string, why: 'learn' | 'order' | 'extra', order: import('./orders.js').Order, view: CodeView,
- *   attempts: number, hints: number, shown: boolean, state: 'typing' | 'compiling' | 'done', doneAt: number, run: Run }} Sheet
+ *   attempts: number, hints: number, shown: boolean, lesson: boolean, state: 'typing' | 'compiling' | 'reading' | 'done',
+ *   doneAt: number, run: Run }} Sheet
+ * lesson: the lesson was looked up during this order. state 'reading': it is in view right now.
  */
 /** @type {Sheet | null} */
 let sheet = null;
@@ -412,13 +414,17 @@ function openLesson(id) {
     ${given ? `<div class="given-label">The example takes these as given:</div><div class="code given">${staticCode(given)}</div>` : ''}
     <div class="code static">${staticCode(skill.code)}</div>
     <footer>${K('onward', 'Enter', 'try it', true)}${K('away', 'Esc', 'step away')}<span class="more keys-only"><kbd>↑</kbd> <kbd>↓</kbd> scroll the lesson</span></footer>`);
-  // The card that the tool will be on the wall, large, and what is to be seen on it.
+  showCard(id);
+  big.setLoop('think');
+}
+
+/** Beside a lesson: the card that the tool is on the wall, large, and what is to be seen on it. @param {string} id */
+function showCard(id) {
   const parts = cardParts(id);
   $('symbol').innerHTML = `<div class="sym-label">Its card on your tool wall</div>${cardSvg(id, 1, 150)}
     <ul>${parts.map((p) => `<li>${p.svg}<span>${describe(p.text)}</span></li>`).join('')}</ul>`;
   // A lesson that is taller than the sheet: its keys stay in view.
   $('slip').classList.toggle('long', !narrow.matches && $('slip').scrollHeight > $('slip').clientHeight + 2);
-  big.setLoop('think');
 }
 
 /**
@@ -440,7 +446,7 @@ function openOrder(id, why, run) {
     <div class="hints" id="hints"></div>
     <footer id="foot"></footer>`);
   const view = new CodeView($('code'), order, { onSubmit: submit, onChange: () => {} });
-  sheet = { kind: 'order', skill: id, why, order, view, attempts: 0, hints: 0, shown: false, state: 'typing', doneAt: 0, run };
+  sheet = { kind: 'order', skill: id, why, order, view, attempts: 0, hints: 0, shown: false, lesson: false, state: 'typing', doneAt: 0, run };
   foot();
   view.focus();
 }
@@ -454,8 +460,64 @@ function foot() {
   }
   const next = o.hints < o.order.hints.length ? ['a nudge', 'the name of the tool'][o.hints] ?? 'a hint' : o.shown ? null : 'the solution';
   const mac = /Mac/.test(navigator.platform);
+  // What the look into the lesson costs is said before it is taken.
+  const price = lessonCosts(o) && !o.lesson && !o.shown ? ' <span class="price">(the order then comes back tomorrow)</span>' : '';
   $('foot').innerHTML = K('submit', o.order.multiline ? (mac ? '⌘ Enter' : 'Ctrl Enter') : 'Enter', 'compile', true)
-    + (next ? K('hint', 'Ctrl H', next) : '') + K('away', 'Esc', 'step away');
+    + (next ? K('hint', 'Ctrl H', next) : '') + (lessonOffered(o) ? K('lesson', 'Ctrl L', `the lesson${price}`) : '') + K('away', 'Esc', 'step away');
+}
+
+/**
+ * The lesson can be looked up once an order went wrong or a hint was taken:
+ * first the player tries from memory. With a new tool it is there from the
+ * start, since it was read a moment ago and stepping away would show it too.
+ * @param {Extract<Sheet, { kind: 'order' }>} o
+ */
+const lessonOffered = (o) => o.why === 'learn' || o.attempts > 0 || o.hints > 0;
+/** @param {Extract<Sheet, { kind: 'order' }>} o */
+const lessonCosts = (o) => o.why !== 'learn';
+
+/** In the middle of an order: opens the lesson of its tool, or goes back to the order. What was typed stays. */
+function lesson() {
+  if (!sheet || sheet.kind !== 'order') return;
+  const o = sheet;
+  const slip = $('slip');
+  if (o.state === 'reading') {
+    slip.classList.remove('reading', 'long');
+    slip.scrollTop = 0;
+    $('sheet').scrollTop = 0;
+    $('symbol').innerHTML = '';
+    for (const code of down) stale.add(code);    // the Enter that leads back does not compile
+    o.state = 'typing';
+    o.view.lock(false);
+    big.setLoop('idle');
+    foot();
+    o.view.focus();
+    return;
+  }
+  if (o.state !== 'typing' || !lessonOffered(o)) return;
+  const skill = /** @type {NonNullable<ReturnType<typeof SKILL.get>>} */ (SKILL.get(o.skill));
+  if (!slip.querySelector('.reread')) {
+    const given = givenFor(skill.code);
+    slip.insertAdjacentHTML('beforeend', `
+      <header class="reread"><span class="form f-new">The lesson</span><span class="what">${esc(placeName(skill.area))}</span><span class="count">${skill.since ? `since ${esc(skill.since)}` : ''}</span></header>
+      <h1 class="reread">${esc(skill.title)}</h1>
+      ${lessonCosts(o) ? '<div class="hint-label reread">You looked it up, so this order comes back tomorrow.</div>' : ''}
+      <div class="lesson reread">${LESSONS[o.skill].map((p) => `<p>${esc(p)}</p>`).join('')}</div>
+      ${given ? `<div class="given-label reread">The example takes these as given:</div><div class="code given reread">${staticCode(given)}</div>` : ''}
+      <div class="code static reread">${staticCode(skill.code)}</div>
+      <footer class="reread">${K('lesson', 'Enter', 'back to the order', true)}<span class="more keys-only"><kbd>↑</kbd> <kbd>↓</kbd> scroll the lesson</span></footer>`);
+  }
+  o.lesson = true;
+  o.state = 'reading';
+  o.view.lock(true);
+  o.view.area.blur();                            // a phone puts its keyboard away
+  slip.classList.add('reading');
+  slip.scrollTop = 0;
+  $('sheet').scrollTop = 0;
+  $('caption').textContent = '';
+  showCard(o.skill);
+  big.play([]);
+  big.setLoop('think');
 }
 
 /** @param {string} text @param {'' | 'bad' | 'good' | 'wait'} kind @param {string[]} [details] */
@@ -470,6 +532,8 @@ function verdict(text, kind, details = []) {
 
 async function submit() {
   if (!sheet || sheet.kind !== 'order' || sheet.state !== 'typing') return;
+  // An Enter still held down from the page before is not a wish to compile.
+  if (stale.has('Enter') || stale.has('NumpadEnter')) return;
   const o = sheet;
   const typed = o.view.value;
   if (!typed.trim()) { verdict('Type your code into the yellow gap first.', ''); return; }
@@ -501,7 +565,7 @@ async function submit() {
 function solved(o) {
   const t = now();
   /** @type {S.Entry['result']} */
-  const result = o.shown ? 'shown' : o.attempts > 0 || o.hints > 0 ? 'retry' : 'first';
+  const result = S.resultOf({ attempts: o.attempts, hints: o.hints, shown: o.shown, lesson: o.lesson, kind: o.why });
   /** @type {S.Entry} */
   const entry = { skill: o.skill, t, result, kind: o.why };
   const { status, counted, tierUp } = S.apply(S.derive(save.log).get(o.skill), entry);
@@ -526,7 +590,7 @@ function solved(o) {
   else if (!counted) line = `It compiles. Practice does not move the schedule: the order comes ${backIn(status.due - t)}.`;
   else if (result === 'first') line = `It compiles. Remembered at the first try. ${again}`;
   else if (result === 'retry') line = `It compiles. That one was shaky, so it keeps its place. ${again}`;
-  else line = `It compiles. You typed it from the solution, so it comes back tomorrow.`;
+  else line = `It compiles. You ${o.shown ? 'typed it from the solution' : 'looked into the lesson'}, so it comes back tomorrow.`;
   verdict(line, 'good');
   $('caption').innerHTML = `${result === 'shown' ? 'Done.' : ['Yes!', 'There it is!', 'It holds!', 'Clean!'][danced % 4]}${run >= 2 ? `<span class="run">${run} in a row at the first try</span>` : ''}`;
   o.state = 'done';
@@ -694,12 +758,15 @@ document.addEventListener('keydown', (e) => {
   stale.delete(e.code);
   down.add(e.code);
   if (mode === 'sheet') {
-    if (e.key === 'Escape') { e.preventDefault(); stepAway(); }
+    const reading = sheet?.kind === 'order' && sheet.state === 'reading';
+    if (e.key === 'Escape') { e.preventDefault(); if (reading) lesson(); else stepAway(); }
     else if (e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'KeyH') { e.preventDefault(); hint(); }
+    else if (sheet?.kind === 'order' && e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'KeyL') { e.preventDefault(); if (!e.repeat) lesson(); }
+    else if (reading && e.key === 'Enter') { e.preventDefault(); if (!e.repeat) lesson(); }
     else if (e.key === 'Enter' && !e.repeat && !(sheet?.kind === 'order' && sheet.state !== 'done')) { e.preventDefault(); onward(); }
     else if (sheet?.kind === 'intro' && e.code === 'KeyL' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) loadBackup();
     else if (sheet?.kind === 'intro' && e.code === 'KeyI' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) openAbout();
-    else if (sheet?.kind !== 'order' && ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(e.key)) {
+    else if ((sheet?.kind !== 'order' || reading) && ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(e.key)) {
       // A long lesson: the keys scroll it, since nothing is being typed.
       e.preventDefault();
       const box = narrow.matches ? $('sheet') : $('slip');
@@ -755,7 +822,7 @@ const ACTS = {
   h4: () => { if (mode === 'walk') later(4 * S.HOUR); },
   day: () => { if (mode === 'walk') later(S.DAY); },
   week: () => { if (mode === 'walk') later(7 * S.DAY); },
-  onward, submit, hint, away: stepAway,
+  onward, submit, hint, lesson, away: stepAway,
   closeWall: () => { if (mode === 'wall') closeWall(); },
   save: saveBackup, load: loadBackup, del: deleteStep,
   about: () => { if (mode !== 'sheet' || sheet?.kind === 'intro') openAbout(); },

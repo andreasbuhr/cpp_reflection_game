@@ -118,6 +118,9 @@ kbd {
 /* A lesson can be taller than the sheet. Its keys stay in view at the lower
    edge, and a note says that the rest scrolls. */
 .slip.long footer { position: sticky; bottom: -1.3em; margin: 0 -1.77em -1.3em; padding: .5em 1.77em 1.3em; background: var(--card); border-top: .12em dashed var(--line); z-index: 1; }
+/* The lesson, looked up in the middle of an order: for a while it takes the place of the order. */
+.slip.reading > :not(.reread), .slip:not(.reading) > .reread { display: none; }
+.k .price { font-size: .92em; }
 .slip .more { display: none; }
 .slip.long .more { display: inline; margin-left: auto; }
 

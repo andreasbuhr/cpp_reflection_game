@@ -57,6 +57,7 @@ async function page(expression) {
 const KEY = { Enter: '\uE007', Left: '\uE012', Right: '\uE014', Escape: '\uE00C', Control: '\uE009', Meta: '\uE03D', Backspace: '\uE003' };
 const act = (actions) => send('input.performActions', { context, actions: [{ type: 'key', id: 'keyboard', actions }] });
 const press = (key) => act([{ type: 'keyDown', value: KEY[key] ?? key }, { type: 'keyUp', value: KEY[key] ?? key }]);
+const chord = (mod, key) => act([{ type: 'keyDown', value: KEY[mod] }, { type: 'keyDown', value: key }, { type: 'keyUp', value: key }, { type: 'keyUp', value: KEY[mod] }]);
 const hold = (key, ms) => act([{ type: 'keyDown', value: KEY[key] }, { type: 'pause', duration: ms }, { type: 'keyUp', value: KEY[key] }]);
 const type = (text) => act([...text].flatMap((c) => [{ type: 'keyDown', value: c }, { type: 'keyUp', value: c }]));
 /** A mouse click at a place of the long workshop, given in its own coordinates. The place must be in view. */
@@ -158,12 +159,22 @@ if (phone) {
     await shot('p5-not-yet');
     await fits('not yet');
 
+    // The lesson can be looked up from the order, and what was typed stays.
+    await tap('.k', 'the lesson');
+    expect('the lesson opens from the order', await page(`window.workshop.sheet?.state`) === 'reading');
+    await sleep(300);
+    await shot('p5b-lesson-again');
+    await fits('lesson during an order');
+    await tap('.k', 'back to the order');
+    expect('back at the order, with what was typed', await page(`window.workshop.sheet?.state + ' ' + document.querySelector('.gap textarea').value + ' ' + document.activeElement?.tagName`) === 'typing ^int TEXTAREA');
+
     // The right answer, its first two signs from the row of symbols.
     for (let i = 0; i < 4; i++) await press('Backspace');
     const answer = await page(`window.workshop.sheet.order.answer`);
     await tap('.symbols button', '^');
     await tap('.symbols button', '^');
-    expect('the symbol buttons type', await page(`document.querySelector('.gap textarea').value`) === '^^');
+    const typed = await page(`document.querySelector('.gap textarea').value`);
+    expect('the symbol buttons type', typed === '^^', typed);
     await type(answer.slice(2));
     await tap('.k', 'compile');
     await until(`window.workshop.sheet?.state === 'done'`, 'the order to be solved', 30000);
@@ -254,6 +265,16 @@ try {
   report['what the compiler says'] = await page(`document.getElementById('verdict').textContent`);
   await sleep(500);
   await shot('4-not-yet');
+
+  // The lesson can be looked up from the order. Keys do not reach the answer meanwhile, and what was typed stays.
+  await chord('Control', 'l');
+  expect('the lesson opens from the order', await page(`window.workshop.sheet?.state`) === 'reading');
+  await type('x');
+  await sleep(300);
+  await shot('4b-lesson-again');
+  await press('Enter');
+  await sleep(300);
+  expect('back at the order, with what was typed', await page(`window.workshop.sheet?.state + ' ' + document.querySelector('.gap textarea').value + ' ' + document.activeElement?.tagName`) === 'typing ^int TEXTAREA');
 
   // The right answer: delete what is there and type it.
   for (let i = 0; i < 4; i++) await press('Backspace');

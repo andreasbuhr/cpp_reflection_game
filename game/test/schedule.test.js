@@ -37,6 +37,22 @@ test('a shown solution brings the skill back tomorrow and keeps the tier', () =>
   assert.equal(st.due - st.last, DAY);
 });
 
+test('a look into the lesson counts like the solution, except on the first try with a new tool', () => {
+  const how = { attempts: 0, hints: 0, shown: false, lesson: false, kind: /** @type {const} */ ('order') };
+  assert.equal(S.resultOf(how), 'first');
+  assert.equal(S.resultOf({ ...how, attempts: 2 }), 'retry');
+  assert.equal(S.resultOf({ ...how, hints: 1 }), 'retry');
+  assert.equal(S.resultOf({ ...how, shown: true }), 'shown');
+  assert.equal(S.resultOf({ ...how, attempts: 1, lesson: true }), 'shown');
+  assert.equal(S.resultOf({ ...how, attempts: 1, lesson: true, kind: 'extra' }), 'shown');
+  assert.equal(S.resultOf({ ...how, lesson: true, kind: 'learn' }), 'retry');
+  assert.equal(S.resultOf({ ...how, lesson: true, shown: true, kind: 'learn' }), 'shown');
+  // After the look the order comes back tomorrow, like after the solution.
+  const log = [e('a', 0, 'first', 'learn'), e('a', 4 * HOUR), e('a', 5 * DAY, S.resultOf({ ...how, attempts: 1, lesson: true }))];
+  const st = S.derive(log).get('a');
+  assert.equal(st.due - st.last, DAY);
+});
+
 test('silver needs a recall after a week, gold after a month', () => {
   const log = [e('a', 0, 'first', 'learn')];
   let t = 0;

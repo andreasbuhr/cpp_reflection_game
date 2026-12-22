@@ -96,7 +96,7 @@ not punished.
 |---|---|---|
 | Compiled at the first try | remembered | one step later on the ladder |
 | Compiled after one or more errors | shaky | the same step again |
-| The solution was shown | forgotten | tomorrow |
+| The solution was shown, or the lesson was looked up | forgotten | tomorrow |
 
 A wrong answer costs nothing else. There are no lives and no points to lose.
 
@@ -104,6 +104,17 @@ A wrong answer costs nothing else. There are no lives and no points to lose.
 
 Three steps, each on a key press: a nudge, then the name of the tool, then the
 solution. The solution still has to be typed by hand.
+
+### The lesson, again
+
+An order that went wrong can open the lesson of its tool: the key appears after
+the first failed compile or the first hint, not before, so that the player
+first tries from memory. The lesson takes the place of the order for a while;
+what was typed stays, and one key leads back. A look counts like the solution:
+the order is judged as forgotten and comes back tomorrow, and the key says so
+before it is pressed. The one exception is the first try with a new tool: there
+the lesson was read a moment ago, so it is on offer from the start and a look
+costs nothing.
 
 ## Tiers and the schedule
 

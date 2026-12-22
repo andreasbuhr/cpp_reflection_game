@@ -27,10 +27,23 @@ export const GENTLE = 2;
 
 /**
  * One answer.
- * result: 'first' = compiled at the first try, 'retry' = after errors or hints, 'shown' = the solution was shown.
+ * result: 'first' = compiled at the first try, 'retry' = after errors or hints, 'shown' = the solution was shown
+ *   or the lesson was looked up.
  * kind: 'learn' = the puzzle that earns the skill, 'order' = a repeat at the counter, 'extra' = optional practice.
  * @typedef {{ skill: string, t: number, result: 'first' | 'retry' | 'shown', kind: 'learn' | 'order' | 'extra' }} Entry
  */
+
+/**
+ * How an answer that compiled is judged. A look into the lesson counts like
+ * the solution: forgotten. Only on the first try with a new tool it does not,
+ * since there the lesson was read a moment before.
+ * @param {{ attempts: number, hints: number, shown: boolean, lesson: boolean, kind: Entry['kind'] }} how
+ * @returns {Entry['result']}
+ */
+export function resultOf({ attempts, hints, shown, lesson, kind }) {
+  if (shown || (lesson && kind !== 'learn')) return 'shown';
+  return attempts > 0 || hints > 0 || lesson ? 'retry' : 'first';
+}
 
 /**
  * What is known about one skill.
