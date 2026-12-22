@@ -198,6 +198,67 @@ const REFUSALS = [
 ];
 const TWICE = 'template <class T> constexpr T twice(T v) { return v + v; }';
 
+/** A namespace with one constant, and a second namespace with a constant of the same name. */
+const NSC = [
+  { ns: 'shop', c: 'limit', v: '5', other: 'yard', ov: '12' },
+  { ns: 'yard', c: 'length', v: '12', other: 'store', ov: '30' },
+  { ns: 'store', c: 'rows', v: '8', other: 'shop', ov: '3' },
+];
+/** @param {typeof NSC[number]} k */
+const nsdecl = (k) => `namespace ${k.ns} { constexpr int ${k.c} = ${k.v}; }`;
+/** @param {typeof NSC[number]} k */
+const nsboth = (k) => `${nsdecl(k)}\nnamespace ${k.other} { constexpr int ${k.c} = ${k.ov}; }`;
+/** One template of each kind. */
+const KT = [
+  { name: 'Box', tool: 'is_class_template', kind: 'a class template', decl: 'template <class T> struct Box { T value; };' },
+  { name: 'twice', tool: 'is_function_template', kind: 'a function template', decl: TWICE },
+  { name: 'width_of', tool: 'is_variable_template', kind: 'a variable template', decl: 'template <class T> constexpr int width_of = sizeof(T);' },
+  { name: 'Pointer', tool: 'is_alias_template', kind: 'an alias template', decl: 'template <class T> using Pointer = T*;' },
+];
+const KT_ALL = KT.map((k) => k.decl).join('\n');
+const KT_YARD = 'namespace tools {\n  template <class T> struct Bin { T item; };\n  template <class T> struct Tray { T item; };\n'
+  + '  template <class T> constexpr T twice(T v) { return v + v; }\n  struct Crate { int id; };\n}';
+/** Classes with two non-static data members and one or two static ones. */
+const STATICS = [
+  { name: 'Robot', fields: ['power', 'speed'], statics: ['count'] },
+  { name: 'Lamp', fields: ['watts', 'volts', 'hours'], statics: ['made', 'sold'] },
+  { name: 'Nail', fields: ['length', 'gauge'], statics: ['boxes'] },
+];
+/** @param {typeof STATICS[number]} c */
+const stdecl = (c) => `struct ${c.name} {\n  ${c.fields.map((n) => `int ${n};`).join(' ')}\n  ${c.statics.map((n) => `static int ${n};`).join(' ')}\n};`;
+/** Classes with a bit-field, a member with a default initializer and a mutable member. */
+const FLAGS = [
+  { name: 'Flags', bit: 'on', init: 'n', mut: 'cache' },
+  { name: 'Switch', bit: 'up', init: 'steps', mut: 'seen' },
+  { name: 'Valve', bit: 'open', init: 'turns', mut: 'reads' },
+];
+/** @param {typeof FLAGS[number]} f */
+const fldecl = (f) => `struct ${f.name} { unsigned ${f.bit} : 1; int ${f.init} = 3; mutable int ${f.mut}; };`;
+const DETAILS = [
+  { tool: 'is_bit_field', key: 'bit', what: 'declared with a width' },
+  { tool: 'has_default_member_initializer', key: 'init', what: 'given a starting value' },
+  { tool: 'is_mutable_member', key: 'mut', what: 'declared mutable' },
+];
+const PACKED = 'struct Packed {\n  unsigned a : 1; unsigned b : 1; unsigned c : 1;\n  int n = 3; int m = 4;\n  mutable int cache;\n};';
+/** Classes with two operators and one ordinary function. */
+const OPC = [
+  { name: 'Vec', fn: 'length', ops: [['+', 'op_plus'], ['-', 'op_minus']],
+    decl: 'struct Vec {\n  int x;\n  constexpr Vec operator+(const Vec& o) const { return {x + o.x}; }\n'
+      + '  constexpr Vec operator-(const Vec& o) const { return {x - o.x}; }\n  constexpr int length() const { return x; }\n};' },
+  { name: 'Money', fn: 'euros', ops: [['*', 'op_star'], ['==', 'op_equals_equals']],
+    decl: 'struct Money {\n  int cents;\n  constexpr Money operator*(int k) const { return {cents * k}; }\n'
+      + '  constexpr bool operator==(const Money& o) const { return cents == o.cents; }\n  constexpr int euros() const { return cents / 100; }\n};' },
+];
+/** Classes with one const and one non-const member function. */
+const BOTS = [
+  { name: 'Robot', field: 'power', c: 'boost', m: 'charge' },
+  { name: 'Lathe', field: 'speed', c: 'reading', m: 'spin' },
+  { name: 'Press', field: 'force', c: 'gauge', m: 'pump' },
+];
+/** @param {typeof BOTS[number]} b */
+const botdecl = (b) => `struct ${b.name} {\n  int ${b.field} = 1;\n  constexpr int ${b.c}(int n) const { return ${b.field} + n; }\n`
+  + `  constexpr void ${b.m}(int n) { ${b.field} += n; }\n};`;
+
 // ---- lessons ---------------------------------------------------------------
 /** @type {Record<string, string[]>} */
 export const LESSONS = {
@@ -452,6 +513,66 @@ export const LESSONS = {
     'A bubble that holds a template can be spliced too, and then filled by hand: typename [:t:]<int> is Box<int>.',
     'For a function template the word in front is template: template [:t:]<int>(4) calls twice<int>(4).',
     'The word tells the compiler what the < behind the splice means. At the start of a declaration at file level only a type can stand, so typename may be left out there. Inside an expression it is needed.',
+  ],
+  'splice-namespace': [
+    'A bubble that holds a namespace can be spliced in front of ::. If ns holds shop, [:ns:]::limit is shop::limit.',
+    'A namespace alias can be made from a bubble too: namespace again = [:ns:];',
+    'A spliced namespace stands where the name of a namespace stands, nowhere else.',
+  ],
+  'info-template-param': [
+    'std::meta::info can be the type of a template parameter: template <std::meta::info R>. The argument is a bubble: size_via<^^int>.',
+    'Inside the template a template parameter is a constant. So R can be spliced there, which a function parameter cannot.',
+    'This is the way to hand a bubble to code that has to splice it.',
+  ],
+  'display-string': [
+    'display_string_of gives a readable description of anything, also where identifier_of refuses: of int, of Box<int>.',
+    'The wording is up to the compiler. It is for messages. Never compare it with a fixed text.',
+    'Since C++26 the message of a static_assert may be computed, from a std::string for instance. That is the place for a description.',
+  ],
+  'source-location': [
+    'source_location_of tells where a thing was declared. It hands back a std::source_location, with line(), column() and file_name().',
+    'It is for messages that point at the declaration which is wrong.',
+    'A thing that is declared nowhere, such as int, gives an empty location: line 0.',
+  ],
+  'kinds-template': [
+    'is_template says yes to every stencil. Four tools tell which kind: is_class_template, is_function_template, is_variable_template, is_alias_template.',
+    'A specialization is not a template. Box<int> was cut with a stencil, but it is a class: is_template(^^Box<int>) is false.',
+    'A concept is declared like a template and counts as one. is_concept picks it out.',
+  ],
+  'where-am-i': [
+    'Three tools tell where the code itself stands: std::meta::current_function(), current_class() and current_namespace().',
+    'Each hands back a bubble: the function, the class or the namespace around the place where the call is written.',
+    'They take no argument, so the compiler does not find them through one. Write std::meta:: in front.',
+  ],
+  'static-members': [
+    'nonstatic_data_members_of leaves the static members out. static_data_members_of lists those. Both take a key.',
+    'is_static_member and is_nonstatic_data_member ask about one member.',
+    'is_class_member and is_namespace_member tell where a thing belongs: in a class, or directly in a namespace.',
+  ],
+  'member-details': [
+    'Three tools look closer at a data member. is_bit_field: was it declared with a width, as in unsigned on : 1?',
+    'has_default_member_initializer: does the declaration give it a starting value, as in int n = 3?',
+    'is_mutable_member: may it be changed in a const object?',
+  ],
+  'complete-type': [
+    'A class that is only declared can be reflected, but not opened. nonstatic_data_members_of refuses an incomplete class.',
+    'is_complete_type asks first.',
+    'Inside its own body a class is not complete yet. A class that waits for define_aggregate is incomplete until the block has run.',
+  ],
+  'value-object-variable': [
+    'Three things are easily mixed up. A variable is the declaration with its name. An object is the storage that it names. A value is what a constant holds.',
+    'constant_of gets from a constant variable to its value: constant_of(^^limit) equals std::meta::reflect_constant(5).',
+    'object_of gets from a variable to its object: object_of(^^total) equals std::meta::reflect_object(total). is_variable, is_object and is_value tell the three apart.',
+  ],
+  'operators': [
+    'An operator function has no identifier. operator_of tells which operator it overloads, as a value of the enum std::meta::operators: op_plus, op_minus, op_star, op_equals_equals and many more.',
+    'symbol_of turns such a value into its spelling: "+".',
+    'is_operator_function asks whether a function is one. The assignment operators that the compiler adds are operator functions too.',
+  ],
+  'is-const': [
+    'is_const answers for three kinds of things. For a type: is it const? For a variable: is its type const? For a member function: was it declared const?',
+    'constexpr makes a variable const, so is_const says yes to a constexpr int.',
+    'For a pointer the question is about the pointer itself. const int* is not const; int* const is.',
   ],
 };
 
@@ -2842,6 +2963,698 @@ export const TEMPLATES = {
       }),
     },
   ],
+  'splice-namespace': [
+    {
+      form: 'write', vary: NSC, make: (k) => ({
+        ask: `ns holds a namespace. Reach the constant ${k.c} through the bubble.`,
+        before: `${nsdecl(k)}\nconstexpr std::meta::info ns = ^^${k.ns};`,
+        pre: 'static_assert(', post: ` == ${k.v});`,
+        answer: `[:ns:]::${k.c}`,
+        uses: ['[:ns:]'],
+        hints: ['Splice the bubble where the name of the namespace would stand, in front of ::', `[:ns:]::${k.c}`],
+      }),
+    },
+    {
+      form: 'write', vary: NSC, make: (k) => ({
+        ask: 'Give the namespace in the bubble a second name: again.',
+        before: `${nsdecl(k)}\nconstexpr std::meta::info ns = ^^${k.ns};`,
+        pre: 'namespace again = ', post: ';',
+        after: `static_assert(again::${k.c} == ${k.v});`,
+        answer: '[:ns:]',
+        uses: ['[:', 'ns'],
+        hints: ['A namespace alias takes a splice where the name of a namespace would stand.', 'The splice [: :]'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: NSC.flatMap((k) => [{ k, pick: k.ns, out: k.v }, { k, pick: k.other, out: k.ov }]),
+      make: ({ k, pick, out }) => ({
+        ask: `Two namespaces, each with a constant ${k.c}. Which value does the splice reach?`,
+        before: `${nsboth(k)}\nconstexpr std::meta::info ns = ^^${pick};`,
+        pre: `static_assert([:ns:]::${k.c} == `, post: ');',
+        answer: out,
+        hints: ['The bubble holds one of the two namespaces. The name is looked up in that one.', out],
+      }),
+    },
+    {
+      form: 'fix', vary: NSC, make: (k) => ({
+        ask: 'ns is a bubble, not a namespace, so :: cannot follow it. Splice it.',
+        before: `${nsdecl(k)}\nconstexpr std::meta::info ns = ^^${k.ns};`,
+        start: `static_assert(ns::${k.c} == ${k.v});`,
+        answer: `static_assert([:ns:]::${k.c} == ${k.v});`,
+        hints: ['Put the bubble into the splice frame, and the namespace comes out.', '[:ns:]::'],
+      }),
+    },
+  ],
+
+  'info-template-param': [
+    {
+      form: 'fill', vary: ['int', 'double', 'char'], make: (t) => ({
+        ask: 'The template takes a bubble as its argument. Which type does the parameter R have?',
+        pre: 'template <', post: ' R> constexpr std::size_t size_via = sizeof(typename [:R:]);',
+        after: `static_assert(size_via<^^${t}> == sizeof(${t}));`,
+        answer: 'std::meta::info',
+        hints: ['The type of every bubble.', 'std::meta::info'],
+      }),
+    },
+    {
+      form: 'write', vary: CONSTS, make: (c) => ({
+        ask: `Hand the template the constant ${c.n}, as a bubble.`,
+        before: `constexpr int ${c.n} = ${c.v};\ntemplate <std::meta::info R> constexpr int value_via = [:R:];`,
+        pre: 'static_assert(value_via<', post: `> == ${c.v});`,
+        answer: `^^${c.n}`,
+        hints: ['The template argument is a bubble: two carets and the name.', `^^${c.n}`],
+      }),
+    },
+    {
+      form: 'write', vary: STRUCTS.slice(0, 3), make: (s) => ({
+        ask: 'type_via shall be the type that the bubble R holds. Inside a template, R is a constant.',
+        includes: ['<type_traits>'],
+        before: decl(s),
+        pre: 'template <std::meta::info R> using type_via = ', post: ';',
+        after: `static_assert(std::is_same_v<type_via<^^${s.name}>, ${s.name}>);`,
+        answer: '[:R:]',
+        hints: ['A constant bubble can go into the splice frame.', '[:R:]'],
+      }),
+    },
+    {
+      form: 'fix', vary: CONSTS, make: (c) => ({
+        ask: 'A function parameter cannot be spliced. Make R a template parameter; the call below is written for that.',
+        before: `constexpr int ${c.n} = ${c.v};`,
+        start: 'consteval int value(std::meta::info R) { return [:R:]; }',
+        after: `static_assert(value<^^${c.n}>() == ${c.v});`,
+        answer: 'template <std::meta::info R> consteval int value() { return [:R:]; }',
+        hints: ['Move the parameter out of the parentheses into a template head in front of the function.', 'template <std::meta::info R>'],
+      }),
+    },
+    {
+      form: 'predict', vary: STRUCTS, make: (s) => ({
+        ask: 'The bubble arrives as a template argument. Which number comes out?',
+        before: `${decl(s)}\n${KEY}\ntemplate <std::meta::info R>\nconstexpr std::size_t count_via = nonstatic_data_members_of(R, key).size();`,
+        pre: `static_assert(count_via<^^${s.name}> == `, post: ');',
+        answer: String(s.fields.length),
+        hints: ['Inside the template R is a bubble like any other: here its members are counted.', String(s.fields.length)],
+      }),
+    },
+  ],
+
+  'display-string': [
+    {
+      form: 'write',
+      vary: [
+        { before: '', thing: 'int' }, { before: '', thing: 'double' },
+        { before: tdecl(TPLS[0]), thing: 'Box<int>' }, { before: tdecl(TPLS[1]), thing: 'Shelf<double>' },
+      ],
+      make: ({ before, thing }) => ({
+        ask: `${thing} has no identifier. Get a readable description of it for a message.`,
+        before,
+        pre: 'static_assert(!', post: '.empty());',
+        answer: `display_string_of(^^${thing})`,
+        uses: ['display_string_of'],
+        hints: ['One tool describes anything, also what has no name.', 'display_string_of'],
+      }),
+    },
+    {
+      form: 'write', vary: STRUCTS, make: (s) => ({
+        ask: `The message of this check is computed. Add a description of ${s.name} to it, as a std::string.`,
+        includes: ['<string>'],
+        before: decl(s),
+        pre: `static_assert(sizeof(${s.name}) < 64, "too large: " + `, post: ');',
+        answer: `std::string(display_string_of(^^${s.name}))`,
+        uses: ['display_string_of'],
+        hints: ['The tool hands back a string_view. Make a std::string of it, so that + works.', 'std::string(display_string_of( ... ))'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: [
+        { before: '', expr: '!display_string_of(^^int).empty()', yes: true, hint: 'A description exists for anything.' },
+        { before: '', expr: 'has_identifier(^^int)', yes: false, hint: 'int is a keyword, not a name somebody gave.' },
+        { before: tdecl(TPLS[0]), expr: '!display_string_of(^^Box<int>).empty()', yes: true, hint: 'A description exists for anything.' },
+        { before: tdecl(TPLS[0]), expr: 'has_identifier(^^Box<int>)', yes: false, hint: 'Only the template carries the name.' },
+        { before: '', expr: '!display_string_of(^^const double*).empty()', yes: true, hint: 'A description exists for anything.' },
+      ],
+      make: ({ before, expr, yes, hint }) => ({
+        ask: 'Does this hold? Answer true or false.',
+        before,
+        pre: `static_assert((${expr}) == `, post: ');',
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'fix',
+      vary: [
+        { before: '', thing: 'int' }, { before: '', thing: 'double' }, { before: tdecl(TPLS[0]), thing: 'Box<int>' },
+      ],
+      make: ({ before, thing }) => ({
+        ask: `${thing} has no identifier, so this is refused. Use the tool that describes anything.`,
+        before,
+        start: `static_assert(identifier_of(^^${thing}).size() > 0);`,
+        answer: `static_assert(display_string_of(^^${thing}).size() > 0);`,
+        hints: ['A description is not a name, but it exists for everything.', 'display_string_of'],
+      }),
+    },
+    {
+      form: 'fix', vary: STRUCTS.slice(0, 3), make: (s) => ({
+        ask: 'The wording of a description is up to the compiler. To compare a name, ask for the identifier.',
+        before: decl(s),
+        start: `static_assert(display_string_of(^^${s.name}) == "struct ${s.name}");`,
+        answer: `static_assert(identifier_of(^^${s.name}) == "${s.name}");`,
+        hints: ['The identifier is the plain name, the same with every compiler.', 'identifier_of'],
+      }),
+    },
+  ],
+
+  'source-location': [
+    {
+      form: 'write', vary: STRUCTS, make: (s) => ({
+        ask: `Where was ${s.name} declared? Get its place in the source.`,
+        before: decl(s),
+        pre: 'static_assert(', post: '.line() > 0);',
+        answer: `source_location_of(^^${s.name})`,
+        uses: ['source_location_of'],
+        hints: ['One tool hands back a std::source_location for a bubble.', 'source_location_of'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: [['Tall', 'a', 1], ['Tall', 'b', 2], ['Tall', 'c', 3], ['Rack', 'b', 2], ['Rack', 'c', 3]],
+      make: ([name, m, lines]) => ({
+        ask: `How many lines below the start of ${name} is the member ${m} declared?`,
+        before: `struct ${name} {\n  int a;\n  int b;\n  int c;\n};`,
+        pre: `static_assert(source_location_of(^^${name}::${m}).line() - source_location_of(^^${name}).line() == `, post: ');',
+        answer: String(lines),
+        hints: ['Count the lines from the line with struct to the line of the member.', String(lines)],
+      }),
+    },
+    {
+      form: 'write',
+      vary: [['limit', 'total'], ['width', 'stock'], ['teeth', 'count']],
+      make: ([a, b]) => ({
+        ask: 'Was a declared in an earlier line than b? Write the left side of the comparison.',
+        before: `constexpr int ${a} = 5;\nint ${b} = 0;\nconsteval bool declared_before(std::meta::info a, std::meta::info b) {`,
+        pre: '  return ', post: ' < source_location_of(b).line();',
+        after: `}\nstatic_assert(declared_before(^^${a}, ^^${b}));\nstatic_assert(!declared_before(^^${b}, ^^${a}));`,
+        answer: 'source_location_of(a).line()',
+        hints: ['The same as on the right side, for a.', 'source_location_of(a).line()'],
+      }),
+    },
+    {
+      form: 'predict', vary: ['int', 'double', 'char'], make: (t) => ({
+        ask: `${t} is declared nowhere in a file. Which line does its location give?`,
+        pre: `static_assert(source_location_of(^^${t}).line() == `, post: ');',
+        answer: '0',
+        hints: ['The location is empty.', '0'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: [
+        { before: 'struct Point { int x; int y; };', cls: 'Point', m: 'y', yes: true },
+        { before: 'struct Point {\n  int x;\n  int y;\n};', cls: 'Point', m: 'y', yes: false },
+        { before: 'struct Size { int width; int height; };', cls: 'Size', m: 'height', yes: true },
+        { before: 'struct Size {\n  int width;\n  int height;\n};', cls: 'Size', m: 'width', yes: false },
+      ],
+      make: ({ before, cls, m, yes }) => ({
+        ask: `Are ${cls} and its member ${m} declared in the same line? Answer true or false.`,
+        before: `${before}\nconstexpr auto a = source_location_of(^^${cls}).line();\nconstexpr auto b = source_location_of(^^${cls}::${m}).line();`,
+        pre: 'static_assert((a == b) == ', post: ');',
+        answer: String(yes),
+        hints: ['Look at how the class is written down.', String(yes)],
+      }),
+    },
+  ],
+
+  'kinds-template': [
+    {
+      form: 'fill', vary: KT, make: (k) => ({
+        ask: `${k.name} is ${k.kind}. Which tool says yes to this kind of template only?`,
+        before: `${KT_ALL}\nconsteval bool test(std::meta::info r) {`,
+        pre: '  return ', post: '(r);',
+        after: `}\nstatic_assert(test(^^${k.name}));\nstatic_assert(${KT.filter((o) => o !== k).map((o) => `!test(^^${o.name})`).join(' && ')});`,
+        answer: k.tool,
+        hints: ['is_template says yes to all four. The tool wanted names the kind.', k.tool],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: [
+        { expr: 'is_template(^^Box)', yes: true, hint: 'Box is a stencil.' },
+        { expr: 'is_template(^^Box<int>)', yes: false, hint: 'Box<int> was cut with a stencil, but it is a class.' },
+        { expr: 'is_template(^^twice<int>)', yes: false, hint: 'twice<int> was cut with a stencil, but it is a function.' },
+        { expr: 'is_class_template(^^twice)', yes: false, hint: 'twice is a stencil for functions.' },
+        { expr: 'is_template(template_of(^^Box<int>))', yes: true, hint: 'template_of gets from the class back to its stencil.' },
+        { expr: 'is_template(^^Pointer)', yes: true, hint: 'An alias template is a template too.' },
+        { expr: 'is_function_template(^^twice)', yes: true, hint: 'twice is a stencil for functions.' },
+      ],
+      make: ({ expr, yes, hint }) => ({
+        ask: 'Does this hold? Answer true or false.',
+        before: KT_ALL,
+        pre: `static_assert(${expr} == `, post: ');',
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: [['is_template', 3], ['is_class_template', 2], ['is_function_template', 1], ['is_variable_template', 0]],
+      make: ([tool, n]) => ({
+        ask: 'How many members of the namespace pass this test?',
+        includes: ['<algorithm>'],
+        before: `${KT_YARD}\n${KEY}\nconsteval auto count() {\n  return std::ranges::count_if(members_of(^^tools, key), std::meta::${tool});\n}`,
+        pre: 'static_assert(count() == ', post: ');',
+        answer: String(n),
+        hints: ['Go through the four declarations in the namespace.', String(n)],
+      }),
+    },
+    {
+      form: 'fix', vary: TPLS, make: (t) => ({
+        ask: `${t.name}<${t.arg}> is a class, not a template. Ask its template instead.`,
+        before: tdecl(t),
+        start: `static_assert(is_class_template(^^${t.name}<${t.arg}>));`,
+        answer: `static_assert(is_class_template(template_of(^^${t.name}<${t.arg}>)));`,
+        hints: ['One tool gets from a specialization to its template.', 'template_of'],
+      }),
+    },
+  ],
+
+  'where-am-i': [
+    {
+      form: 'write', vary: ['here', 'self', 'me'], make: (f) => ({
+        ask: 'The function shall hand back a bubble of itself, without writing its own name.',
+        before: `consteval std::meta::info ${f}() {`,
+        pre: '  return ', post: ';',
+        after: `}\nstatic_assert(${f}() == ^^${f});`,
+        answer: 'std::meta::current_function()',
+        uses: ['current_function'],
+        hints: ['One tool hands back the function that the call stands in. It takes no argument, so write std::meta:: in front.', 'std::meta::current_function()'],
+      }),
+    },
+    {
+      form: 'fill',
+      vary: [
+        { pre: 'struct Inside { static_assert(std::meta::', post: '() == ^^Inside); };', tool: 'current_class', what: 'the class' },
+        { pre: 'namespace room { static_assert(std::meta::', post: '() == ^^room); }', tool: 'current_namespace', what: 'the namespace' },
+        { pre: 'consteval bool here() { return std::meta::', post: '() == ^^here; }', after: 'static_assert(here());', tool: 'current_function', what: 'the function' },
+        { pre: 'struct Machine { static_assert(std::meta::', post: '() == ^^Machine); };', tool: 'current_class', what: 'the class' },
+        { pre: 'namespace yard { static_assert(std::meta::', post: '() == ^^yard); }', tool: 'current_namespace', what: 'the namespace' },
+      ],
+      make: ({ pre, post, after, tool, what }) => ({
+        ask: `Which tool hands back ${what} that this line stands in?`,
+        pre, post, after: after ?? '',
+        answer: tool,
+        hints: ['Three tools: current_ and function, class or namespace.', tool],
+      }),
+    },
+    {
+      form: 'fill',
+      vary: [
+        { before: 'namespace room {', pre: '  struct Shelf { static_assert(std::meta::current_namespace() == ^^', post: '); };', after: '}', out: 'room',
+          hint: 'The class does not count: the question is about the namespace.' },
+        { before: '', pre: 'static_assert(std::meta::current_namespace() == ^^', post: ');', after: '', out: '::',
+          hint: 'The line stands in no named namespace, so it is the global one.' },
+        { before: 'namespace room {\n  namespace corner {', pre: '    static_assert(parent_of(std::meta::current_namespace()) == ^^', post: ');', after: '  }\n}',
+          out: 'room', hint: 'The current namespace is corner. Its parent is wanted.' },
+        { before: 'namespace room {\n  namespace corner {', pre: '    static_assert(std::meta::current_namespace() == ^^', post: ');', after: '  }\n}',
+          out: 'corner', hint: 'The innermost namespace around the line.' },
+      ],
+      make: ({ before, pre, post, after, out, hint }) => ({
+        ask: 'Which namespace is it? Write its name; the global namespace is written ::',
+        before, pre, post, after,
+        answer: out,
+        hints: [hint, out],
+      }),
+    },
+    {
+      form: 'fix',
+      vary: [
+        { start: 'consteval std::meta::info here() { return current_function(); }', after: 'static_assert(here() == ^^here);',
+          answer: 'consteval std::meta::info here() { return std::meta::current_function(); }' },
+        { start: 'struct Inside { static_assert(current_class() == ^^Inside); };', after: '',
+          answer: 'struct Inside { static_assert(std::meta::current_class() == ^^Inside); };' },
+        { start: 'namespace room { static_assert(current_namespace() == ^^room); }', after: '',
+          answer: 'namespace room { static_assert(std::meta::current_namespace() == ^^room); }' },
+      ],
+      make: ({ start, after, answer }) => ({
+        ask: 'The compiler does not find the tool: it has no argument that says where it lives. Say it.',
+        start, after, answer,
+        hints: ['Write the namespace in front of the tool.', 'std::meta::'],
+      }),
+    },
+  ],
+
+  'static-members': [
+    {
+      form: 'fill', vary: STATICS, make: (c) => ({
+        ask: `Which tool lists the static data members of ${c.name}?`,
+        before: `${stdecl(c)}\n${KEY}`,
+        pre: 'static_assert(', post: `(^^${c.name}, key).size() == ${c.statics.length});`,
+        answer: 'static_data_members_of',
+        hints: ['Like the tool for the other data members, without the non.', 'static_data_members_of'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: STATICS.flatMap((c) => [
+        { c, tool: 'static_data_members_of', n: c.statics.length }, { c, tool: 'nonstatic_data_members_of', n: c.fields.length },
+      ]),
+      make: ({ c, tool, n }) => ({
+        ask: 'How many members does this list hold?',
+        before: `${stdecl(c)}\n${KEY}`,
+        pre: `static_assert(${tool}(^^${c.name}, key).size() == `, post: ');',
+        answer: String(n),
+        hints: ['Each of the two tools leaves out what the other one lists.', String(n)],
+      }),
+    },
+    {
+      form: 'write', vary: STATICS, make: (c) => ({
+        ask: 'Is the member shared by all objects of the class? Write the test.',
+        before: `${stdecl(c)}\nconsteval bool shared(std::meta::info m) {`,
+        pre: '  return ', post: ';',
+        after: `}\nstatic_assert(shared(^^${c.name}::${c.statics[0]}));\nstatic_assert(!shared(^^${c.name}::${c.fields[0]}));`,
+        answer: 'is_static_member(m)',
+        hints: ['A member that all objects share is a static one.', 'is_static_member'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: [
+        { expr: 'is_class_member(^^Robot::power)', yes: true, hint: 'power is declared inside the class.' },
+        { expr: 'is_namespace_member(^^Robot::count)', yes: false, hint: 'count is declared inside the class, static or not.' },
+        { expr: 'is_namespace_member(^^total)', yes: true, hint: 'total is declared directly in a namespace: the global one.' },
+        { expr: 'is_class_member(^^total)', yes: false, hint: 'total is declared outside every class.' },
+        { expr: 'is_nonstatic_data_member(^^Robot::count)', yes: false, hint: 'count is static.' },
+        { expr: 'is_static_member(^^Robot::count)', yes: true, hint: 'count is static.' },
+        { expr: 'is_class_member(^^Robot::count)', yes: true, hint: 'A static member is still a member of the class.' },
+      ],
+      make: ({ expr, yes, hint }) => ({
+        ask: 'Does this hold? Answer true or false.',
+        before: `${stdecl(STATICS[0])}\nint total = 0;`,
+        pre: `static_assert(${expr} == `, post: ');',
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'fix', vary: STATICS, make: (c) => ({
+        ask: 'This list leaves the static members out, and those are wanted. Use the tool that lists them.',
+        before: `${stdecl(c)}\n${KEY}`,
+        start: `constexpr std::size_t shared = nonstatic_data_members_of(^^${c.name}, key).size();`,
+        after: `static_assert(shared == ${c.statics.length});`,
+        answer: `constexpr std::size_t shared = static_data_members_of(^^${c.name}, key).size();`,
+        hints: ['The name of the tool says which members it lists.', 'static_data_members_of'],
+      }),
+    },
+  ],
+
+  'member-details': [
+    {
+      form: 'fill',
+      vary: FLAGS.flatMap((f) => DETAILS.map((d) => ({ f, d }))),
+      make: ({ f, d }) => ({
+        ask: `Which tool says yes only to the member that was ${d.what}?`,
+        before: `${fldecl(f)}\nconsteval bool test(std::meta::info m) {`,
+        pre: '  return ', post: '(m);',
+        after: `}\nstatic_assert(test(^^${f.name}::${f[/** @type {'bit' | 'init' | 'mut'} */ (d.key)]}));\n`
+          + `static_assert(${DETAILS.filter((o) => o !== d).map((o) => `!test(^^${f.name}::${f[/** @type {'bit' | 'init' | 'mut'} */ (o.key)]})`).join(' && ')});`,
+        answer: d.tool,
+        hints: ['Three tools look closer at a data member: bit-field, default initializer, mutable.', d.tool],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: [['is_bit_field', 3], ['has_default_member_initializer', 2], ['is_mutable_member', 1]],
+      make: ([tool, n]) => ({
+        ask: 'How many members of Packed pass the test?',
+        includes: ['<algorithm>'],
+        before: `${PACKED}\n${KEY}\nconsteval auto count() {\n  return std::ranges::count_if(nonstatic_data_members_of(^^Packed, key),\n`
+          + `                               std::meta::${tool});\n}`,
+        pre: 'static_assert(count() == ', post: ');',
+        answer: String(n),
+        hints: ['Go through the six members one by one.', String(n)],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: FLAGS.flatMap((f, i) => [
+        { f, tool: DETAILS[i].tool, m: f[/** @type {'bit' | 'init' | 'mut'} */ (DETAILS[i].key)], yes: true },
+        { f, tool: DETAILS[i].tool, m: f[/** @type {'bit' | 'init' | 'mut'} */ (DETAILS[(i + 1) % 3].key)], yes: false },
+      ]),
+      make: ({ f, tool, m, yes }) => ({
+        ask: 'Does this hold? Answer true or false.',
+        before: fldecl(f),
+        pre: `static_assert(${tool}(^^${f.name}::${m}) == `, post: ');',
+        answer: String(yes),
+        hints: ['Look at how this member is declared.', String(yes)],
+      }),
+    },
+    {
+      form: 'write',
+      vary: FLAGS.flatMap((f) => [
+        { f, ask: `Declare the member ${f.bit}: an unsigned bit-field, one bit wide.`, answer: `unsigned ${f.bit} : 1;`,
+          check: `static_assert(is_bit_field(^^${f.name}::${f.bit}));`, hint: 'The width follows the name, after a colon.' },
+        { f, ask: `Declare the int member ${f.init} with the starting value 3.`, answer: `int ${f.init} = 3;`,
+          check: `static_assert(has_default_member_initializer(^^${f.name}::${f.init}) && ${f.name}{}.${f.init} == 3);`, hint: 'The value is written right in the declaration.' },
+        { f, ask: `Declare the int member ${f.mut} so that it may be changed in a const object.`, answer: `mutable int ${f.mut};`,
+          check: `static_assert(is_mutable_member(^^${f.name}::${f.mut}));`, hint: 'One keyword in front of the type.' },
+      ]),
+      make: ({ f, ask, answer, check, hint }) => ({
+        ask,
+        before: `struct ${f.name} {`,
+        pre: '  ', post: '',
+        after: `  int plain;\n};\n${check}`,
+        answer,
+        hints: [hint, answer],
+      }),
+    },
+  ],
+
+  'complete-type': [
+    {
+      form: 'write', vary: STRUCTS, make: (s) => ({
+        ask: 'A class that is only declared cannot be opened. Ask first whether the type is complete.',
+        before: `${decl(s)}\nstruct Later;\n${KEY}\nconsteval std::size_t members(std::meta::info t) {`,
+        pre: '  return ', post: ' ? nonstatic_data_members_of(t, key).size() : 0;',
+        after: `}\nstatic_assert(members(^^${s.name}) == ${s.fields.length});\nstatic_assert(members(^^Later) == 0);`,
+        answer: 'is_complete_type(t)',
+        hints: ['One tool tells whether the compiler has seen the whole type.', 'is_complete_type'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: [
+        { before: 'struct Later;', pre: 'static_assert(is_complete_type(^^Later) == ', post: ');', yes: false, hint: 'Later is declared, but it has no body yet.' },
+        { before: 'struct Point { int x; int y; };', pre: 'static_assert(is_complete_type(^^Point) == ', post: ');', yes: true, hint: 'The whole class is there.' },
+        { before: '', pre: 'static_assert(is_complete_type(^^int) == ', post: ');', yes: true, hint: 'A built-in type is complete.' },
+        { before: '', pre: 'static_assert(is_complete_type(^^void) == ', post: ');', yes: false, hint: 'void is never complete: there are no objects of it.' },
+        { before: '', pre: 'struct Half { int a; static_assert(is_complete_type(^^Half) == ', post: '); };', yes: false, hint: 'Inside its own body a class is not complete yet.' },
+        { before: 'struct Half { int a; };', pre: 'static_assert(is_complete_type(^^Half) == ', post: ');', yes: true, hint: 'The closing brace has been seen.' },
+      ],
+      make: ({ before, pre, post, yes, hint }) => ({
+        ask: 'Is the type complete at this place? Answer true or false.',
+        before, pre, post,
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'fix', vary: STRUCTS.slice(0, 3), make: (s) => ({
+        ask: 'Later is not complete, and the tool refuses it. Ask first, and hand back 0 for an incomplete type.',
+        before: `${decl(s)}\nstruct Later;\n${KEY}\nconsteval std::size_t members(std::meta::info t) {`,
+        start: '  return nonstatic_data_members_of(t, key).size();',
+        after: `}\nstatic_assert(members(^^${s.name}) == ${s.fields.length});\nstatic_assert(members(^^Later) == 0);`,
+        answer: '  return is_complete_type(t) ? nonstatic_data_members_of(t, key).size() : 0;',
+        hints: ['A test, then ? and : as in the checks of the red tags bench.', 'is_complete_type(t) ? ... : 0'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: ['Soon', 'Kit'].flatMap((name) => [{ name, late: false }, { name, late: true }]),
+      make: ({ name, late }) => {
+        const block = `consteval { define_aggregate(^^${name}, { data_member_spec(^^int, {.name = "a"}) }); }`;
+        return {
+          ask: `The block completes ${name}. Is the type complete in the line with the gap? Answer true or false.`,
+          before: late ? `struct ${name};\n${block}` : `struct ${name};`,
+          pre: `static_assert(is_complete_type(^^${name}) == `, post: ');',
+          after: late ? '' : block,
+          answer: String(late),
+          hints: [late ? 'The block has run before this line.' : 'The block runs after this line.', String(late)],
+        };
+      },
+    },
+  ],
+
+  'value-object-variable': [
+    {
+      form: 'fill', vary: CONSTS, make: (c) => ({
+        ask: `Which tool gets from the constant variable ${c.n} to its value?`,
+        before: `constexpr int ${c.n} = ${c.v};`,
+        pre: 'static_assert(', post: `(^^${c.n}) == std::meta::reflect_constant(${c.v}));`,
+        answer: 'constant_of',
+        hints: ['The value of a constant variable is a constant.', 'constant_of'],
+      }),
+    },
+    {
+      form: 'fill', vary: ['total', 'stock', 'count'], make: (v) => ({
+        ask: `Which tool gets from the variable ${v} to the object that it names?`,
+        before: `int ${v} = 0;`,
+        pre: 'static_assert(', post: `(^^${v}) == std::meta::reflect_object(${v}));`,
+        answer: 'object_of',
+        hints: ['The storage behind a variable is an object.', 'object_of'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: [
+        { expr: 'is_variable(^^limit)', yes: true, hint: '^^ and a name gives the variable.' },
+        { expr: 'is_value(^^limit)', yes: false, hint: '^^ and a name gives the variable, not its value.' },
+        { expr: 'is_value(constant_of(^^limit))', yes: true, hint: 'constant_of gets from the variable to its value.' },
+        { expr: 'is_object(object_of(^^total))', yes: true, hint: 'object_of gets from the variable to its object.' },
+        { expr: 'is_variable(object_of(^^total))', yes: false, hint: 'The object is the storage, not the declaration.' },
+        { expr: '^^total == object_of(^^total)', yes: false, hint: 'A variable and its object are two things.' },
+        { expr: '^^limit == std::meta::reflect_constant(5)', yes: false, hint: 'A variable and its value are two things.' },
+      ],
+      make: ({ expr, yes, hint }) => ({
+        ask: 'Does this hold? Answer true or false.',
+        before: 'constexpr int limit = 5;\nint total = 0;',
+        pre: `static_assert((${expr}) == `, post: ');',
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'fill',
+      vary: [
+        { tool: 'is_value', yes: 'constant_of(^^limit)', no: ['^^limit', 'object_of(^^total)'], what: 'a value' },
+        { tool: 'is_variable', yes: '^^limit', no: ['constant_of(^^limit)', 'object_of(^^total)'], what: 'a variable' },
+        { tool: 'is_object', yes: 'object_of(^^total)', no: ['^^total', 'constant_of(^^limit)'], what: 'an object' },
+      ],
+      make: ({ tool, yes, no, what }) => ({
+        ask: `Which tool says yes only to ${what}?`,
+        before: 'constexpr int limit = 5;\nint total = 0;\nconsteval bool test(std::meta::info r) {',
+        pre: '  return ', post: '(r);',
+        after: `}\nstatic_assert(test(${yes}));\nstatic_assert(!test(${no[0]}) && !test(${no[1]}));`,
+        answer: tool,
+        hints: ['Three tools tell the three apart: variable, object, value.', tool],
+      }),
+    },
+    {
+      form: 'fix', vary: CONSTS, make: (c) => ({
+        ask: 'A variable is not its value, so the two bubbles differ. Get from the variable to its value first.',
+        before: `constexpr int ${c.n} = ${c.v};`,
+        start: `static_assert(^^${c.n} == std::meta::reflect_constant(${c.v}));`,
+        answer: `static_assert(constant_of(^^${c.n}) == std::meta::reflect_constant(${c.v}));`,
+        hints: ['One tool hands back the value of a constant variable, in a bubble.', 'constant_of'],
+      }),
+    },
+  ],
+
+  'operators': [
+    {
+      form: 'fill',
+      vary: OPC.flatMap((c) => c.ops.map(([sym, op]) => ({ c, sym, op }))),
+      make: ({ c, sym, op }) => ({
+        ask: `Which operator does operator${sym} overload? Name it as the enum std::meta::operators does.`,
+        before: c.decl,
+        pre: `static_assert(operator_of(^^${c.name}::operator${sym}) == std::meta::operators::`, post: ');',
+        answer: op,
+        hints: ['The names begin with op_ and spell the signs out: plus, minus, star, equals.', op],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: [['op_plus', '+'], ['op_minus', '-'], ['op_star', '*'], ['op_slash', '/'], ['op_equals_equals', '=='], ['op_less', '<']],
+      make: ([op, sym]) => ({
+        ask: 'symbol_of spells an operator. Which text comes out? Write it without the quotes.',
+        pre: `static_assert(symbol_of(std::meta::operators::${op}) == "`, post: '");',
+        answer: sym,
+        hints: ['The sign as it is written in code.', sym],
+      }),
+    },
+    {
+      form: 'write', vary: OPC, make: (c) => ({
+        ask: 'Is the function an overloaded operator? Write the test.',
+        before: `${c.decl}\nconsteval bool test(std::meta::info f) {`,
+        pre: '  return ', post: ';',
+        after: `}\nstatic_assert(test(^^${c.name}::operator${c.ops[0][0]}));\nstatic_assert(!test(^^${c.name}::${c.fn}));`,
+        answer: 'is_operator_function(f)',
+        hints: ['One tool says yes to operator functions.', 'is_operator_function'],
+      }),
+    },
+    {
+      form: 'predict', vary: OPC, make: (c) => ({
+        ask: `How many operator functions does ${c.name} have? Careful: the compiler adds two assignment operators.`,
+        includes: ['<algorithm>'],
+        before: `${c.decl}\n${KEY}\nconsteval auto count() {\n  return std::ranges::count_if(members_of(^^${c.name}, key), std::meta::is_operator_function);\n}`,
+        pre: 'static_assert(count() == ', post: ');',
+        answer: '4',
+        hints: ['Two that are written here, and the copy and the move assignment.', '4'],
+      }),
+    },
+    {
+      form: 'fix',
+      vary: OPC.flatMap((c) => c.ops.map(([sym]) => ({ c, sym }))),
+      make: ({ c, sym }) => ({
+        ask: 'An operator function has no identifier, so this is refused. Ask which operator it is, and for its spelling.',
+        before: c.decl,
+        start: `static_assert(identifier_of(^^${c.name}::operator${sym}) == "${sym}");`,
+        answer: `static_assert(symbol_of(operator_of(^^${c.name}::operator${sym})) == "${sym}");`,
+        hints: ['Two tools in a row: the first tells which operator, the second spells it.', 'symbol_of(operator_of( ... ))'],
+      }),
+    },
+  ],
+
+  'is-const': [
+    {
+      form: 'predict',
+      vary: [
+        { expr: 'is_const(^^const int)', yes: true, hint: 'A type: it is const.' },
+        { expr: 'is_const(^^int)', yes: false, hint: 'A type: it is not const.' },
+        { expr: 'is_const(^^limit)', yes: true, hint: 'A variable: constexpr makes it const.' },
+        { expr: 'is_const(^^total)', yes: false, hint: 'A variable: its type is plain int.' },
+        { expr: 'is_const(^^Robot::boost)', yes: true, hint: 'A member function: it was declared const.' },
+        { expr: 'is_const(^^Robot::charge)', yes: false, hint: 'A member function: it changes the object.' },
+        { expr: 'is_const(^^const int*)', yes: false, hint: 'The pointer itself may be changed; only the int it points to is const.' },
+        { expr: 'is_const(^^int* const)', yes: true, hint: 'The pointer itself is const.' },
+      ],
+      make: ({ expr, yes, hint }) => ({
+        ask: 'Does this hold? Answer true or false.',
+        before: `constexpr int limit = 5;\nint total = 0;\n${botdecl(BOTS[0])}`,
+        pre: `static_assert(${expr} == `, post: ');',
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'write', vary: BOTS, make: (b) => ({
+        ask: 'Does the member function leave the object unchanged, by its declaration? Write the test.',
+        before: `${botdecl(b)}\nconsteval bool reads_only(std::meta::info f) {`,
+        pre: '  return ', post: ';',
+        after: `}\nstatic_assert(reads_only(^^${b.name}::${b.c}));\nstatic_assert(!reads_only(^^${b.name}::${b.m}));`,
+        answer: 'is_const(f)',
+        hints: ['The same tool that asks whether a type is const.', 'is_const'],
+      }),
+    },
+    {
+      form: 'fix', vary: BOTS, make: (b) => ({
+        ask: `The check below wants ${b.c} to be a const member function. Declare it so.`,
+        before: `struct ${b.name} {\n  int ${b.field} = 1;`,
+        start: `  constexpr int ${b.c}(int n) { return ${b.field} + n; }`,
+        after: `};\nstatic_assert(is_const(^^${b.name}::${b.c}));`,
+        answer: `  constexpr int ${b.c}(int n) const { return ${b.field} + n; }`,
+        hints: ['One word behind the parameter list.', 'const'],
+      }),
+    },
+    {
+      form: 'fix', vary: ['int', 'double', 'char'], make: (t) => ({
+        ask: `is_const asks about the pointer itself, and this pointer is not const. Write the type of a const pointer to ${t}.`,
+        start: `static_assert(is_const(^^const ${t}*));`,
+        answer: `static_assert(is_const(^^${t}* const));`,
+        hints: ['The const that belongs to the pointer stands behind the star.', `${t}* const`],
+      }),
+    },
+  ],
 };
 
 /** Skills that can be played: they have a lesson and orders. */
@@ -2853,8 +3666,9 @@ const GIVEN = [
   ['Color', 'enum class Color { red, green, blue };'],
   ['Coord', 'using Coord = int;'],
   ['Base', 'struct Base { int id = 0; };'],
-  ['Robot', 'struct Robot : Base {\n  int power = 1;\n  constexpr int boost(int n) const { return power + n; }\n  Robot operator+(const Robot&) const;\n private:\n  int secret = 7;\n};'],
+  ['Robot', 'struct Robot : Base {\n  int power = 1;\n  static int count;\n  constexpr int boost(int n) const { return power + n; }\n  Robot operator+(const Robot&) const;\n private:\n  int secret = 7;\n};'],
   ['total', 'int total = 0;'],
+  ['Flags', 'struct Flags { unsigned on : 1; int n = 3; mutable int cache; };'],
   ['limit', 'constexpr int limit = 5;'],
   ['add', 'constexpr int add(int a, int b = 2) { return a + b; }'],
   ['shop', 'namespace shop { /* all of these live here */ }'],

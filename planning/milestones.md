@@ -39,7 +39,22 @@ touches four milestones without finishing any of them:
 | 2 The puzzle format | Templates with variations, four forms, three steps of hints, every order compiled by a tool | Whether the forms and the wording teach well; nobody but the author has played |
 | 3 The technology | Plain JavaScript without a build step, SVG drawn live, an own small editor, the fonts Patrick Hand and JetBrains Mono shipped with the game, saved data with a version, offline by service worker | A migration that has actually run (there is only version 1); the size of the first download; Safari and real phones (Chromium and Firefox were tried, at desktop and at phone size), and what to do about Safari deleting stored data after seven days without a visit |
 | 4 Screen and first five minutes | Seen from the front; since 2026-12-22 one long workshop that the view follows, chosen over a second room, with a bench for each of the fourteen areas; welcome, first lesson, first order | Whether a newcomer finds the way without help |
-| 5 The first slice | The first 16 skills with 301 orders, the schedule, tiers, the cap, the back room; since 2026-12-22 a second batch (28 skills, 506 orders) a third (40 skills, 825 orders) and a fourth: 52 skills with 1047 orders | A week of real play; the numbers of the schedule |
+| 5 The first slice | The first 16 skills with 301 orders, the schedule, tiers, the cap, the back room; since 2026-12-22 a second batch (28 skills, 506 orders) a third (40 skills, 825 orders) a fourth (52 skills, 1047 orders) and a fifth: 64 skills with 1273 orders | A week of real play; the numbers of the schedule |
+
+## To do
+
+Asked for by Andreas on 2026-12-22, not built yet:
+
+1. **Version number.** The version of the game is visible at all times.
+2. **Author.** "by Andreas Buhr" stands somewhere in the game, very
+   discreet.
+3. **Time shift for testing.** Off by default: no test clock and no keys
+   for it. It is switched on by tapping the "Counter" sign 15 times within
+   20 seconds. Once switched on, that is stored in the browser for good,
+   like all other game state.
+4. **Tool symbols that explain themselves.** The symbols on the tool cards
+   are hard to understand. The "new tool" sheet shows a larger version of
+   the tool's symbol, with an explanation of what is to be seen in it.
 
 ## 1. The list of skills
 

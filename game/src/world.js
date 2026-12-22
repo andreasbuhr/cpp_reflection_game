@@ -67,6 +67,18 @@ export const CARD = {
   'has-identifier': 'nametag lampOn',
   'meta-exception': 'redTag megaphone',
   'splice-template': 'info to stencil',
+  'splice-namespace': 'info to room',
+  'info-template-param': 'info to holes',
+  'display-string': 'megaphone',
+  'source-location': 'mappin',
+  'kinds-template': 'stencilCrate stencilMachine stencilDrawer',
+  'where-am-i': 'machineHere crateHere roomHere',
+  'static-members': 'sideDrawer',
+  'member-details': 'bitslot slotInit slotPencil',
+  'complete-type': 'crateGhost crateFull',
+  'value-object-variable': 'drawer drawerObj value',
+  'operators': 'machineOp opToken',
+  'is-const': 'pin drawer machine',
 };
 
 /**
