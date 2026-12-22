@@ -251,6 +251,13 @@ try {
   expect('back in the workshop', await page(`document.getElementById('sheet').hidden`) === true);
   expect('the answer is saved', (await page(`JSON.parse(localStorage.getItem('cpp-reflection-game.save')).log.length`)) === 1);
 
+  // P practises at the bench. The key itself must not land in the answer.
+  await press('p');
+  expect('P opens a practice order', await page(`window.workshop.sheet?.why`) === 'extra');
+  expect('the practice order starts empty', await page(`document.querySelector('.gap textarea')?.value`) === '', await page(`document.querySelector('.gap textarea')?.value`));
+  await press('Escape');
+  expect('Esc steps away from it', await page(`document.getElementById('sheet').hidden`) === true);
+
   // Four hours later an order waits at the counter.
   await press('h');
   await hold('Left', 420);

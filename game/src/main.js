@@ -74,6 +74,10 @@ let goal = null;
 /** @type {'walk' | 'sheet' | 'wall'} */
 let mode = 'walk';
 const held = new Set();
+/** Every key that is down now, and those that were down when a sheet opened and have not been let go since. @type {Set<string>} */
+const down = new Set();
+/** @type {Set<string>} */
+const stale = new Set();
 let danced = 0;
 
 // ------------------------------------------------------------- the workshop
@@ -208,6 +212,7 @@ let sheet = null;
 function showSheet(html) {
   mode = 'sheet';
   held.clear();
+  for (const code of down) stale.add(code);
   $('slip').innerHTML = html;
   $('caption').innerHTML = '';
   $('sheet').hidden = false;
@@ -500,11 +505,12 @@ function loadBackup() {
 }
 
 // ---------------------------------------------------------------------- keys
-/** The key that opened a sheet, until it is let go: held down, it must not type into the answer. */
-let opener = '';
 document.addEventListener('keydown', (e) => {
   if (e.isComposing) return;
-  if (e.repeat && e.code === opener) { e.preventDefault(); return; }
+  // A key still held down from the workshop must not type into the answer.
+  if (e.repeat && stale.has(e.code)) { e.preventDefault(); return; }
+  stale.delete(e.code);
+  down.add(e.code);
   if (mode === 'sheet') {
     if (e.key === 'Escape') { e.preventDefault(); stepAway(); }
     else if (e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'KeyH') { e.preventDefault(); hint(); }
@@ -525,15 +531,17 @@ document.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   // W and the arrow up stand for "step up to it", so the left hand can stay
   // on A and D. These are places on the keyboard, whatever the letters there.
-  if (e.key === 'Enter' || e.code === 'Space' || e.code === 'KeyE' || e.code === 'KeyW' || e.code === 'ArrowUp') { e.preventDefault(); opener = e.code; use(); }
-  else if (e.code === 'KeyP') { opener = e.code; practise(); }
+  if (e.key === 'Enter' || e.code === 'Space' || e.code === 'KeyE' || e.code === 'KeyW' || e.code === 'ArrowUp') { e.preventDefault(); use(); }
+  // Without preventDefault the letter itself would land in the answer: the
+  // order opens and takes the typing place before the browser types the key.
+  else if (e.code === 'KeyP') { e.preventDefault(); practise(); }
   else if (e.code === 'KeyT') openWall();
   else if (e.code === 'KeyH') later(4 * S.HOUR);
   else if (e.code === 'KeyJ') later(S.DAY);
   else if (e.code === 'KeyK') later(7 * S.DAY);
 });
-document.addEventListener('keyup', (e) => { held.delete(e.code); if (e.code === opener) opener = ''; });
-window.addEventListener('blur', () => { held.clear(); opener = ''; });
+document.addEventListener('keyup', (e) => { held.delete(e.code); down.delete(e.code); stale.delete(e.code); });
+window.addEventListener('blur', () => { held.clear(); down.clear(); stale.clear(); });
 $('sheet').addEventListener('mousedown', (e) => {
   // A click never takes the typing place away. On a phone it does not bring
   // the keyboard back either, when the player has put it away to read.
