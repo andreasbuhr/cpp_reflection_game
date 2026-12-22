@@ -56,6 +56,15 @@ test('every card can be explained: each glyph on it has a picture and words', ()
   }
 });
 
+test('the door says that more waits in the back, but never how much', () => {
+  const draw = (backRoom) => drawWorkshop({ cards: [], newAt: null, orders: 5, backRoom, earnedAt: {} });
+  assert.ok(!draw(0).includes('in the back'));
+  for (const n of [1, 7, 65]) {
+    assert.ok(draw(n).includes('>more in the back<'), `${n} in the back room`);
+    assert.equal(draw(n), draw(1), 'the picture is the same for every number');
+  }
+});
+
 test('the sign of the counter can be told from the other signs', () => {
   const html = drawWorkshop({ cards: [], newAt: null, orders: 0, backRoom: 0, earnedAt: {} });
   assert.equal(html.split('data-sign="counter"').length, 2);

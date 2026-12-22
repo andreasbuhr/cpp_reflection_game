@@ -245,7 +245,8 @@ export function drawWorkshop(scene) {
         s.line(sx + 3, sy + 7, sx + 12, sy + 7, { single: true, width: 1 }); s.line(sx + 3, sy + 12, sx + 10, sy + 12, { single: true, width: 1 });
         s.raw('</g>');
       }
-      if (scene.backRoom > 0) s.text(x, 470, `+${scene.backRoom} in the back`, { size: 13, rot: -2 });
+      // No number here: how much waits is not Theo's worry, and a pile is no welcome.
+      if (scene.backRoom > 0) s.text(x, 470, 'more in the back', { size: 13, rot: -2 });
     } else {
       // a workbench
       s.rect(x - 56, 548, 112, 13, { fill: C.woodLight, width: 2.2 });
