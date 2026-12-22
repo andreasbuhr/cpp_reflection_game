@@ -153,6 +153,30 @@ player is already typing the next attempt.
 While the player types, Theo is calm on purpose: a slow sway and three dots.
 The editor has the attention then, not the figure.
 
+## Tricks, when nothing happens
+
+When nobody has touched the game for a few minutes, Theo passes the time. He
+does one of three tricks, and then stands again.
+
+| Juggling | Skipping a rope | Reading |
+|---|---|---|
+| <img src="symbols/figure/juggle.svg" width="170" alt="Animation: Theo juggles three balls"> | <img src="symbols/figure/skip.svg" width="170" alt="Animation: Theo skips a rope"> | <img src="symbols/figure/read.svg" width="170" alt="Animation: Theo reads a book"> |
+| Three balls in a cascade. They fly around the head, so the face stays free, and the eyes follow the highest one. At the end all three are caught. | One turn of the rope per jump. The rope goes up behind Theo and comes down in front of him. At the end it hangs from one hand. | Line by line. Then something happens in the book: the eyebrows fly up, Theo laughs, and turns the page. At the end the book is shut. The title on its cover is `^^`. |
+| 6.7 s | 6.7 s | 8.7 s |
+
+1. **Only in the quiet workshop.** A trick starts after two to five minutes
+   without a key, a tap, a click or a turn of the wheel, the time picked at
+   random, and only while Theo stands in the workshop: not beside an order or
+   a lesson, not with the tool wall open, not during a welcome, and not in a
+   window that is out of sight.
+2. **Any input ends it at once.** The key or tap then does what it always
+   does: nobody has to press a key just to end a trick. The things Theo used
+   are gone with the trick.
+3. **Never the same twice running.** The next trick is one of the other two.
+4. **Reduced motion.** If the system asks for less motion, there are no tricks.
+5. **The things are drawn with the frame.** A move can draw before the figure
+   (the rope behind Theo) and in front of it (the balls, the book).
+
 ## How it is drawn
 
 - **Body:** a drop with a curl on top, wider below the middle. Not round: the

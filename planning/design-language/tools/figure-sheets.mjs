@@ -5,7 +5,7 @@
 // An animation is a list of frames; each frame is drawn afresh, so the line
 // "boils" a little from frame to frame, as in hand-drawn film.
 import { Sketch, PAPER, INK, FONT } from './sketch.mjs';
-import { drawFigure, drawEyebrows, FC } from './figure.mjs';
+import { drawFigure, drawEyebrows, figurePoint, FC } from './figure.mjs';
 import { C, drawToken, bubble } from './glyphs.mjs';
 
 const TAU = Math.PI * 2;
@@ -98,6 +98,163 @@ const MOVES = {
   },
 };
 
+// ----------------------------------------------------------------- tricks
+// What Theo does when nobody has touched the game for a while: he juggles,
+// skips a rope, reads a book. The things he uses are drawn with the frame:
+// `under` before the figure, `extra` in front of it.
+const BALLS = [C.red, C.tileB, C.gold];
+const BOOK = { cover: C.tileB, page: '#fffdf6' };
+const ball = (s, x, y, k, fill) => s.circle(x, y, 5.3 * k, { fill, single: true, merge: true, width: Math.max(1.1, 1.5 * k) });
+// A flat shape with sharp corners, outline and fill in one path.
+const panel = (s, pts, fill, width = 1.7) => s.raw(`<path d="M${pts.map(([x, y]) => `${(x + s.j(0.45)).toFixed(1)} ${(y + s.j(0.45)).toFixed(1)}`).join('L')}Z" fill="${fill}" stroke-width="${Math.max(1.1, width).toFixed(1)}"/>`);
+const mitten = (s, [x, y], k) => s.circle(x, y, 4.2 * k, { fill: FC.body, single: true, merge: true, width: Math.max(1.1, 1.8 * k) });
+
+// Three balls in a cascade. Time runs in beats: one throw per beat, the hands
+// take turns. A ball flies for two beats and rests in a hand for one, so it is
+// back where it started after six beats.
+// A hand carries its ball from the outside to the inside, throws, and goes back empty.
+function juggleHand(side, t) {
+  const p = (((t + (side > 0 ? 1 : 0)) % 2) + 2) % 2;      // the left hand holds on even beats, the right on odd ones
+  if (p < 1) return [side * (37 - 12 * p), -50 + 6 * Math.sin(Math.PI * p)];
+  return [side * (25 + 12 * (p - 1)), -50 - 3 * Math.sin(Math.PI * (p - 1))];
+}
+function juggleBall(b, t) {
+  const tau = (((t + 2 * b) % 6) + 6) % 6;
+  // From the inside of one hand over the head to the outside of the other: clear of the face.
+  const fly = (side, u) => [side * (25 - 62 * u), -55 - 220 * u * (1 - u)];
+  const held = (side) => { const [x, y] = juggleHand(side, t); return [x, y - 5]; };
+  if (tau < 2) return fly(1, tau / 2);
+  if (tau < 3) return held(-1);
+  if (tau < 5) return fly(-1, (tau - 3) / 2);
+  return held(1);
+}
+
+// The rope from hand to hand. v is how far it hangs below the hands (above them
+// if negative); it lies flat where it meets the ground.
+function rope(s, o, k, pose, v) {
+  const L = figurePoint(o.x, o.y, k * 100, pose, pose.armL), R = figurePoint(o.x, o.y, k * 100, pose, pose.armR);
+  const ground = o.y + 1.2 * k, mid = (L[0] + R[0]) / 2, half = (R[0] - L[0]) / 2, pts = [];
+  for (let j = 0; j <= 10; j++) {
+    const a = (Math.PI * j) / 10, w = Math.sin(a);
+    pts.push([mid - half * Math.cos(a) * (1 + (0.3 * w * Math.abs(v)) / 62), Math.min(ground, L[1] + ((R[1] - L[1]) * j) / 10 + v * k * w ** 0.75)]);
+  }
+  s.curve(pts, { color: FC.boot, width: Math.max(1.2, 1.9 * k), single: true, rough: 0.3 });
+  for (const [h, q] of [[L, pts[1]], [R, pts[9]]]) {
+    const d = Math.hypot(q[0] - h[0], q[1] - h[1]) || 1;
+    s.line(h[0], h[1], h[0] + ((q[0] - h[0]) / d) * 7 * k, h[1] + ((q[1] - h[1]) / d) * 7 * k, { color: C.red, width: Math.max(1.6, 3.4 * k), single: true });
+  }
+}
+
+// An open book, seen from behind: two covers, and the pages above them.
+// (cx, cy) is the top of the spine; wide is the width of one cover.
+function openBook(s, cx, cy, k, wide = 17.5) {
+  const q = (bx, by) => [cx + bx * k, cy + by * k];
+  for (const side of [-1, 1]) {
+    panel(s, [q(side * 0.8, -2.2), q(side * (wide - 1.2), -3.2), q(side * (wide - 0.8), -0.6), q(side * 0.8, 0.6)], BOOK.page, 1.2 * k);
+    panel(s, [q(side * 0.4, 0.5), q(side * wide, -0.7), q(side * wide, 17.3), q(side * 0.4, 18.5)], BOOK.cover, 1.7 * k);
+  }
+  if (wide > 12) s.text(cx + wide * 0.52 * k, cy + 9 * k, '^^', { size: 11 * k, mono: true, weight: 700, rot: 0 });
+}
+function closedBook(s, cx, cy, k) {
+  const q = (bx, by) => [cx + bx * k, cy + by * k];
+  panel(s, [q(-8, -1.8), q(9.5, -1.8), q(9.5, 0.2), q(-8, 0.2)], BOOK.page, 1.2 * k);
+  panel(s, [q(-9.5, 0), q(9.5, 0), q(9.5, 18), q(-9.5, 18)], BOOK.cover, 1.7 * k);
+  s.text(cx, cy + 8 * k, '^^', { size: 11 * k, mono: true, weight: 700, rot: 0 });
+}
+const BOOK_AT = [0, -28];
+
+const TRICK_MOVES = {
+  juggle: {
+    n: 18, frame: (i) => {
+      const t = i / 3, balls = [0, 1, 2].map((b) => juggleBall(b, t));
+      const top = balls.reduce((a, b) => (b[1] < a[1] ? b : a));
+      return {
+        pose: { brows: 'happy', mouth: 'smile', look: [Math.max(-1.8, Math.min(1.8, top[0] / 12)), -2], tip: 3 * Math.sin((TAU * i) / 6), armL: juggleHand(-1, t), armR: juggleHand(1, t) },
+        extra: (s, a, o) => balls.forEach(([bx, by], b) => ball(s, o.x + bx * a.k, o.y + by * a.k, a.k, BALLS[b])),
+      };
+    },
+  },
+  // All three caught: one in the left hand, two in the right.
+  juggleEnd: {
+    n: 6, frame: (i) => ({
+      pose: { ...up, mouth: 'grin', browLift: [0, 5, 8, 5, 2, 0][i], sy: i ? 1 : 0.94, sx: i ? 1 : 1.05, armL: [-33, -62], armR: [33, -62] },
+      extra: (s, a) => {
+        ball(s, a.handL[0], a.handL[1] - 5 * a.k, a.k, BALLS[0]);
+        ball(s, a.handR[0] - 1 * a.k, a.handR[1] - 5 * a.k, a.k, BALLS[1]);
+        ball(s, a.handR[0] + 2.5 * a.k, a.handR[1] - 13.5 * a.k, a.k, BALLS[2]);
+        if (i >= 1 && i <= 4) for (const side of [-1, 1]) sparkle(s, a.top[0] + side * 58 * a.k, a.top[1] + (8 - 4 * i) * a.k, 5 * a.k);
+      },
+    }),
+  },
+  // One turn of the rope per jump. It goes up behind Theo and comes down in front.
+  skip: {
+    n: 6, frame: (i) => {
+      const phi = (TAU * i) / 6, sy = [1, 1, 0.95, 0.98, 1.06, 1.03][i], lift = [10, 5, 0, 0, 3, 8][i];
+      const hand = -30 + 2.5 * Math.cos(phi);
+      const pose = { brows: 'happy', eyes: 'happy', mouth: 'open', lift, sy, sx: 1 + (1 - sy) * 0.8, tip: [-4, -5, 4, 2, -1, -3][i], armL: [-31, hand], armR: [31, hand], footL: [-8, lift ? -2 : 0], footR: [8, lift ? -2 : 0] };
+      const draw = (s, o, k) => rope(s, o, k, pose, 62 * Math.cos(phi));
+      const behind = i >= 1 && i <= 3;
+      return { pose, under: behind ? draw : undefined, extra: behind ? undefined : (s, a, o) => draw(s, o, a.k) };
+    },
+  },
+  // Done: the rope hangs from one hand.
+  skipEnd: {
+    n: 6, frame: (i) => ({
+      pose: { ...up, mouth: 'grin', browLift: [0, 5, 8, 5, 2, 0][i], sy: i ? 1 : 0.94, sx: i ? 1 : 1.05, armL: [-33, -62], armR: [33, -62] },
+      extra: (s, a) => {
+        const [hx, hy] = a.handR, k = a.k, sw = i % 2 ? 1 : -1;
+        s.curve([[hx - 1 * k, hy], [hx + 6 * k, hy + 14 * k], [hx + (6 + sw) * k, hy + 30 * k], [hx + (1 + sw) * k, hy + 37 * k], [hx - (3 - sw) * k, hy + 29 * k], [hx - 1 * k, hy + 13 * k], [hx + 1 * k, hy]], { color: FC.boot, width: Math.max(1.2, 1.9 * k), single: true, rough: 0.3 });
+        for (const d of [-1.6, 1.6]) s.line(hx + d * k, hy, hx + d * 1.9 * k, hy - 8 * k, { color: C.red, width: Math.max(1.6, 3.4 * k), single: true });
+        mitten(s, a.handR, k);
+        if (i >= 1 && i <= 4) for (const side of [-1, 1]) sparkle(s, a.top[0] + side * 58 * k, a.top[1] + (8 - 4 * i) * k, 5 * k);
+      },
+    }),
+  },
+  // Line by line, then something happens in the book, then the next page.
+  read: {
+    n: 36, frame: (i) => {
+      const hold = { armL: [-18.5, -18], armR: [18.5, -18] };
+      const scan = [-1.6 + 0.8 * (i % 5), 2.5];
+      let pose, turning = false;
+      if (i < 14) pose = { ...hold, look: scan, eyes: i === 8 ? 'closed' : 'open', brows: i < 9 ? 'rest' : 'focus', mouth: i < 9 ? 'smile' : 'flat', tip: 2 * Math.sin((TAU * i) / 14) };
+      else if (i < 18) pose = { ...hold, look: [0, 2], brows: 'surprise', eyes: 'wide', mouth: 'o', sy: i === 14 ? 1.05 : 1.02, sx: 0.98, tip: -4 };
+      else if (i < 24) pose = { ...hold, brows: 'happy', eyes: 'happy', mouth: 'open', sy: i % 2 ? 1.03 : 0.97, sx: i % 2 ? 0.98 : 1.02, tip: i % 2 ? 4 : -4 };
+      else if (i < 30) pose = { ...hold, look: scan, brows: 'rest', mouth: 'smile', tip: 2 * Math.sin((TAU * i) / 14) };
+      else {
+        const hand = [[-16, -25], [-13, -29], [-5, -31.5], [5, -31], [12, -29], [-10, -24]][i - 30];
+        turning = i >= 31 && i <= 34;
+        pose = { ...hold, armL: hand, look: [hand[0] / 7, 2.2], brows: 'happy', mouth: 'smile' };
+      }
+      return {
+        pose,
+        extra: (s, a, o) => {
+          const k = a.k, [cx, cy] = figurePoint(o.x, o.y, k * 100, pose, BOOK_AT);
+          openBook(s, cx, cy, k);
+          // the page that is being turned, held at its corner
+          if (turning) panel(s, [[cx, cy - 2.4 * k], [a.handL[0], a.handL[1] - 3.5 * k], [a.handL[0] + 0.5 * k, a.handL[1] + 2.5 * k], [cx, cy + 3.5 * k]], BOOK.page, 1.2 * k);
+          mitten(s, a.handL, k); mitten(s, a.handR, k);
+        },
+      };
+    },
+  },
+  // The book is shut. That was a good one.
+  readEnd: {
+    n: 6, frame: (i) => {
+      const pose = { brows: 'happy', eyes: i < 3 ? 'closed' : 'happy', mouth: i < 3 ? 'smile' : 'grin', armL: i ? [-10.5, -15] : [-12, -18], armR: i ? [10.5, -15] : [12, -18], sy: i === 1 ? 0.96 : 1, sx: i === 1 ? 1.03 : 1 };
+      return {
+        pose,
+        extra: (s, a, o) => {
+          const k = a.k, [cx, cy] = figurePoint(o.x, o.y, k * 100, pose, BOOK_AT);
+          if (i === 0) openBook(s, cx, cy, k, 10.5); else closedBook(s, cx, cy, k);
+          if (i === 1) for (const side of [-1, 1]) for (const [dx, dy] of [[5, -3], [6.5, 1], [5, 5]]) s.line(cx + side * 16 * k, cy + (6 + dy * 0.6) * k, cx + side * (16 + dx) * k, cy + (6 + dy * 1.6) * k, { single: true, width: 1.3 });
+          mitten(s, a.handL, k); mitten(s, a.handR, k);
+        },
+      };
+    },
+  },
+};
+Object.assign(MOVES, TRICK_MOVES);
+
 // The ^^ moment, with a tile to look at and the bubble that comes of it.
 function reflectFrame(s, i) {
   const cx = 150, gy = 208, h = 108;
@@ -148,7 +305,8 @@ function moveFrames(names) {
     for (let i = 0; i < m.n; i++) {
       const id = `${name}${i}`;
       if (!frames[id]) frames[id] = frameGroup(`${name}:${i % 4}`, STAGE.w, STAGE.h, (s) => {
-        const { pose, extra } = m.frame(i);
+        const { pose, under, extra } = m.frame(i);
+        if (under) under(s, STAGE, STAGE.fig / 100);
         const a = drawFigure(s, STAGE.x, STAGE.y, STAGE.fig, { ...pose, light: true });
         if (extra) extra(s, a, STAGE);
       });
@@ -169,6 +327,9 @@ export const ANIMATIONS = [
   ['spin', 'Move: the spin', 10, ['spin'], 'spin0', 'One turn on the spot.'],
   ['celebrate', 'Dance for a new tool (bronze)', 10, ['jump', 'wiggle', 'wiggle', 'browWave'], 'jump6', 'Jump, two wiggles, eyebrow wave: 3.6 seconds.'],
   ['celebrate-gold', 'Dance for gold', 10, ['jump', 'spin', 'wiggle', 'wiggle', 'browWave', 'jump'], 'jump6', 'Every move, in a shower of bubbles: 5.6 seconds.', true],
+  ['juggle', 'Trick: juggling', 9, ['juggle', 'juggle', 'juggleEnd'], 'juggle4', 'Three balls in a cascade, around the head and clear of the face. Then all three are caught.'],
+  ['skip', 'Trick: skipping a rope', 9, ['skip', 'skip', 'skip', 'skip', 'skip', 'skip', 'skipEnd'], 'skip0', 'One turn of the rope per jump: up behind Theo, down in front of him.'],
+  ['read', 'Trick: reading', 9, ['read', 'readEnd'], 'read15', 'Line by line, then a surprise in the book, a laugh, and the next page.'],
 ];
 
 function bubbleShower(s, j) {

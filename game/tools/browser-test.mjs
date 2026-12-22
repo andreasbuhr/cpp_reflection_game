@@ -304,8 +304,15 @@ try {
   const sitting = await page(`(() => { const v = window.workshop.look(); return { newLeft: v.newLeft, closed: v.closed, sign: !!document.querySelector('[data-sign="closed"]') }; })()`);
   expect('the sitting offers two more new tools', sitting.newLeft === 2 && sitting.closed === false && sitting.sign === false, sitting);
 
+  // Left alone, Theo does a trick. It starts by itself in the quiet workshop,
+  // and the next key ends it at once and still does what it always does.
+  await page(`window.workshop.trickIn(0.3)`);
+  await until(`window.workshop.theo.act === 'trick'`, 'a trick to start by itself', 5000);
+  await sleep(500);
+  await shot('6b-trick');
   // P practises at the bench. The key itself must not land in the answer.
   await press('p');
+  expect('a key ends the trick at once', await page(`window.workshop.theo.act === '' && !window.workshop.theo.busy`) === true);
   expect('P opens a practice order', await page(`window.workshop.sheet?.why`) === 'extra');
   expect('the practice order starts empty', await page(`document.querySelector('.gap textarea')?.value`) === '', await page(`document.querySelector('.gap textarea')?.value`));
   await press('Escape');

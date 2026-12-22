@@ -124,6 +124,14 @@ export function drawFigure(s, x, y, h, pose = {}) {
   return { k, handL: hands[-1], handR: hands[1], ring: hands.ring, top: T([0, -82]) };
 }
 
+// Where a point of the body is on screen. For props that are drawn before the
+// figure, when the hands are not known yet.
+export function figurePoint(x, y, h, pose, [px, py]) {
+  const p = { ...REST, ...pose }, k = h / 100, rad = (p.lean * Math.PI) / 180, cs = Math.cos(rad), sn = Math.sin(rad);
+  const ax = px * p.sx, ay = (py - HIP) * p.sy;
+  return [x + (ax * cs - ay * sn + p.dx) * k, y + (ax * sn + ay * cs + HIP - p.lift) * k];
+}
+
 // One bushy eyebrow. P is its spine on screen, from the inner end to the outer
 // end; side is -1 or 1 (which way "outer" points); k is the figure's scale.
 // A thick core, and wiry hairs that stand up from its upper edge and fan

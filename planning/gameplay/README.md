@@ -72,6 +72,12 @@ earlier.
 What stays possible is practising at a bench, reading lessons on the tool
 wall and the back room. None of it is offered as something that waits.
 
+A workshop that is left alone is not dead. After a few minutes without a key
+or a tap Theo passes the time: he juggles, skips a rope or reads a book, one
+trick every two to five minutes. That happens in every quiet workshop, done
+for now or not, and any key or tap ends it at once. It rewards nothing and
+asks for nothing.
+
 Progress is saved after every order. Two minutes are a valid sitting.
 
 ## The counter

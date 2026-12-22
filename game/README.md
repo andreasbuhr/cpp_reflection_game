@@ -33,6 +33,14 @@ Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
   week, and after a month bubbles rise and Theo dances. Nothing counts the
   days. After a week or more the first two orders are the easy ones. See
   [Coming back](../planning/gameplay/README.md#coming-back).
+- **Tricks when the game is left alone**: after two to five minutes without a
+  key, a tap, a click or a turn of the wheel, Theo juggles, skips a rope or
+  reads a book in the workshop. Any of these ends the trick at once and then
+  does what it always does. No tricks beside an order or a lesson, with the
+  tool wall open, in a window that is out of sight, or when the system asks
+  for less motion. To see one without waiting, type
+  `workshop.trick('juggle')`, `workshop.trick('skip')` or
+  `workshop.trick('read')` in the browser's console.
 - **Saving** in the browser's localStorage, with a version number and a place
   for migrations. Nothing is sent anywhere. The game can be open in several
   tabs: see [Several tabs](#several-tabs).

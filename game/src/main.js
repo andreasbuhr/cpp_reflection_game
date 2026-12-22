@@ -13,7 +13,7 @@ import { KEY, Keeper, fromBackup, replaceWith, startOver } from './save.js';
 import { versionLabel, versionLine } from './version.js';
 import { Compiler } from './compiler.js';
 import { CodeView, staticCode, esc } from './editor.js';
-import { Theo, danceMoves } from './theo.js';
+import { Theo, danceMoves, TRICKS, pickTrick, trickPause } from './theo.js';
 import { Welcome } from './welcome.js';
 import { PLACES, FLOOR, W, H, WORLD, MIN_X, MAX_X, placeAt, drawWorkshop, drawWall, drawPointer, cardSvg, cardParts } from './world.js';
 
@@ -933,6 +933,32 @@ function loadBackup() {
   input.click();
 }
 
+// --------------------------------------------------------------- idle tricks
+// When nobody has touched the game for a few minutes, Theo passes the time in
+// the workshop: he juggles, skips a rope or reads. Any key, tap, click or turn
+// of the wheel ends a trick at once, and then does what it always does.
+let lastTrick = '';
+/** When the next trick may start, on the clock of performance.now(). */
+let trickAt = performance.now() + trickPause(Math.random());
+function touched() {
+  trickAt = performance.now() + trickPause(Math.random());
+  if (theo.act === 'trick') theo.play([]);
+}
+for (const type of ['keydown', 'pointerdown', 'wheel', 'touchstart']) window.addEventListener(type, touched, { capture: true, passive: true });
+// A game that was out of sight starts to count anew when it is looked at again.
+document.addEventListener('visibilitychange', touched);
+/** @param {string} [name] the trick; one at random, never the last one again, if left out */
+function startTrick(name = pickTrick(lastTrick, Math.random())) {
+  if (!TRICKS[name]) return;
+  lastTrick = name;
+  theo.play(TRICKS[name], () => { trickAt = performance.now() + trickPause(Math.random()); }, 'trick');
+}
+/** Theo stands in the workshop with nothing going on, and the pause is over. @param {number} t */
+function trickDue(t) {
+  return t >= trickAt && mode === 'walk' && !theo.busy && !welcome.running && !onArrival
+    && document.visibilityState === 'visible' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 // ---------------------------------------------------------------------- keys
 document.addEventListener('keydown', (e) => {
   if (e.isComposing) return;
@@ -1107,6 +1133,7 @@ function step() {
   }
   theo.dir = dir;
   theo.setLoop(dir ? 'walk' : 'idle');
+  if (!dir && !goal && trickDue(t)) startTrick();
   theo.tick(dt);
   placeTheo(dt);
   if (arrived) {
@@ -1253,4 +1280,8 @@ Object.assign(window, { workshop: {
   /** Plays the welcome for an absence of so many milliseconds. @param {number} away @param {boolean} [enter] */
   greet: (away, enter) => greet(away, enter),
   get welcome() { return welcome; }, get theoX() { return theoX; }, theo,
+  /** Starts a trick now: 'juggle', 'skip' or 'read'; one at random if left out. @param {string} [name] */
+  trick: (name) => startTrick(name),
+  /** Lets the next trick start after so many seconds without a key or tap. @param {number} seconds */
+  trickIn: (seconds) => { trickAt = performance.now() + seconds * 1000; },
 } });
