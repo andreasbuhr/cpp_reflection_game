@@ -35,7 +35,7 @@ export const CARD = {
   'loop-any-type': 'stencilCrate slots',
   'null-info': 'info',
   'member-by-name': 'nametag to slot',
-  'define-static-string': 'quote to plaque',
+  'define-static-string': 'quote to plaqueText',
   'names-table': 'slots to plaque',
   'name-to-enum': 'nametag to enumr',
   'keys': 'keyMaster key keyNone',
