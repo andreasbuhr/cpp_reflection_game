@@ -1,0 +1,29 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { PLACES, WORLD, W, CARD, wallGrid, drawWall, drawWorkshop, placeAt } from '../src/world.js';
+import { CORNERS, ORDER, PLAYABLE } from '../src/content.js';
+
+test('every area of the curriculum has a bench, and the benches do not overlap', () => {
+  for (const c of CORNERS) assert.ok(PLACES.some((p) => p.corner === c.id), `no bench for ${c.id}`);
+  for (const s of ORDER) assert.ok(PLACES.some((p) => p.corner === s.area), `${s.id}: no bench`);
+  PLACES.forEach((p, i) => { if (i) assert.ok(p.x - PLACES[i - 1].x >= 2 * 56, 'two benches share a spot'); });
+  for (const p of PLACES) assert.equal(placeAt(p.x)?.id, p.id);
+  assert.ok(WORLD > W, 'the workshop is longer than the view');
+});
+
+test('the tool wall has room for any number of cards up to all skills', () => {
+  for (let n = 1; n <= ORDER.length; n++) {
+    const g = wallGrid(n, 980, 268), rows = Math.ceil(n / g.cols);
+    assert.ok((g.cols - 1) * g.dx + 120 * g.k <= 980 - 20, `${n} cards: too wide`);
+    assert.ok(rows * g.dy <= 268, `${n} cards: too high`);
+    assert.ok(g.k >= 0.39, `${n} cards: too small to read (${g.k})`);
+  }
+});
+
+test('every playable skill has a card, and the workshop draws', () => {
+  for (const s of PLAYABLE) assert.ok(CARD[s.id], `${s.id}: no card`);
+  const cards = PLAYABLE.map((s, i) => ({ id: s.id, tier: i % 4 }));
+  assert.match(drawWall(cards), /<path|<circle|<rect/);
+  const floor = drawWorkshop({ cards, newAt: 'tiles', orders: 3, backRoom: 2, earnedAt: { bubbles: 7 } });
+  for (const p of PLACES) assert.ok(floor.includes(`>${p.short.replace('&', '&amp;')}<`), `${p.short}: no sign`);
+});

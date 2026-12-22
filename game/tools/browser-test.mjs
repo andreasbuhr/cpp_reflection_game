@@ -103,8 +103,9 @@ if (phone) {
     await tapAt(r[0], r[1]);
     await sleep(120);
   }
+  /** A tap at a place of the long workshop, given in its own coordinates. The place must be in view. */
   async function tapWorkshop(x, y) {
-    const r = await page(`(() => { const p = new DOMPoint(${x}, ${y}).matrixTransform(document.getElementById('stage').getScreenCTM()); return [p.x, p.y]; })()`);
+    const r = await page(`(() => { const p = new DOMPoint(${x}, ${y}).matrixTransform(document.getElementById('scene').getScreenCTM()); return [p.x, p.y]; })()`);
     await tapAt(r[0], r[1]);
   }
   /** Nothing may stick out of the screen to the side. */

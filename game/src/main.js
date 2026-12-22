@@ -11,7 +11,7 @@ import { load, store, fromBackup, replaceWith } from './save.js';
 import { Compiler } from './compiler.js';
 import { CodeView, staticCode, esc } from './editor.js';
 import { Theo, danceMoves } from './theo.js';
-import { PLACES, FLOOR, placeAt, drawWorkshop, cardSvg } from './world.js';
+import { PLACES, FLOOR, W, H, WORLD, MIN_X, MAX_X, placeAt, drawWorkshop, drawWall, drawPointer, cardSvg } from './world.js';
 
 /** @param {string} id */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -65,6 +65,11 @@ function keepStorage() {
 }
 
 // ------------------------------------------------------------------ pieces
+// The layers of the stage: the long workshop with Theo in it, which moves under
+// the view; the tool wall, which stays; signs at the edges. Made here, so that
+// this file does not depend on a page that a browser may still have kept.
+$('stage').innerHTML = '<g id="world"><g id="scene"></g><g id="theo"></g></g><g id="wall-art"></g><g id="pointers"></g>';
+$('board').innerHTML = '<use href="#wall-art"/>';
 const compiler = new Compiler();
 const theo = new Theo($('theo'), { x: 0, y: FLOOR + 10, h: 128 });
 const big = new Theo($('theo-big'), { x: 150, y: 216, h: 112 });
@@ -86,13 +91,22 @@ function refresh() {
   /** @type {Record<string, number>} */
   const earnedAt = {};
   for (const s of PLAYABLE) if (v.statuses.has(s.id)) earnedAt[s.area] = (earnedAt[s.area] ?? 0) + 1;
-  $('scene').innerHTML = drawWorkshop({
+  const scene = {
     cards: PLAYABLE.map((s) => ({ id: s.id, tier: v.statuses.get(s.id)?.tier ?? 0 })),
     newAt: v.next && v.queue.set.length === 0 ? v.next.area : null,
     orders: v.queue.set.length,
     backRoom: v.queue.backRoom.length,
     earnedAt,
-  });
+  };
+  $('scene').innerHTML = drawWorkshop(scene);
+  $('wall-art').innerHTML = drawWall(scene.cards);
+  // What may be out of sight: the bench with the new tool, the counter with its orders.
+  targets = [];
+  if (scene.orders) targets.push({ what: 'orders', x: PLACES[0].x });
+  const newPlace = PLACES.find((p) => p.id === scene.newAt);
+  if (newPlace) targets.push({ what: 'new', x: newPlace.x });
+  pointersShown = '';
+  placeTheo();
   showPrompt();
   showStatus();
 }
@@ -599,14 +613,19 @@ $('app').addEventListener('click', (e) => {
 /** A tap in the workshop: Theo walks there, and uses the place he was sent to. */
 $('stage').addEventListener('pointerdown', (e) => {
   if (mode !== 'walk' || e.button > 0) return;
+  // A tap on a sign at the edge: Theo goes to what it points to.
+  const sign = e.target instanceof Element ? e.target.closest('[data-go]') : null;
+  const far = sign && targets.find((t) => t.what === sign.getAttribute('data-go'));
+  if (far) { goal = { x: far.x, use: true }; return; }
   const stage = /** @type {SVGSVGElement} */ (/** @type {unknown} */ ($('stage')));
   const m = stage.getScreenCTM();
   if (!m) return;
   const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
   if (p.y < STAGE_TOP) { openWall(); return; }
-  const place = PLACES.find((q) => Math.abs(q.x - p.x) < 72) ?? null;
+  const x = p.x + (cam ?? 0);                      // from the view to the workshop
+  const place = PLACES.find((q) => Math.abs(q.x - x) < 72) ?? null;
   if (place && placeAt(theoX)?.id === place.id) { goal = null; use(); return; }
-  goal = { x: Math.max(46, Math.min(1234, place ? place.x : p.x)), use: !!place };
+  goal = { x: Math.max(MIN_X, Math.min(MAX_X, place ? place.x : x)), use: !!place };
 });
 $('board').addEventListener('click', () => { if (mode === 'walk') openWall(); });
 
@@ -639,11 +658,14 @@ function step() {
   if (dir || mode !== 'walk') goal = null;         // the keys win over a tap
   else if (goal) {
     const d = goal.x - theoX;
-    if (Math.abs(d) <= 340 * dt) { theoX = goal.x; arrived = true; } else dir = Math.sign(d);
+    if (Math.abs(d) <= speed() * dt) { theoX = goal.x; arrived = true; } else dir = Math.sign(d);
   }
+  // The workshop is long: after half a second on the way, Theo gets faster.
+  walked = dir && dir === walkDir ? walked + dt : 0;
+  walkDir = dir;
   if (dir || arrived) {
     if (theo.busy) theo.play([]);               // walking ends a dance
-    theoX = Math.max(46, Math.min(1234, theoX + dir * 340 * dt));
+    theoX = Math.max(MIN_X, Math.min(MAX_X, theoX + dir * speed() * dt));
     const here = placeAt(theoX)?.id ?? null;
     if (here !== lastPlace) { lastPlace = here; showPrompt(); }
   }
@@ -658,12 +680,20 @@ function step() {
   }
 }
 
-// In the upright layout the stage shows only a part of the workshop, below
-// the tool wall, and that part follows Theo.
+let walked = 0, walkDir = 0;
+/** Units per second: a walk, and after half a second on the way up to a run. */
+function speed() { return 340 * (1 + 1.3 * Math.max(0, Math.min(1, (walked - 0.5) / 0.5))); }
+
+// The view shows a part of the long workshop, and that part follows Theo. The
+// tool wall stays where it is. In the upright layout the view is only the
+// part below the wall; the wall is shown above it.
 const STAGE_TOP = 294;
-/** @type {number | null} */
+/** Where the view starts in the workshop. @type {number | null} */
 let cam = null;
 let stageRatio = 16 / 9;
+/** @type {{ what: 'new' | 'orders', x: number }[]} */
+let targets = [];
+let pointersShown = '';
 new ResizeObserver(([entry]) => {
   const { width, height } = entry.contentRect;
   if (width > 0 && height > 0) stageRatio = width / height;
@@ -672,14 +702,26 @@ new ResizeObserver(([entry]) => {
 /** @param {number} [dt] */
 function placeTheo(dt = 0) {
   $('theo').setAttribute('transform', `translate(${theoX.toFixed(1)} 0)`);
-  if (!narrow.matches) {
-    if (cam !== null) { cam = null; $('stage').setAttribute('viewBox', '0 0 1280 720'); }
-    return;
+  const upright = narrow.matches;
+  const h = upright ? H - STAGE_TOP : H, w = upright ? Math.min(W, h * stageRatio) : W;
+  const box = upright ? `0 ${STAGE_TOP} ${w.toFixed(1)} ${h}` : `0 0 ${W} ${H}`;
+  if ($('stage').getAttribute('viewBox') !== box) { $('stage').setAttribute('viewBox', box); cam = NaN; }
+  const want = Math.max(0, Math.min(WORLD - w, theoX - w / 2));
+  // Glide after Theo; jump when the view has no place yet or its size changed.
+  let at = cam === null || Number.isNaN(cam) ? want : cam + (want - cam) * Math.min(1, dt * 5);
+  if (Math.abs(want - at) < 0.05) at = want;
+  cam = at;
+  $('world').setAttribute('transform', `translate(${(-at).toFixed(1)} 0)`);
+  // Signs at the edge for what is out of sight.
+  const signs = targets.map((t) => (t.x < at - 30 ? `${t.what}<` : t.x > at + w + 30 ? `${t.what}>` : '')).filter(Boolean);
+  const key = `${signs.join(' ')} ${w.toFixed(0)}`;
+  if (key !== pointersShown) {
+    pointersShown = key;
+    $('pointers').innerHTML = signs.map((sg, i) => {
+      const left = sg.endsWith('<');
+      return drawPointer(sg.startsWith('new') ? 'new' : 'orders', left ? -1 : 1, left ? 56 : w - 56, 318 + 36 * signs.slice(0, i).filter((o) => o.endsWith(sg.slice(-1))).length);
+    }).join('');
   }
-  const h = 720 - STAGE_TOP, w = Math.min(1280, h * stageRatio);
-  const want = Math.max(0, Math.min(1280 - w, theoX - w / 2));
-  cam = cam === null || Number.isNaN(cam) || dt === 0 ? want : cam + (want - cam) * Math.min(1, dt * 7);
-  $('stage').setAttribute('viewBox', `${cam.toFixed(1)} ${STAGE_TOP} ${w.toFixed(1)} ${h}`);
 }
 function frame() { step(); requestAnimationFrame(frame); }
 // A browser may hold animation frames back, for instance while the window is

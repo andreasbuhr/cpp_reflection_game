@@ -38,7 +38,7 @@ touches four milestones without finishing any of them:
 |---|---|---|
 | 2 The puzzle format | Templates with variations, four forms, three steps of hints, every order compiled by a tool | Whether the forms and the wording teach well; nobody but the author has played |
 | 3 The technology | Plain JavaScript without a build step, SVG drawn live, an own small editor, the fonts Patrick Hand and JetBrains Mono shipped with the game, saved data with a version, offline by service worker | A migration that has actually run (there is only version 1); the size of the first download; Safari and real phones (Chromium and Firefox were tried, at desktop and at phone size), and what to do about Safari deleting stored data after seven days without a visit |
-| 4 Screen and first five minutes | One screen from the front; welcome, first lesson, first order | Whether a newcomer finds the way without help |
+| 4 Screen and first five minutes | Seen from the front; since 2026-12-22 one long workshop that the view follows, chosen over a second room, with a bench for each of the fourteen areas; welcome, first lesson, first order | Whether a newcomer finds the way without help |
 | 5 The first slice | The first 16 skills with 301 orders, the schedule, tiers, the cap, the back room; since 2026-12-22 a second batch: 28 skills with 506 orders | A week of real play; the numbers of the schedule |
 
 ## 1. The list of skills

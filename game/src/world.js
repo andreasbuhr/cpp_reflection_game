@@ -7,6 +7,7 @@ import { Sketch, INK, PAPER } from '../../planning/design-language/tools/sketch.
 import { C, drawToken } from '../../planning/design-language/tools/glyphs.mjs';
 import { inked } from './theo.js';
 
+/** The view is W wide. The workshop itself is longer (WORLD, below), and the view follows Theo. */
 export const W = 1280, H = 720, FLOOR = 628;
 
 /** What hangs on the wall for each skill: glyphs of the design language. */
@@ -68,7 +69,17 @@ export const PLACES = [
   { id: 'crates', corner: 'crates', name: 'The crate openers', short: 'Crates', emblem: 'crate' },
   { id: 'line', corner: 'line', name: 'The assembly line', short: 'Assembly line', emblem: 'gearStd' },
   { id: 'values', corner: 'values', name: 'Wands and pins', short: 'Wands & pins', emblem: 'plaque' },
+  { id: 'kinds', corner: 'kinds', name: 'The sorting trays', short: 'Sorting trays', emblem: 'tray' },
+  { id: 'related', corner: 'related', name: 'The pathfinders', short: 'Pathfinders', emblem: 'up' },
+  { id: 'machines', corner: 'machines', name: 'The machine inspectors', short: 'Inspectors', emblem: 'machine' },
+  { id: 'build', corner: 'build', name: 'The stencils and presses', short: 'Stencils', emblem: 'stencil' },
+  { id: 'errors', corner: 'errors', name: 'The red tags', short: 'Red tags', emblem: 'redTag' },
+  { id: 'measure', corner: 'measure', name: 'The measuring tools', short: 'Measuring', emblem: 'ruler' },
+  { id: 'tiles', corner: 'tiles', name: 'The tile testers', short: 'Tile testers', emblem: 'tile' },
 ].map((p, i) => ({ ...p, x: 126 + i * 147 }));
+/** The length of the workshop, and how far Theo can go. */
+export const WORLD = PLACES[PLACES.length - 1].x + 126;
+export const MIN_X = 46, MAX_X = WORLD - 46;
 
 /** @param {number} x @returns {typeof PLACES[number] | null} the place Theo stands at */
 export function placeAt(x) {
@@ -117,16 +128,14 @@ export function drawCard(s, tokens, tier, ox, oy, k) {
  * @property {Record<string, number>} earnedAt          earned skills per place id
  */
 
-/** The whole static picture, as the inside of an <svg viewBox="0 0 1280 720">. @param {Scene} scene */
-export function drawWorkshop(scene) {
-  const s = /** @type {any} */ (new Sketch('workshop', W, H));
-  // the back wall and the floor
-  s.raw(`<rect width="${W}" height="${H}" fill="${PAPER}" stroke="none"/>`);
-  s.raw(`<rect y="${FLOOR - 6}" width="${W}" height="${H - FLOOR + 6}" fill="#efe6d2" stroke="none"/>`);
-  s.line(0, FLOOR - 6, W, FLOOR - 6, { width: 2.2 });
-  for (let x = 40; x < W; x += 172) s.line(x, FLOOR + 14 + (x % 3) * 9, x + 70, FLOOR + 14 + (x % 3) * 9, { single: true, opacity: 0.25 });
-
-  // the tool wall: a pegboard with one card per skill
+/**
+ * The tool wall: a pegboard with one card per skill. It does not move with
+ * the view. Drawn in the coordinates of the view (W x H).
+ * @param {Scene['cards']} cards
+ */
+export function drawWall(cards) {
+  const scene = { cards };
+  const s = /** @type {any} */ (new Sketch('wall', W, H));
   const bx = 150, by = 22, bw = 980, bh = 268;
   s.rrect(bx, by, bw, bh, 14, { fill: '#f3e9d2', width: 2.4 });
   for (let x = bx + 30; x < bx + bw - 10; x += 46) for (let y = by + 24; y < by + bh - 10; y += 44) s.raw(`<circle cx="${x}" cy="${y}" r="1.6" fill="${INK}" opacity="0.16" stroke="none"/>`);
@@ -136,6 +145,17 @@ export function drawWorkshop(scene) {
     const col = i % grid.cols, row = Math.floor(i / grid.cols);
     drawCard(s, CARD[card.id] ?? 'info', card.tier, left + col * grid.dx, by + 6 + row * grid.dy + (grid.dy - 126 * grid.k) / 2, grid.k);
   });
+  return inked(s.out.join(''));
+}
+
+/** The long workshop below the tool wall: WORLD x H. The view shows a part of it. @param {Scene} scene */
+export function drawWorkshop(scene) {
+  const s = /** @type {any} */ (new Sketch('workshop', WORLD, H));
+  // the back wall and the floor
+  s.raw(`<rect width="${WORLD}" height="${H}" fill="${PAPER}" stroke="none"/>`);
+  s.raw(`<rect y="${FLOOR - 6}" width="${WORLD}" height="${H - FLOOR + 6}" fill="#efe6d2" stroke="none"/>`);
+  s.line(0, FLOOR - 6, WORLD, FLOOR - 6, { width: 2.2 });
+  for (let x = 40; x < WORLD; x += 172) s.line(x, FLOOR + 14 + (x % 3) * 9, x + 70, FLOOR + 14 + (x % 3) * 9, { single: true, opacity: 0.25 });
 
   for (const p of PLACES) {
     const x = p.x;
@@ -185,6 +205,18 @@ export function drawWorkshop(scene) {
     }
   }
   return inked(s.out.join(''));
+}
+
+/**
+ * A sign at the edge of the view that points to something out of sight.
+ * @param {'new' | 'orders'} what @param {-1 | 1} side @param {number} x @param {number} y
+ */
+export function drawPointer(what, side, x, y) {
+  const s = /** @type {any} */ (new Sketch(`pointer:${what}:${side}`, 120, 60));
+  const w = what === 'new' ? 86 : 78;
+  s.rrect(-w / 2, -15, w, 30, 10, { fill: what === 'new' ? '#fff8dc' : C.note, width: 1.8 });
+  s.text(0, 1, side < 0 ? `\u2190 ${what === 'new' ? 'new tool' : 'orders'}` : `${what === 'new' ? 'new tool' : 'orders'} \u2192`, { size: 15, weight: 700, rot: 0 });
+  return `<g transform="translate(${x} ${y})" data-go="${what}" style="cursor:pointer"><g class="bounce">${inked(s.out.join(''))}</g></g>`;
 }
 
 /** A single card as a small picture, for lists. @param {string} id @param {number} tier @param {number} px */

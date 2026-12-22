@@ -1,14 +1,17 @@
 # The game
 
-A first playable prototype: the workshop on one screen, Theo, the counter,
-seven benches and 28 of the 76 skills: the first 23 of the teaching order,
-and five later ones that need only those and fit the seven benches.
+A first playable prototype: one long workshop, Theo, the counter, a bench
+for each of the fourteen areas, and 28 of the 76 skills: the first 23 of the
+teaching order, and five later ones that need only those.
 
 Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
 
 ## What is in it
 
-- **The workshop**, seen from the front. Theo walks left and right. At a bench
+- **The workshop**, seen from the front. It is one long room, about twice as
+  wide as the screen: the view follows Theo, and the tool wall stays in
+  place. A sign at the edge points to a new tool or to waiting orders that
+  are out of sight. Theo walks left and right, and gets faster on a long way. At a bench
   he learns a new tool: a short lesson, then a first order. At the counter he
   serves the orders that are due.
 - **Orders** in four forms: write, fill in, predict, repair. Each of the 28
@@ -29,10 +32,10 @@ Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
   seven days of use without a visit to the site, unless the site was added to
   the Dock as a web app. The game says so in Safari.
 
-Not in it yet: the other 48 skills (the game lists them in the tool wall), and
-benches for the seven areas that have none yet (sorting trays, pathfinders,
-machine inspectors, measuring tools, stencils and presses, red tags, tile
-testers); also commissions, the free bench, surprises,
+Not in it yet: the other 48 skills (the game lists them in the tool wall).
+Seven benches have no tool yet: sorting trays, pathfinders, machine
+inspectors, stencils and presses, red tags, measuring tools, tile testers.
+Also not in it: commissions, the free bench, surprises,
 sound, the full welcome after a long absence. Played through by script in
 Chromium and in Firefox, at desktop and at phone size; Safari and a real
 phone have not been tried.
