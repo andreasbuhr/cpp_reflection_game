@@ -9,7 +9,7 @@ import { PLAYABLE, ORDER, CORNERS, SKILL, TEMPLATES, LESSONS, givenFor } from '.
 import { pickOrder, sourceFor, missingUses } from './orders.js';
 import { parse, summarize } from './diagnostics.js';
 import * as S from './schedule.js';
-import { load, store, fromBackup, replaceWith } from './save.js';
+import { KEY, Keeper, fromBackup, replaceWith, startOver } from './save.js';
 import { versionLabel, versionLine } from './version.js';
 import { Compiler } from './compiler.js';
 import { CodeView, staticCode, esc } from './editor.js';
@@ -43,14 +43,43 @@ const LEGAL = [ABOUT, '../LICENSE.txt', '../spike/web/licenses.html', 'fonts/Pat
 const WALK = '<span class="keys-only"><kbd>A</kbd> <kbd>D</kbd> walk</span><span class="touch-only">Tap there.</span>';
 
 // ---------------------------------------------------------------- the save
-const loaded = load(localStorage, Date.now());
-let save = loaded.save;
-let saveProblem = loaded.problem;
+// The game can be open in several tabs, and all of them store in the same
+// place. The keeper takes in what another tab has stored before this tab
+// writes, so that no tab overwrites newer progress with its older copy.
+const keeper = new Keeper(localStorage, Date.now());
+const save = keeper.save;
 const now = () => Date.now() + save.clockOffset;
-function persist() {
-  save.lastVisit = now();
-  if (!store(localStorage, save)) saveProblem = 'Progress could not be saved in this browser.';
+/**
+ * What is stored is another game, or the save of a newer version of the game:
+ * the progress was deleted or loaded from a file in another tab, or another
+ * tab runs a newer game. This tab starts again from what is stored.
+ */
+let restarting = false;
+function restart() {
+  if (restarting) return;
+  restarting = true;
+  location.reload();
 }
+function persist() {
+  if (restarting) return;
+  save.lastVisit = now();
+  if (keeper.store(Date.now()) === 'other') restart();
+}
+/** Takes in what another tab has stored. */
+function syncTabs() {
+  if (restarting) return;
+  const what = keeper.sync(Date.now());
+  if (what === 'other') restart();
+  else if (what === 'changed' && mode === 'walk') refresh();
+}
+window.addEventListener('storage', (e) => {
+  if (e.storageArea !== localStorage || (e.key !== null && e.key !== KEY) || keeper.frozen) return;
+  // Gone: the progress was deleted in another tab. This tab must not write it back.
+  if (e.newValue === null) restart(); else syncTabs();
+});
+// A tab that slept may have missed that: it looks again when it is looked at.
+window.addEventListener('focus', syncTabs);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncTabs(); });
 
 /** Everything that follows from the save at this moment. */
 function look() {
@@ -168,7 +197,7 @@ function showStatus() {
     const d = Math.floor(save.clockOffset / S.DAY), h = Math.round((save.clockOffset % S.DAY) / S.HOUR);
     lines.push(`test clock <br><span class="nowrap">+${d ? `${d} d ` : ''}${h || !d ? `${h} h` : ''}</span>`);
   }
-  if (saveProblem) lines.push(`<span class="warn">${esc(saveProblem)}</span>`);
+  if (keeper.problem) lines.push(`<span class="warn">${esc(keeper.problem)}</span>`);
   $('status').innerHTML = lines.join('<br>');
 }
 
@@ -831,7 +860,7 @@ function closeWall() {
 /** Deleting takes two steps. */
 function deleteStep() {
   if (!deleteArmed) { deleteArmed = true; $('del').textContent = touch ? 'tap again to delete everything, anything else to keep it' : 'press X again to delete everything, any other key to keep it'; }
-  else { localStorage.removeItem('cpp-reflection-game.save'); location.reload(); }
+  else if (startOver(localStorage, Date.now())) restart();
 }
 function keepProgress() { if (deleteArmed) { deleteArmed = false; $('del').textContent = 'delete all progress'; } }
 
@@ -866,7 +895,7 @@ function loadBackup() {
       const restored = fromBackup(await file.text(), Date.now());
       if (!replaceWith(localStorage, restored, Date.now())) { complain('The browser refused to store the progress. Nothing was changed.'); return; }
       sessionStorage.setItem(LOADED, file.name);
-      location.reload();
+      restart();
     } catch {
       complain(`${file.name} is not saved progress of this game. Nothing was changed.`);
     }

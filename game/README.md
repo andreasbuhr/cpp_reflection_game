@@ -33,7 +33,8 @@ Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
   days. After a week or more the first two orders are the easy ones. See
   [Coming back](../planning/gameplay/README.md#coming-back).
 - **Saving** in the browser's localStorage, with a version number and a place
-  for migrations. Nothing is sent anywhere.
+  for migrations. Nothing is sent anywhere. The game can be open in several
+  tabs: see [Several tabs](#several-tabs).
 - **Offline**: after the first visit the game, the compiler and the headers
   are kept by a service worker.
 - **A backup file**: the progress can be saved to a file and loaded again,
@@ -173,9 +174,28 @@ address ends in `?sw`; to try offline use, build the site with
    bench in `PLACES` if it has none.
 3. Run `npm run all`.
 
+## Several tabs
+
+Every tab has its own copy of the saved data, and all tabs store in the same
+place. So that a tab with an older copy never overwrites newer progress, no
+tab just writes its copy (`Keeper` in [src/save.js](src/save.js)):
+
+- Before a tab stores, it reads what is stored and brings the two together:
+  every answer of either copy is kept, and the clock, the counts and the
+  sitting are those of the copy that is further on.
+- A tab is told when another tab stores, and takes that in at once. A tab that
+  slept looks again when it is looked at.
+- Deleting all progress, or loading it from a file, starts a game with a new
+  number (`game` in the save). A tab that still holds the game before never
+  writes into it: it starts again from what is stored.
+- The save of a newer version of the game is never overwritten. A tab that
+  runs an older game starts again, which fetches the newer game. If that is
+  not possible (no connection), it says so and stores nothing.
+
 ## Changing the saved data
 
 Raise `VERSION` in [src/save.js](src/save.js) and add a function to
 `MIGRATIONS` that turns the previous version into the new one. Old saves are
 then carried forward when they are loaded. Never change the meaning of an
-existing field without a migration.
+existing field without a migration. A new field also needs its line in
+`combine`, which says how the copies of two tabs come together.
