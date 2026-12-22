@@ -32,12 +32,12 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+# Two jobs, on purpose. In one job the deployment asked for the uploaded site
+# a moment after the upload and sometimes did not find it yet (twice on
+# 2026-12-22); and a re-run of that one job then found two and failed again.
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -60,5 +60,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: spike/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5
