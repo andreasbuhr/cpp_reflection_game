@@ -446,7 +446,7 @@ function openWall() {
   $('wall').innerHTML = `
     <h1>Your tool wall</h1><span class="touch-only top-close">${K('closeWall', 'Esc', 'close', true)}</span>
     <div class="scroll" id="wall-scroll">
-      <div class="tools">${rows}</div>
+      <div class="tools" style="--rows: ${Math.ceil(PLAYABLE.length / 2)}">${rows}</div>
       ${missing ? `<div class="to-come">
         <h2>Not built yet: ${missing} more tools</h2>
         <p>This is an early version of the game. ${PLAYABLE.length} of the ${ORDER.length} planned tools can be learned so far. These come later:</p>
@@ -528,6 +528,12 @@ document.addEventListener('keydown', (e) => {
     else if (e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'KeyH') { e.preventDefault(); hint(); }
     else if (e.key === 'Enter' && !e.repeat && !(sheet?.kind === 'order' && sheet.state !== 'done')) { e.preventDefault(); onward(); }
     else if (sheet?.kind === 'intro' && e.code === 'KeyL' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) loadBackup();
+    else if (sheet?.kind !== 'order' && ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(e.key)) {
+      // A long lesson: the keys scroll it, since nothing is being typed.
+      e.preventDefault();
+      const box = narrow.matches ? $('sheet') : $('slip');
+      box.scrollBy({ top: (e.key.endsWith('Down') ? 1 : -1) * box.clientHeight * (e.key.startsWith('Page') ? 0.85 : 0.3) });
+    }
     return;
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -737,4 +743,6 @@ Object.assign(window, { workshop: {
   get save() { return save; }, get sheet() { return sheet; }, look, compiler,
   /** Opens a practice order for a tool, learned or not. @param {string} id */
   open: (id) => openOrder(id, 'extra', { rest: [], index: 0, total: 0, firsts: 0 }),
+  /** Shows the lesson of a tool, learned or not. @param {string} id */
+  lesson: (id) => openLesson(id),
 } });

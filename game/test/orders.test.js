@@ -5,9 +5,12 @@ import { allOrders, pickOrder, sourceFor, visibleCode, buildOrder } from '../src
 import { parse, summarize } from '../src/diagnostics.js';
 import { highlight, tokenize } from '../src/highlight.js';
 
-test('the first sixteen skills of the teaching order can be played', () => {
-  assert.equal(PLAYABLE.length, 16);
-  assert.deepEqual(PLAYABLE.map((s) => s.id), ORDER.slice(0, 16).map((s) => s.id));
+test('28 skills can be played, in the teaching order, and none needs a skill that cannot', () => {
+  assert.equal(PLAYABLE.length, 28);
+  assert.deepEqual(PLAYABLE.slice(0, 23).map((s) => s.id), ORDER.slice(0, 23).map((s) => s.id));
+  assert.deepEqual(PLAYABLE.map((s) => s.id), ORDER.filter((s) => PLAYABLE.includes(s)).map((s) => s.id));
+  const playable = new Set(PLAYABLE.map((s) => s.id));
+  for (const s of PLAYABLE) for (const n of s.needs) assert.ok(playable.has(n), `${s.id} needs ${n}`);
   for (const id of Object.keys(TEMPLATES)) assert.ok(SKILL.has(id) && LESSONS[id], id);
 });
 

@@ -1,7 +1,8 @@
 # The game
 
 A first playable prototype: the workshop on one screen, Theo, the counter,
-seven benches and the first 16 of the 76 skills.
+seven benches and 28 of the 76 skills: the first 23 of the teaching order,
+and five later ones that need only those and fit the seven benches.
 
 Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
 
@@ -10,8 +11,8 @@ Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
 - **The workshop**, seen from the front. Theo walks left and right. At a bench
   he learns a new tool: a short lesson, then a first order. At the counter he
   serves the orders that are due.
-- **Orders** in four forms: write, fill in, predict, repair. Each of the 16
-  skills has 3 or 4 kinds of order with several variations: 301 orders in all.
+- **Orders** in four forms: write, fill in, predict, repair. Each of the 28
+  skills has 3 to 5 kinds of order with several variations: 506 orders in all.
   Every answer is checked by the real compiler in the browser.
 - **The schedule** from [the gameplay note](../planning/gameplay/README.md):
   the ladder of gaps (4 hours, 1 day, 3, 7, 16, 35 days), tiers (bronze, silver
@@ -28,7 +29,10 @@ Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
   seven days of use without a visit to the site, unless the site was added to
   the Dock as a web app. The game says so in Safari.
 
-Not in it yet: the other 60 skills, commissions, the free bench, surprises,
+Not in it yet: the other 48 skills (the game lists them in the tool wall), and
+benches for the seven areas that have none yet (sorting trays, pathfinders,
+machine inspectors, measuring tools, stencils and presses, red tags, tile
+testers); also commissions, the free bench, surprises,
 sound, the full welcome after a long absence. Played through by script in
 Chromium and in Firefox, at desktop and at phone size; Safari and a real
 phone have not been tried.

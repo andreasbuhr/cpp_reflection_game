@@ -68,6 +68,30 @@ const world = (w) => `namespace ${w.ns} {\n  struct ${w.cls} { int id; };\n  int
 const TYPE_PAIRS = [['int', 'long'], ['double', 'float'], ['char', 'bool'], ['long', 'int'], ['float', 'double']];
 /** @param {string} T */
 const ident = (T) => T.replace(/ /g, '_');
+/** Structs whose members can be added up, with an object of each and the sum. */
+const SUMS = [STRUCTS[0], STRUCTS[1], STRUCTS[2], STRUCTS[4]].map((s) => ({
+  s, obj: `${s.name}{${s.values.join(', ')}}`, sum: String(s.values.reduce((a, v) => a + Number(v), 0)),
+}));
+/** Classes with private members first, then public ones. */
+const VAULTS = [
+  { name: 'Safe', priv: ['secret', 'code'], pub: ['open'] },
+  { name: 'Vault', priv: ['code', 'pin'], pub: ['label', 'size'] },
+  { name: 'Locker', priv: ['combo', 'owner'], pub: ['number', 'row', 'floor'] },
+];
+/** @param {typeof VAULTS[number]} v @param {string} [more] a line inside the public part */
+const vdecl = (v, more) => `class ${v.name} {\n  ${v.priv.map((n) => `int ${n};`).join(' ')}\n public:\n  ${v.pub.map((n) => `int ${n};`).join(' ')}\n${more ? `${more}\n` : ''}};`;
+const STRANGER = 'std::meta::access_context::unprivileged()';
+/** @param {typeof VAULTS[number]} v */
+const memberAt = (v) => `consteval std::meta::info member(std::size_t i) {\n  return nonstatic_data_members_of(^^${v.name}, key)[i];\n}`;
+const TPLS = [
+  { name: 'Box', arg: 'int', other: 'long' },
+  { name: 'Shelf', arg: 'double', other: 'float' },
+  { name: 'Tag', arg: 'char', other: 'bool' },
+];
+/** @param {typeof TPLS[number]} t */
+const tdecl = (t) => `template <class T> struct ${t.name} { T value; };`;
+/** The member loop over a class: its two lines. @param {string} of the bubble of the class */
+const memberLoop = (of) => ['  template for (constexpr std::meta::info m :', `      std::define_static_array(nonstatic_data_members_of(${of}, key)))`];
 
 // ---- lessons ---------------------------------------------------------------
 /** @type {Record<string, string[]>} */
@@ -143,6 +167,65 @@ export const LESSONS = {
     'Now the tools come together. Walk over the enumerators with template for. Each one is a constant in its copy of the body, so it can go into the splice frame.',
     'Compare the value with [:e:]. When it matches, identifier_of(e) is its name.',
     'This is the first thing reflection gives you that C++ never could: an enumerator that knows its own name.',
+  ],
+  'loop-members': [
+    'Now the member loop: the pattern most reflection code is built on. List the data members, carry the list out, and walk over it with template for.',
+    'In each copy of the body the loop variable m is a constant, so it can go into the splice frame: p.[:m:] is the member of p that this copy is about.',
+    'Two things must be right: constexpr in front of the loop variable, and std::define_static_array around the list.',
+  ],
+  'loop-any-type': [
+    'So far the class was written into the loop. Make the function a template, and ^^T is the bubble of whatever class comes in.',
+    'One function now serves every class. The compiler writes a copy for each type that is used, and unrolls the loop in each copy.',
+  ],
+  'null-info': [
+    'std::meta::info{} is the empty bubble: a reflection that stands for nothing.',
+    'It is equal only to itself. Use it the way you use nullptr: as the answer "there is none".',
+    'A bubble with void in it is not empty. void is a type.',
+  ],
+  'member-by-name': [
+    'Inside a consteval function everything happens in the workshop. So an ordinary for loop may walk over the list there, and ordinary variables may hold bubbles.',
+    'Write the search like that: compare identifier_of with the name, and return the bubble that fits. Return the empty bubble when none does.',
+    'The splice stands at the call: p.[:member_named(^^Point, "y"):]. There the result is a constant, and the frame takes it.',
+  ],
+  'define-static-string': [
+    'A std::string that the compiler built cannot leave the workshop, any more than a vector can.',
+    'std::define_static_string copies the text to a place that stays and hands back a const char* to it, with a zero at the end. That pointer may be kept, and the running program can print it.',
+    'Like its sibling for lists it lives in std, not in std::meta.',
+  ],
+  'names-table': [
+    'The two carrying tools together give a table that lives in the running program: the names of all members of a class.',
+    'In a consteval function, collect one const char* per member in a vector, each made by std::define_static_string. Then carry the vector itself out with std::define_static_array.',
+    'What comes back is a std::span<const char* const>. A program can walk over it at run time, long after the bubbles are gone.',
+  ],
+  'name-to-enum': [
+    'The way back: from a name to the enumerator. Walk over the enumerators as before, but compare the names, and return the spliced value.',
+    'A name may fit no enumerator. std::optional says so: return std::nullopt at the end.',
+    'Written as a template with ^^E, one function serves every enum.',
+  ],
+  'keys': [
+    'There are three keys. unchecked() is the master key: it opens everything.',
+    'unprivileged() is the key of a stranger: it shows only what is public.',
+    'current() has the rights of the place where it is written. Inside a member function of the class it shows the private members too. Outside it shows what a stranger sees.',
+  ],
+  'access-of-member': [
+    'Every member has a lock. is_public, is_protected and is_private tell which one.',
+    'is_accessible asks the practical question: does this key open this member?',
+    'From outside you cannot write ^^ in front of a private member: the name itself is locked away. Take the bubble from the list that the master key opens.',
+  ],
+  'ranges-on-info': [
+    'The lists are ordinary vectors, so the algorithms of std::ranges work on them: count_if, any_of, find_if.',
+    'The test can be a lambda that takes a bubble. It can also be a tool itself: std::ranges::count_if(list, std::meta::is_public). Write std::meta:: out here. The tool is passed along, not called, so the compiler does not find it through its argument.',
+    'To get a list back, filter and collect: list | std::views::filter(test) | std::ranges::to<std::vector>().',
+  ],
+  'members-of': [
+    'members_of lists everything that is declared in a class or in a namespace: data members, functions, types and more. It takes a key, like the other openers.',
+    'For a class the list is longer than you think. Constructors, the destructor and the assignment operators are members too, also those that nobody wrote.',
+    'So members_of is nearly always followed by a test that picks what is wanted, such as std::meta::is_function.',
+  ],
+  'reflect-template': [
+    '^^ takes the name of a template too. ^^Box is the template itself: the stencil, not something cut with it.',
+    '^^Box<int> is one specialization, a class like any other. The two bubbles are different.',
+    'Function templates are the same: ^^twice is the template, ^^twice<int> is one function.',
   ],
 };
 
@@ -731,6 +814,492 @@ export const TEMPLATES = {
       },
     },
   ],
+
+  'loop-members': [
+    {
+      form: 'write', vary: SUMS, make: ({ s, obj, sum }) => ({
+        ask: 'Add up all members of p. Each copy of the body adds one of them.',
+        before: `${decl(s)}\n${KEY}\nconstexpr double sum(const ${s.name}& p) {\n  double s = 0;\n${memberLoop(`^^${s.name}`).join('\n')}`,
+        pre: '    s += ', post: ';',
+        after: `  return s;\n}\nstatic_assert(sum(${obj}) == ${sum});`,
+        answer: 'p.[:m:]',
+        uses: ['[:', ':]'],
+        hints: ['The member in bubble m, read from p.', 'object.[: m :]'],
+      }),
+    },
+    {
+      form: 'fill', vary: SUMS, make: ({ s, obj, sum }) => ({
+        ask: 'What does the loop walk over? A list from a tool cannot be used as it is.',
+        before: `${decl(s)}\n${KEY}\nconstexpr double sum(const ${s.name}& p) {\n  double s = 0;\n${memberLoop('').slice(0, 1)}`,
+        pre: '      ', post: ')',
+        after: `    s += p.[:m:];\n  return s;\n}\nstatic_assert(sum(${obj}) == ${sum});`,
+        answer: `std::define_static_array(nonstatic_data_members_of(^^${s.name}, key))`,
+        hints: ['List the data members with the key, then carry the list out.', 'std::define_static_array and nonstatic_data_members_of'],
+      }),
+    },
+    {
+      form: 'predict', vary: SUMS, make: ({ s, obj, sum }) => ({
+        ask: 'The compiler unrolls the loop: one copy of the body per member. What comes out?',
+        before: `${decl(s)}\n${KEY}\nconstexpr double sum(const ${s.name}& p) {\n  double s = 0;\n${memberLoop(`^^${s.name}`).join('\n')}\n    s += p.[:m:];\n  return s;\n}`,
+        pre: `static_assert(sum(${obj}) == `, post: ');',
+        answer: sum,
+        hints: ['Every member is added once.', sum],
+      }),
+    },
+    {
+      form: 'fix', vary: SUMS, make: ({ s, obj, sum }) => ({
+        ask: 'm goes into a splice frame, and the frame takes only constants. Repair the line.',
+        before: `${decl(s)}\n${KEY}\nconstexpr double sum(const ${s.name}& p) {\n  double s = 0;`,
+        start: memberLoop('')[0].replace('constexpr ', ''),
+        after: `${memberLoop(`^^${s.name}`)[1]}\n    s += p.[:m:];\n  return s;\n}\nstatic_assert(sum(${obj}) == ${sum});`,
+        answer: memberLoop('')[0],
+        hints: ['One keyword in front of the loop variable.', 'constexpr'],
+      }),
+    },
+  ],
+
+  'loop-any-type': [
+    {
+      form: 'fill', vary: [[0, 2], [1, 3], [0, 3], [2, 1]], make: ([a, b]) => ({
+        ask: 'This function shall work for every class. Which bubble goes in?',
+        before: `${decl(SUMS[a].s)}\n${decl(SUMS[b].s)}\n${KEY}\ntemplate <class T> constexpr double sum(const T& object) {\n  double s = 0;\n  template for (constexpr std::meta::info m :`,
+        pre: '      std::define_static_array(nonstatic_data_members_of(', post: ', key)))',
+        after: `    s += object.[:m:];\n  return s;\n}\nstatic_assert(sum(${SUMS[a].obj}) == ${SUMS[a].sum});\nstatic_assert(sum(${SUMS[b].obj}) == ${SUMS[b].sum});`,
+        answer: '^^T',
+        hints: ['The class is the template parameter.', '^^T'],
+      }),
+    },
+    {
+      form: 'write', vary: [[0, 3], [1, 4], [2, 3], [0, 4]], make: ([a, b]) => ({
+        ask: 'How many data members has the class T? Finish the template.',
+        before: `${decl(STRUCTS[a])}\n${decl(STRUCTS[b])}\n${KEY}\ntemplate <class T> constexpr std::size_t count_members() {`,
+        pre: '  return ', post: ';',
+        after: `}\nstatic_assert(count_members<${STRUCTS[a].name}>() == ${STRUCTS[a].fields.length});\nstatic_assert(count_members<${STRUCTS[b].name}>() == ${STRUCTS[b].fields.length});`,
+        answer: 'nonstatic_data_members_of(^^T, key).size()',
+        uses: ['^^T'],
+        hints: ['List the data members of ^^T and ask for the size.', 'nonstatic_data_members_of and ^^T'],
+      }),
+    },
+    {
+      form: 'fix', vary: [[0, 2], [1, 3], [0, 3], [2, 1]], make: ([a, b]) => ({
+        ask: `This function only works for ${SUMS[a].s.name}. Make it work for every class.`,
+        before: `${decl(SUMS[a].s)}\n${decl(SUMS[b].s)}\n${KEY}\ntemplate <class T> constexpr double sum(const T& object) {\n  double s = 0;\n  template for (constexpr std::meta::info m :`,
+        start: `      std::define_static_array(nonstatic_data_members_of(^^${SUMS[a].s.name}, key)))`,
+        after: `    s += object.[:m:];\n  return s;\n}\nstatic_assert(sum(${SUMS[a].obj}) == ${SUMS[a].sum});\nstatic_assert(sum(${SUMS[b].obj}) == ${SUMS[b].sum});`,
+        answer: '      std::define_static_array(nonstatic_data_members_of(^^T, key)))',
+        hints: ['The class that comes in is the template parameter.', '^^T'],
+      }),
+    },
+  ],
+
+  'null-info': [
+    {
+      form: 'write', vary: TYPES, make: (T) => ({
+        ask: 'Blow an empty bubble: one that holds nothing.',
+        pre: 'constexpr std::meta::info none = ', post: ';',
+        after: `static_assert(none == std::meta::info{} && none != ^^${T});`,
+        answer: 'std::meta::info{}',
+        hints: ['A bubble made from nothing: the type and empty braces.', 'std::meta::info{}'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: [['std::meta::info{}', 'true', 'The empty bubble is equal to itself.'], ['^^int', 'false', 'A bubble with a type in it is not empty.'], ['^^void', 'false', 'void is a type, and a bubble with a type in it is not empty.'], ['^^::', 'false', 'The global namespace is something, not nothing.']],
+      make: ([x, answer, hint]) => ({
+        ask: 'Is this the empty bubble? Answer true or false.',
+        pre: `static_assert((std::meta::info{} == ${x}) == `, post: ');',
+        answer,
+        hints: [hint, answer],
+      }),
+    },
+    {
+      form: 'write', vary: TYPES, make: (T) => ({
+        ask: 'Finish the function: is the bubble empty?',
+        pre: 'consteval bool is_empty(std::meta::info r) { return ', post: '; }',
+        after: `static_assert(is_empty(std::meta::info{}));\nstatic_assert(!is_empty(^^${T}));`,
+        answer: 'r == std::meta::info{}',
+        hints: ['Compare with an empty bubble that you blow yourself.', 'std::meta::info{}'],
+      }),
+    },
+  ],
+
+  'member-by-name': [
+    {
+      form: 'write', vary: MEMBERS, make: ({ s, f }) => ({
+        ask: 'Finish the search: which member is the one that is looked for?',
+        includes: ['<string_view>'],
+        before: `${decl(s)}\n${KEY}\nconsteval std::meta::info member_named(std::meta::info type, std::string_view name) {\n  for (std::meta::info m : nonstatic_data_members_of(type, key))`,
+        pre: '    if (', post: ') return m;',
+        after: `  return std::meta::info{};\n}\nstatic_assert(member_named(^^${s.name}, "${f}") == ^^${s.name}::${f});\nstatic_assert(member_named(^^${s.name}, "nope") == std::meta::info{});`,
+        answer: 'identifier_of(m) == name',
+        hints: ['Read the name tag of m and compare.', 'identifier_of'],
+      }),
+    },
+    {
+      form: 'write', vary: MEMBERS, make: ({ s, f, val }) => ({
+        ask: `Read the member named "${f}" from piece. Let the function find it.`,
+        includes: ['<string_view>'],
+        before: `${decl(s)}\n${KEY}\nconsteval std::meta::info member_named(std::meta::info type, std::string_view name) {\n  for (std::meta::info m : nonstatic_data_members_of(type, key))\n    if (identifier_of(m) == name) return m;\n  return std::meta::info{};\n}\nconstexpr ${s.name} piece{${s.values.join(', ')}};`,
+        pre: 'constexpr auto v = ', post: ';',
+        after: `static_assert(v == ${val});`,
+        answer: `piece.[:member_named(^^${s.name}, "${f}"):]`,
+        uses: ['member_named', '[:', ':]'],
+        hints: ['The call goes into the splice frame, after the dot.', 'object.[: member_named( ... ) :]'],
+      }),
+    },
+    {
+      form: 'fill', vary: MEMBERS, make: ({ s, f }) => ({
+        ask: 'No member has that name. What does the search hand back?',
+        includes: ['<string_view>'],
+        before: `${decl(s)}\n${KEY}\nconsteval std::meta::info member_named(std::meta::info type, std::string_view name) {\n  for (std::meta::info m : nonstatic_data_members_of(type, key))\n    if (identifier_of(m) == name) return m;`,
+        pre: '  return ', post: ';',
+        after: `}\nstatic_assert(member_named(^^${s.name}, "${f}") == ^^${s.name}::${f});\nstatic_assert(member_named(^^${s.name}, "nope") == std::meta::info{});`,
+        answer: 'std::meta::info{}',
+        hints: ['The bubble that stands for nothing.', 'std::meta::info{}'],
+      }),
+    },
+  ],
+
+  'define-static-string': [
+    {
+      form: 'fill', vary: STRUCTS, make: (s) => ({
+        ask: 'The compiler builds a text. Which tool carries it out, so that a pointer to it can be kept?',
+        includes: ['<string>', '<string_view>'],
+        before: `${decl(s)}\nconsteval const char* shout(std::meta::info r) {`,
+        pre: '  return ', post: '(std::string(identifier_of(r)) + "!");',
+        after: `}\nconstexpr const char* text = shout(^^${s.name});\nstatic_assert(std::string_view(text) == "${s.name}!");`,
+        answer: 'std::define_static_string',
+        hints: ['The sibling of the tool that carries lists out. It is in namespace std.', 'std::define_static_string'],
+      }),
+    },
+    {
+      form: 'fix', vary: STRUCTS, make: (s) => ({
+        ask: 'The string is gone before the pointer can be kept. Carry the text out.',
+        includes: ['<string>', '<string_view>'],
+        before: decl(s),
+        start: `constexpr const char* text = (std::string(identifier_of(^^${s.name})) + "!").c_str();`,
+        after: `static_assert(std::string_view(text) == "${s.name}!");`,
+        answer: `constexpr const char* text = std::define_static_string(std::string(identifier_of(^^${s.name})) + "!");`,
+        hints: ['Hand the string to the tool that copies it to a place that stays.', 'std::define_static_string'],
+      }),
+    },
+    {
+      form: 'predict', vary: ['"oak"', '"pine"', '"birch"', '"ash"'], make: (text) => ({
+        ask: 'What comes back from the tool? Write the type.',
+        includes: ['<type_traits>'],
+        pre: `static_assert(std::is_same_v<decltype(std::define_static_string(${text})), `, post: '>);',
+        answer: 'const char*',
+        hints: ['A pointer to the first character. The text cannot be changed.', 'const char*'],
+      }),
+    },
+  ],
+
+  'names-table': [
+    {
+      form: 'write', vary: STRUCTS, make: (s) => ({
+        ask: 'Collect the name of every member, each as a text that stays.',
+        includes: ['<span>', '<vector>', '<string_view>'],
+        before: `${decl(s)}\n${KEY}\nconsteval std::span<const char* const> member_names(std::meta::info type) {\n  std::vector<const char*> names;\n  for (std::meta::info m : nonstatic_data_members_of(type, key))`,
+        pre: '    names.push_back(', post: ');',
+        after: `  return std::define_static_array(names);\n}\nconstexpr auto names = member_names(^^${s.name});\nstatic_assert(names.size() == ${s.fields.length} && std::string_view(names[1]) == "${s.fields[1][1]}");`,
+        answer: 'std::define_static_string(identifier_of(m))',
+        uses: ['define_static_string'],
+        hints: ['Read the name tag, then carry the text out.', 'std::define_static_string and identifier_of'],
+      }),
+    },
+    {
+      form: 'fill', vary: STRUCTS, make: (s) => ({
+        ask: 'The vector of names cannot leave the function. Carry it out.',
+        includes: ['<span>', '<vector>', '<string_view>'],
+        before: `${decl(s)}\n${KEY}\nconsteval std::span<const char* const> member_names(std::meta::info type) {\n  std::vector<const char*> names;\n  for (std::meta::info m : nonstatic_data_members_of(type, key))\n    names.push_back(std::define_static_string(identifier_of(m)));`,
+        pre: '  return ', post: ';',
+        after: `}\nconstexpr auto names = member_names(^^${s.name});\nstatic_assert(names.size() == ${s.fields.length} && std::string_view(names[1]) == "${s.fields[1][1]}");`,
+        answer: 'std::define_static_array(names)',
+        hints: ['The tool that copies a list to a place that stays.', 'std::define_static_array'],
+      }),
+    },
+    {
+      form: 'predict', vary: MEMBERS, make: ({ s, i, f }) => ({
+        ask: 'The table is ready for the running program. Which text is at this place?',
+        includes: ['<span>', '<vector>', '<string_view>'],
+        before: `${decl(s)}\n${KEY}\nconsteval std::span<const char* const> member_names(std::meta::info type) {\n  std::vector<const char*> names;\n  for (std::meta::info m : nonstatic_data_members_of(type, key))\n    names.push_back(std::define_static_string(identifier_of(m)));\n  return std::define_static_array(names);\n}\nconstexpr auto names = member_names(^^${s.name});`,
+        pre: `static_assert(std::string_view(names[${i}]) == `, post: ');',
+        answer: `"${f}"`,
+        hints: ['The names come in the order the members were declared. Count from zero.', `"${f}"`],
+      }),
+    },
+  ],
+
+  'name-to-enum': [
+    {
+      form: 'write', vary: ENUMS, make: (e) => ({
+        ask: 'From a name to the enumerator. Which enumerator is the one that is looked for?',
+        includes: ['<optional>', '<string_view>'],
+        before: `${edecl(e)}\ntemplate <class E> constexpr std::optional<E> from_name(std::string_view name) {\n  template for (constexpr std::meta::info e : std::define_static_array(enumerators_of(^^E)))`,
+        pre: '    if (', post: ') return [:e:];',
+        after: `  return std::nullopt;\n}\nstatic_assert(from_name<${e.name}>("${e.items[1]}") == ${e.name}::${e.items[1]});\nstatic_assert(!from_name<${e.name}>("nope"));`,
+        answer: 'name == identifier_of(e)',
+        hints: ['Compare the name with the name tag of e.', 'identifier_of'],
+      }),
+    },
+    {
+      form: 'write', vary: ENUMS, make: (e) => ({
+        ask: 'The name fits. Hand back the enumerator itself, not its bubble.',
+        includes: ['<optional>', '<string_view>'],
+        before: `${edecl(e)}\ntemplate <class E> constexpr std::optional<E> from_name(std::string_view name) {\n  template for (constexpr std::meta::info e : std::define_static_array(enumerators_of(^^E)))`,
+        pre: '    if (name == identifier_of(e)) return ', post: ';',
+        after: `  return std::nullopt;\n}\nstatic_assert(from_name<${e.name}>("${e.items[1]}") == ${e.name}::${e.items[1]});\nstatic_assert(!from_name<${e.name}>("nope"));`,
+        answer: '[:e:]',
+        uses: ['[:', ':]'],
+        hints: ['Put the bubble into the splice frame.', 'The splice: [: e :]'],
+      }),
+    },
+    {
+      form: 'fill', vary: ENUMS, make: (e) => ({
+        ask: 'No enumerator has that name. What does the function hand back?',
+        includes: ['<optional>', '<string_view>'],
+        before: `${edecl(e)}\ntemplate <class E> constexpr std::optional<E> from_name(std::string_view name) {\n  template for (constexpr std::meta::info e : std::define_static_array(enumerators_of(^^E)))\n    if (name == identifier_of(e)) return [:e:];`,
+        pre: '  return ', post: ';',
+        after: `}\nstatic_assert(from_name<${e.name}>("${e.items[1]}") == ${e.name}::${e.items[1]});\nstatic_assert(!from_name<${e.name}>("nope"));`,
+        answer: 'std::nullopt',
+        hints: ['The function returns a std::optional. This is the empty one.', 'std::nullopt'],
+      }),
+    },
+    {
+      form: 'predict', vary: ITEMS, make: ({ e, item }) => ({
+        ask: 'What does the function find? Write the enumerator with its enum.',
+        includes: ['<optional>', '<string_view>'],
+        before: `${edecl(e)}\ntemplate <class E> constexpr std::optional<E> from_name(std::string_view name) {\n  template for (constexpr std::meta::info e : std::define_static_array(enumerators_of(^^E)))\n    if (name == identifier_of(e)) return [:e:];\n  return std::nullopt;\n}`,
+        pre: `static_assert(from_name<${e.name}>("${item}") == `, post: ');',
+        answer: `${e.name}::${item}`,
+        hints: ['The enumerator that has this name.', `${e.name}::${item}`],
+      }),
+    },
+  ],
+
+  'keys': [
+    {
+      form: 'predict', vary: VAULTS, make: (v) => ({
+        ask: 'The key of a stranger. How many members does it show?',
+        before: `${vdecl(v)}\nconstexpr auto key = ${STRANGER};`,
+        pre: `static_assert(nonstatic_data_members_of(^^${v.name}, key).size() == `, post: ');',
+        answer: String(v.pub.length),
+        hints: ['A stranger sees only what is public.', String(v.pub.length)],
+      }),
+    },
+    {
+      form: 'write', vary: VAULTS, make: (v) => ({
+        ask: 'Cut the key of a stranger: the one that shows only public members.',
+        before: vdecl(v),
+        pre: 'constexpr auto key = ', post: ';',
+        after: `static_assert(nonstatic_data_members_of(^^${v.name}, key).size() == ${v.pub.length});`,
+        answer: STRANGER,
+        hints: ['Keys are made by std::meta::access_context. This one has no privileges.', STRANGER],
+      }),
+    },
+    {
+      form: 'predict', vary: VAULTS, make: (v) => ({
+        ask: 'current() is written inside the class here. How many members does it show?',
+        before: vdecl(v, `  static consteval std::size_t seen() {\n    return nonstatic_data_members_of(^^${v.name}, std::meta::access_context::current()).size();\n  }`),
+        pre: `static_assert(${v.name}::seen() == `, post: ');',
+        answer: String(v.priv.length + v.pub.length),
+        hints: ['Inside its own member function a class has no secrets.', String(v.priv.length + v.pub.length)],
+      }),
+    },
+    {
+      form: 'predict', vary: VAULTS, make: (v) => ({
+        ask: 'current() has the rights of the place where it is written. This line is outside the class. How many members does it show?',
+        before: `${vdecl(v)}\nconstexpr auto key = std::meta::access_context::current();`,
+        pre: `static_assert(nonstatic_data_members_of(^^${v.name}, key).size() == `, post: ');',
+        answer: String(v.pub.length),
+        hints: ['Out here the line has the rights of a stranger.', String(v.pub.length)],
+      }),
+    },
+  ],
+
+  'access-of-member': [
+    {
+      form: 'predict', vary: VAULTS.flatMap((v) => [0, v.priv.length + v.pub.length - 1].map((i) => ({ v, i }))), make: ({ v, i }) => ({
+        ask: 'The members are counted from zero, in the order they were declared. Is this one private? Answer true or false.',
+        before: `${vdecl(v)}\n${KEY}\n${memberAt(v)}`,
+        pre: `static_assert(is_private(member(${i})) == `, post: ');',
+        answer: String(i < v.priv.length),
+        hints: ['In a class, everything before "public:" is private.', String(i < v.priv.length)],
+      }),
+    },
+    {
+      form: 'write', vary: VAULTS, make: (v) => ({
+        ask: 'Does the key of a stranger open this member? Ask the tool that tries a key.',
+        before: `${vdecl(v)}\n${KEY}\n${memberAt(v)}\nconsteval bool open_to_all(std::meta::info m) {`,
+        pre: '  return ', post: ';',
+        after: `}\nstatic_assert(!open_to_all(member(0)));\nstatic_assert(open_to_all(member(${v.priv.length + v.pub.length - 1})));`,
+        answer: `is_accessible(m, ${STRANGER})`,
+        uses: ['is_accessible'],
+        hints: ['The tool takes the member and a key.', `is_accessible and ${STRANGER}`],
+      }),
+    },
+    {
+      form: 'fix', vary: VAULTS, make: (v) => ({
+        ask: `The name ${v.priv[0]} is private, so ^^ may not use it out here. Take the bubble from the list instead: it is the first member.`,
+        before: `${vdecl(v)}\n${KEY}`,
+        start: `constexpr std::meta::info m = ^^${v.name}::${v.priv[0]};`,
+        after: `static_assert(is_private(m) && identifier_of(m) == "${v.priv[0]}");`,
+        answer: `constexpr std::meta::info m = nonstatic_data_members_of(^^${v.name}, key)[0];`,
+        uses: ['nonstatic_data_members_of'],
+        hints: ['The master key lists every member. Take the one at place 0.', 'nonstatic_data_members_of( ... )[0]'],
+      }),
+    },
+    {
+      form: 'write', vary: VAULTS, make: (v) => ({
+        ask: 'Count the private members. Which test picks them?',
+        before: `${vdecl(v)}\n${KEY}\nconsteval std::size_t locked(std::meta::info type) {\n  std::size_t n = 0;\n  for (std::meta::info m : nonstatic_data_members_of(type, key))`,
+        pre: '    if (', post: ') ++n;',
+        after: `  return n;\n}\nstatic_assert(locked(^^${v.name}) == ${v.priv.length});`,
+        answer: 'is_private(m)',
+        hints: ['One tool tells whether the lock of a member is a padlock.', 'is_private'],
+      }),
+    },
+  ],
+
+  'ranges-on-info': [
+    {
+      form: 'write', vary: VAULTS, make: (v) => ({
+        ask: 'Count the public members. Pass a tool as the test: its full name, without calling it.',
+        includes: ['<algorithm>'],
+        before: `${vdecl(v)}\n${KEY}\nconsteval std::size_t public_in(std::meta::info type) {`,
+        pre: '  return std::ranges::count_if(nonstatic_data_members_of(type, key), ', post: ');',
+        after: `}\nstatic_assert(public_in(^^${v.name}) == ${v.pub.length});`,
+        answer: 'std::meta::is_public',
+        hints: ['The tool that tells whether a member is public, with its namespace.', 'std::meta::is_public'],
+      }),
+    },
+    {
+      form: 'fill', vary: VAULTS, make: (v) => ({
+        ask: 'How many members are private? Which algorithm counts the ones that pass a test?',
+        includes: ['<algorithm>'],
+        before: `${vdecl(v)}\n${KEY}\nconsteval std::size_t locked(std::meta::info type) {`,
+        pre: '  return std::ranges::', post: '(nonstatic_data_members_of(type, key), std::meta::is_private);',
+        after: `}\nstatic_assert(locked(^^${v.name}) == ${v.priv.length});`,
+        answer: 'count_if',
+        hints: ['It counts, if the test says yes.', 'std::ranges::count_if'],
+      }),
+    },
+    {
+      form: 'fix', vary: VAULTS, make: (v) => ({
+        ask: 'A tool that is passed along, not called, needs its full name. Repair the line.',
+        includes: ['<algorithm>'],
+        before: `${vdecl(v)}\n${KEY}\nconsteval std::size_t public_in(std::meta::info type) {`,
+        start: '  return std::ranges::count_if(nonstatic_data_members_of(type, key), is_public);',
+        after: `}\nstatic_assert(public_in(^^${v.name}) == ${v.pub.length});`,
+        answer: '  return std::ranges::count_if(nonstatic_data_members_of(type, key), std::meta::is_public);',
+        hints: ['Without a call, the compiler does not find the tool through its argument.', 'std::meta::is_public'],
+      }),
+    },
+    {
+      form: 'write', vary: MEMBERS, make: ({ s, f }) => ({
+        ask: 'Has the class a member with this name? Finish the lambda that tests one member.',
+        includes: ['<algorithm>', '<string_view>'],
+        before: `${decl(s)}\n${KEY}\nconsteval bool has_member(std::meta::info type, std::string_view name) {\n  return std::ranges::any_of(nonstatic_data_members_of(type, key),`,
+        pre: '      [=](std::meta::info m) { return ', post: '; });',
+        after: `}\nstatic_assert(has_member(^^${s.name}, "${f}"));\nstatic_assert(!has_member(^^${s.name}, "nope"));`,
+        answer: 'identifier_of(m) == name',
+        hints: ['Read the name tag of m and compare.', 'identifier_of'],
+      }),
+    },
+    {
+      form: 'fill', vary: VAULTS, make: (v) => ({
+        ask: 'This function hands back the public members as a list. Which view lets only some elements through?',
+        includes: ['<algorithm>', '<ranges>', '<vector>'],
+        before: `${vdecl(v)}\n${KEY}\nconsteval std::vector<std::meta::info> public_members(std::meta::info type) {\n  return nonstatic_data_members_of(type, key)`,
+        pre: '       | ', post: '(std::meta::is_public)',
+        after: `       | std::ranges::to<std::vector>();\n}\nstatic_assert(public_members(^^${v.name}).size() == ${v.pub.length});`,
+        answer: 'std::views::filter',
+        hints: ['It filters. Views live in std::views.', 'std::views::filter'],
+      }),
+    },
+  ],
+
+  'members-of': [
+    {
+      form: 'predict',
+      vary: [...[0, 3, 4].map((i) => ({ s: STRUCTS[i], w: null })), ...WORLDS.map((w) => ({ s: null, w }))],
+      make: ({ s, w }) => (s ? {
+        ask: `${s.name} declares ${s.fields.length} data members and nothing else. Does members_of list exactly ${s.fields.length} things? Answer true or false.`,
+        before: `${decl(s)}\n${KEY}`,
+        pre: `static_assert((members_of(^^${s.name}, key).size() == ${s.fields.length}) == `, post: ');',
+        answer: 'false',
+        hints: ['Constructors, the destructor and the assignment operators are members too, also those nobody wrote.', 'false'],
+      } : {
+        ask: 'The namespace declares 3 things. Does members_of list exactly 3 things? Answer true or false.',
+        before: `${world(w)}\n${KEY}`,
+        pre: `static_assert((members_of(^^${w.ns}, key).size() == 3) == `, post: ');',
+        answer: 'true',
+        hints: ['A namespace gets nothing for free: the list has only what is declared in it.', 'true'],
+      }),
+    },
+    {
+      form: 'write', vary: WORLDS, make: (w) => ({
+        ask: 'How many functions are declared here? The test is there; the list is missing.',
+        includes: ['<algorithm>'],
+        before: `${world(w)}\n${KEY}\nconsteval std::size_t functions_in(std::meta::info where) {`,
+        pre: '  return std::ranges::count_if(', post: ', std::meta::is_function);',
+        after: `}\nstatic_assert(functions_in(^^${w.ns}) == 1);`,
+        answer: 'members_of(where, key)',
+        hints: ['One tool lists everything that is declared in a class or a namespace.', 'members_of'],
+      }),
+    },
+    {
+      form: 'fix', vary: WORLDS, make: (w) => ({
+        ask: 'This tool opens things, so it wants a key. Repair the line.',
+        before: `${world(w)}\n${KEY}`,
+        start: `constexpr std::size_t n = members_of(^^${w.ns}).size();`,
+        after: 'static_assert(n == 3);',
+        answer: `constexpr std::size_t n = members_of(^^${w.ns}, key).size();`,
+        hints: ['The key lies on the bench: it is the second argument.', 'members_of( ... , key)'],
+      }),
+    },
+  ],
+
+  'reflect-template': [
+    {
+      form: 'predict',
+      vary: [
+        ...TPLS.flatMap((t) => [
+          { before: tdecl(t), a: t.name, b: `${t.name}<${t.arg}>`, hint: 'One is the stencil, the other a class cut with it.' },
+          { before: tdecl(t), a: `${t.name}<${t.arg}>`, b: `${t.name}<${t.arg}>`, hint: 'The same specialization, written twice.' },
+          { before: tdecl(t), a: `${t.name}<${t.arg}>`, b: `${t.name}<${t.other}>`, hint: 'Two classes cut with the same stencil are still two classes.' },
+        ]),
+        { before: 'template <class T> constexpr T twice(T v) { return v + v; }', a: 'twice', b: 'twice<int>', hint: 'One is the function template, the other one function made from it.' },
+      ],
+      make: ({ before, a, b, hint }) => ({
+        ask: 'Do the two bubbles hold the same thing? Answer true or false.',
+        before,
+        pre: `static_assert((^^${a} == ^^${b}) == `, post: ');',
+        answer: String(a === b),
+        hints: [hint, String(a === b)],
+      }),
+    },
+    {
+      form: 'write', vary: TPLS, make: (t) => ({
+        ask: `Put the template ${t.name} itself in a bubble: the stencil, not something cut with it.`,
+        before: tdecl(t),
+        pre: 'constexpr std::meta::info r = ', post: ';',
+        after: 'static_assert(std::meta::is_class_template(r));',
+        answer: `^^${t.name}`,
+        hints: ['^^ takes the name of a template as it is.', 'The reflection operator ^^ and the name alone'],
+      }),
+    },
+    {
+      form: 'fix', vary: TPLS, make: (t) => ({
+        ask: `A stencil has no size. Only a class cut with it has one. Put ${t.name}<${t.arg}> in the bubble.`,
+        before: tdecl(t),
+        start: `constexpr std::meta::info r = ^^${t.name};`,
+        after: `static_assert(sizeof(typename [:r:]) == sizeof(${t.arg}));`,
+        answer: `constexpr std::meta::info r = ^^${t.name}<${t.arg}>;`,
+        hints: ['Say which specialization: add the template argument.', `^^${t.name}<${t.arg}>`],
+      }),
+    },
+  ],
 };
 
 /** Skills that can be played: they have a lesson and orders. */
@@ -745,6 +1314,8 @@ const GIVEN = [
   ['limit', 'constexpr int limit = 5;'],
   ['add', 'constexpr int add(int a, int b = 2) { return a + b; }'],
   ['shop', 'namespace shop { /* all of these live here */ }'],
+  ['Box', 'template <class T> struct Box { T v; };'],
+  ['twice', 'template <class T> constexpr T twice(T t) { return t + t; }'],
   ['ctx', 'constexpr auto ctx = std::meta::access_context::unchecked();'],
 ];
 /** @param {string} code @returns {string} the declarations that the example code relies on */

@@ -434,13 +434,14 @@ Count, find and filter in a std::vector<std::meta::info> with std::ranges, passi
 - **Builds on:** Locks ([30](#30-locks))
 
 ```cpp
-consteval std::size_t ints_in(std::meta::info type) {
-  return std::ranges::count_if(nonstatic_data_members_of(type, ctx),
-                               [](std::meta::info m) { return type_of(m) == ^^int; });
+consteval std::size_t public_in(std::meta::info type) {
+  return std::ranges::count_if(nonstatic_data_members_of(type, ctx), std::meta::is_public);
 }
-static_assert(ints_in(^^Point) == 2);
+static_assert(public_in(^^Robot) == 1);
 consteval std::vector<std::meta::info> public_members(std::meta::info type) {
-  return nonstatic_data_members_of(type, ctx) | std::views::filter(std::meta::is_public) | std::ranges::to<std::vector>();
+  return nonstatic_data_members_of(type, ctx)
+       | std::views::filter(std::meta::is_public)
+       | std::ranges::to<std::vector>();
 }
 static_assert(public_members(^^Robot).size() == 1);
 ```

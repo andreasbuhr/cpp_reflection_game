@@ -28,7 +28,35 @@ export const CARD = {
   'define-static-array': 'tray to plaque',
   'enumerators-of': 'dial',
   'enum-to-name': 'enumr to nametag',
+  'loop-members': 'slots to pop',
+  'loop-any-type': 'stencilCrate slots',
+  'null-info': 'info',
+  'member-by-name': 'nametag to slot',
+  'define-static-string': 'quote to plaque',
+  'names-table': 'slots to plaque',
+  'name-to-enum': 'nametag to enumr',
+  'keys': 'keyMaster key keyNone',
+  'access-of-member': 'lockOpen lockHalf lock',
+  'ranges-on-info': 'tray funnel',
+  'members-of': 'crateAll key',
+  'reflect-template': 'eyebrows stencilCrate',
 };
+
+/**
+ * How the cards share the wall: as large as they can be while all fit.
+ * @param {number} n number of cards @param {number} w width of the wall @param {number} h its height
+ * @returns {{ cols: number, k: number, dx: number, dy: number }} cards per row, scale, and the steps between cards
+ */
+export function wallGrid(n, w, h) {
+  for (let rows = 1; ; rows++) {
+    const k = Math.min(0.98, (h - 12) / (rows * 128));
+    const cols = Math.floor((w - 28) / (120 * k));
+    if (rows * cols >= n) {
+      const used = Math.min(cols, Math.ceil(n / rows));
+      return { cols: used, k, dx: Math.min(124 * k, (w - 28 - 120 * k) / Math.max(1, used - 1)), dy: (h - 12) / rows };
+    }
+  }
+}
 
 /** The places Theo can use, from left to right. `corner` is an area of the curriculum. */
 export const PLACES = [
@@ -102,9 +130,11 @@ export function drawWorkshop(scene) {
   const bx = 150, by = 22, bw = 980, bh = 268;
   s.rrect(bx, by, bw, bh, 14, { fill: '#f3e9d2', width: 2.4 });
   for (let x = bx + 30; x < bx + bw - 10; x += 46) for (let y = by + 24; y < by + bh - 10; y += 44) s.raw(`<circle cx="${x}" cy="${y}" r="1.6" fill="${INK}" opacity="0.16" stroke="none"/>`);
+  const grid = wallGrid(scene.cards.length, bw, bh);
+  const left = bx + (bw - (grid.cols - 1) * grid.dx - 120 * grid.k) / 2;
   scene.cards.forEach((card, i) => {
-    const col = i % 8, row = Math.floor(i / 8);
-    drawCard(s, CARD[card.id] ?? 'info', card.tier, bx + 22 + col * 118, by + 8 + row * 126, 0.98);
+    const col = i % grid.cols, row = Math.floor(i / grid.cols);
+    drawCard(s, CARD[card.id] ?? 'info', card.tier, left + col * grid.dx, by + 6 + row * grid.dy + (grid.dy - 126 * grid.k) / 2, grid.k);
   });
 
   for (const p of PLACES) {
