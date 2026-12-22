@@ -10,10 +10,11 @@ import { pickOrder, sourceFor, missingUses } from './orders.js';
 import { parse, summarize } from './diagnostics.js';
 import * as S from './schedule.js';
 import { load, store, fromBackup, replaceWith } from './save.js';
+import { versionLabel, versionLine } from './version.js';
 import { Compiler } from './compiler.js';
 import { CodeView, staticCode, esc } from './editor.js';
 import { Theo, danceMoves } from './theo.js';
-import { PLACES, FLOOR, W, H, WORLD, MIN_X, MAX_X, placeAt, drawWorkshop, drawWall, drawPointer, cardSvg } from './world.js';
+import { PLACES, FLOOR, W, H, WORLD, MIN_X, MAX_X, placeAt, drawWorkshop, drawWall, drawPointer, cardSvg, cardParts } from './world.js';
 
 /** @param {string} id */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -168,8 +169,26 @@ function showStatus() {
   $('status').innerHTML = lines.join('<br>');
 }
 
-$('keys').innerHTML = `<span class="keys-only"><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> walk · <kbd>W</kbd> or <kbd>Enter</kbd> use · </span>${K('wall', 'T', 'tool wall')} · ${K('about', 'I', 'about')}<br>`
-  + `<span class="testing">for testing: ${K('h4', 'H', '4 hours')} · ${K('day', 'J', 'a day')} · ${K('week', 'K', 'a week')} later</span>`;
+/** The legend of keys. The keys of the test clock are in it only when that clock is switched on. */
+function showKeys() {
+  $('keys').innerHTML = `<span class="keys-only"><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> walk · <kbd>W</kbd> or <kbd>Enter</kbd> use · </span>${K('wall', 'T', 'tool wall')} · ${K('about', 'I', 'about')}`
+    + (save.testing ? `<br><span class="testing">test clock: ${K('h4', 'H', '4 hours')} · ${K('day', 'J', 'a day')} · ${K('week', 'K', 'a week')} later</span>` : '');
+}
+showKeys();
+
+// The version, in a corner of the screen, in front of everything else.
+{
+  const el = document.createElement('div');
+  el.id = 'version';
+  el.textContent = versionLabel();
+  $('app').append(el);
+}
+// The place for the card of a new tool, above Theo on the sheet of its lesson.
+{
+  const el = document.createElement('div');
+  el.id = 'symbol';
+  $('big').before(el);
+}
 
 let toastTimer = 0;
 /** @param {string} html @param {number} [ms] */
@@ -210,8 +229,29 @@ function practise() {
   openOrder(mine[0].id, 'extra', { rest: [], index: 0, total: 0, firsts: 0 });
 }
 
+/**
+ * The test clock is hidden. 15 taps on the sign of the counter within 20
+ * seconds switch it on, and it stays on: that is part of the save.
+ */
+const SIGN_TAPS = 15, SIGN_TIME = 20e3;
+/** @type {number[]} */
+let signTaps = [];
+function signTap() {
+  if (save.testing) return;
+  const t = performance.now();
+  signTaps = signTaps.filter((u) => t - u < SIGN_TIME);
+  signTaps.push(t);
+  if (signTaps.length < SIGN_TAPS) return;
+  signTaps = [];
+  save.testing = true;
+  persist();
+  showKeys();
+  toast(`The test clock is switched on, and stays on. <span class="keys-only"><kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> let time pass.</span><span class="touch-only">The buttons at the bottom let time pass.</span>`, 5000);
+}
+
 /** The test keys: let time pass. @param {number} ms */
 function later(ms) {
+  if (!save.testing) return;
   save.clockOffset += ms;
   persist();
   refresh();
@@ -238,6 +278,7 @@ function showSheet(html) {
   $('slip').innerHTML = html;
   $('slip').scrollTop = 0;
   $('caption').innerHTML = '';
+  $('symbol').innerHTML = '';
   $('sheet').hidden = false;
   $('sheet').classList.remove('done');
   $('sheet').scrollTop = 0;
@@ -270,6 +311,12 @@ function openIntro() {
   big.play(['browWave', 'browWave']);
 }
 
+/** "a cabinet with a sign: namespace", with what it stands for in bold. @param {string} text */
+function describe(text) {
+  const i = text.indexOf(': ');
+  return i < 0 ? esc(text) : `${esc(text.slice(0, i))}: <b>${esc(text.slice(i + 2))}</b>`;
+}
+
 /** @param {string} id */
 function openLesson(id) {
   const skill = /** @type {NonNullable<ReturnType<typeof SKILL.get>>} */ (SKILL.get(id));
@@ -282,6 +329,10 @@ function openLesson(id) {
     ${given ? `<div class="given-label">The example takes these as given:</div><div class="code given">${staticCode(given)}</div>` : ''}
     <div class="code static">${staticCode(skill.code)}</div>
     <footer>${K('onward', 'Enter', 'try it', true)}${K('away', 'Esc', 'step away')}<span class="more keys-only"><kbd>↑</kbd> <kbd>↓</kbd> scroll the lesson</span></footer>`);
+  // The card that the tool will be on the wall, large, and what is to be seen on it.
+  const parts = cardParts(id);
+  $('symbol').innerHTML = `<div class="sym-label">Its card on your tool wall</div>${cardSvg(id, 1, 150)}
+    <ul>${parts.map((p) => `<li>${p.svg}<span>${describe(p.text)}</span></li>`).join('')}</ul>`;
   // A lesson that is taller than the sheet: its keys stay in view.
   $('slip').classList.toggle('long', !narrow.matches && $('slip').scrollHeight > $('slip').clientHeight + 2);
   big.setLoop('think');
@@ -491,6 +542,7 @@ function openWall() {
       <span>Bronze: used once. Silver: remembered after a week. Gold: after a month.</span>
       ${offline ? '<span>Works without internet.</span>' : ''}
       ${safari && !asApp ? `<span class="danger">Safari deletes a website's data after seven days without a visit. Save your progress to a file now and then, or add the game to the ${touch ? 'Home Screen (Share menu)' : 'Dock (File menu)'}, where this does not happen.</span>` : ''}
+      <span>${esc(versionLine())}, by Andreas Buhr.</span>
       <span>Compiler: ${compiler.version ? esc(compiler.version) : 'GCC'}, under the GPL (<a href="../spike/web/licenses.html">licenses and source</a>). Fonts: Patrick Hand (<a href="fonts/PatrickHand-OFL.txt">OFL</a>), JetBrains Mono (<a href="fonts/JetBrainsMono-OFL.txt">OFL</a>).</span>
       <span>${missing ? '<span class="keys-only"><kbd>↑</kbd> <kbd>↓</kbd> scroll · </span>' : ''}${K('closeWall', 'Esc', 'close', true)} · ${K('del', 'X', '<span class="danger" id="del">delete all progress</span>')}</span>
     </footer>`;
@@ -634,6 +686,8 @@ $('stage').addEventListener('pointerdown', (e) => {
   const sign = e.target instanceof Element ? e.target.closest('[data-go]') : null;
   const far = sign && targets.find((t) => t.what === sign.getAttribute('data-go'));
   if (far) { goal = { x: far.x, use: true }; return; }
+  // A tap on the sign of the counter: Theo goes there, and the taps are counted.
+  if (e.target instanceof Element && e.target.closest('[data-sign="counter"]')) { signTap(); goal = { x: PLACES[0].x, use: false }; return; }
   const stage = /** @type {SVGSVGElement} */ (/** @type {unknown} */ ($('stage')));
   const m = stage.getScreenCTM();
   if (!m) return;

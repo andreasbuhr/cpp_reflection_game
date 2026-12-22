@@ -35,6 +35,24 @@ test('old data is carried forward one version at a time, and nothing is lost', (
   assert.deepEqual(now.settings, { sound: false });
 });
 
+test('a save of version 1 keeps its progress, and its test clock only if it was used', () => {
+  const st = memory();
+  const log = [{ skill: 'reflect-type', t: 1000, result: 'first', kind: 'learn' }];
+  st.setItem(KEY, JSON.stringify({ version: 1, created: 1, log, sitting: null, lastVisit: 5, clockOffset: 0, asked: { 'reflect-type': 1 }, recent: {} }));
+  const plain = load(st, 2000);
+  assert.equal(plain.problem, null);
+  assert.equal(plain.save.version, VERSION);
+  assert.deepEqual(plain.save.log, log);
+  assert.deepEqual(plain.save.asked, { 'reflect-type': 1 });
+  assert.equal(plain.save.testing, false);
+  st.setItem(KEY, JSON.stringify({ version: 1, created: 1, log, sitting: null, lastVisit: 5, clockOffset: 14400000, asked: {}, recent: {} }));
+  const moved = load(st, 2000);
+  assert.equal(moved.save.testing, true);
+  assert.equal(moved.save.clockOffset, 14400000);
+  assert.equal(fromBackup(JSON.stringify({ version: 1, log, clockOffset: 0 }), 1).testing, false);
+  assert.equal(fresh(1).testing, false);
+});
+
 test('a missing migration and a save from a newer game are errors, not silent losses', () => {
   assert.throws(() => migrate({ version: 1 }, {}, 2), /no migration/);
   assert.throws(() => migrate({ version: 9 }, {}, 2), /newer/);

@@ -49,6 +49,12 @@ kbd {
 .symbols button:active { background: var(--note); }
 
 #title { position: absolute; left: 1em; top: .9em; font-size: 1.05em; font-weight: 700; line-height: 1.15; transform: rotate(-3deg); }
+#title small { display: block; font-size: .6em; font-weight: 400; color: var(--soft); margin-top: .2em; }
+/* The version: in a corner, in front of every sheet, and in nobody's way. */
+#version {
+  position: absolute; right: .6em; bottom: .15em; z-index: 20; font-family: var(--mono); font-size: max(9px, .56em); line-height: 1;
+  color: var(--soft); opacity: .8; pointer-events: none;
+}
 #status { position: absolute; right: .8em; top: .9em; width: 7.4em; font-size: .78em; line-height: 1.3; text-align: right; color: var(--soft); }
 #status .warn { color: var(--red); }
 #status .nowrap { white-space: nowrap; }
@@ -77,6 +83,15 @@ kbd {
 .side { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; padding-bottom: 1em; }
 #big { width: 18em; height: auto; overflow: visible; }
 #caption { min-height: 4.2em; text-align: center; font-size: 1.1em; line-height: 1.3; padding: 0 .6em; }
+/* The card of a new tool, large, with what is to be seen on it. */
+#symbol { align-self: stretch; box-sizing: border-box; padding: 0 1.1em .5em; display: flex; flex-direction: column; align-items: center; gap: .25em; }
+#symbol:empty { display: none; }
+#symbol .sym-label { font-size: .8em; color: var(--soft); }
+#symbol > svg { width: 7.6em; height: auto; transform: rotate(-2deg); }
+#symbol ul { list-style: none; margin: 0; padding: 0; align-self: stretch; font-size: .82em; line-height: 1.2; display: flex; flex-direction: column; gap: .15em; }
+#symbol li { display: grid; grid-template-columns: 2.3em 1fr; gap: .5em; align-items: center; }
+#symbol li svg { width: 2.3em; height: 2.3em; display: block; }
+#symbol b { font-weight: 700; }
 #caption .run { display: block; color: var(--soft); font-size: .85em; margin-top: .2em; }
 .slip {
   background: var(--card); border: .13em solid var(--ink); border-radius: .9em; padding: 1.1em 1.5em; box-sizing: border-box; min-width: 0;
@@ -179,6 +194,8 @@ kbd {
   }
   #title { position: static; order: 1; transform: none; padding: .55em .8em .35em; font-size: 1.1em; }
   #title br { display: none; }
+  #title small { display: inline; margin-left: .6em; font-size: .68em; }
+  #version { position: fixed; right: .5em; bottom: auto; top: calc(var(--vvt, 0px) + var(--vvh, 100dvh) - 1.5em); font-size: 9px; }
   #status { right: .7em; top: .7em; width: auto; max-width: 45vw; font-size: .72em; }
   #status br { display: none; }
   #board { display: block; order: 2; width: 100%; height: auto; flex: none; }
@@ -199,6 +216,12 @@ kbd {
   #sheet.done .side { flex-direction: column; gap: 0; }
   #sheet.done #caption { text-align: center; min-height: 1.6em; }
   #caption { min-height: 0; text-align: left; padding: 0; }
+  #symbol { order: 2; flex: 1; min-width: 0; padding: 0; display: grid; grid-template-columns: 4.6em 1fr; gap: 0 .6em; align-items: start; }
+  #symbol .sym-label { grid-column: 2; }
+  #symbol > svg { grid-column: 1; grid-row: 1 / span 2; width: 4.6em; }
+  #symbol ul { grid-column: 2; font-size: .85em; }
+  #symbol li { grid-template-columns: 1.8em 1fr; gap: .4em; }
+  #symbol li svg { width: 1.8em; height: 1.8em; }
   .slip { padding: .8em .8em .9em; max-height: none; overflow: visible; box-shadow: .2em .25em 0 rgba(43, 42, 51, .13); }
   .slip header { flex-wrap: wrap; gap: .2em .6em; }
   .slip h1 { font-size: 1.3em; }

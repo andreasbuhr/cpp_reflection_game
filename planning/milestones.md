@@ -43,18 +43,19 @@ touches four milestones without finishing any of them:
 
 ## To do
 
-Asked for by Andreas on 2026-12-22, not built yet:
+Nothing is open here at the moment. Four points that Andreas asked for on
+2026-12-22 were built the same day:
 
-1. **Version number.** The version of the game is visible at all times.
-2. **Author.** "by Andreas Buhr" stands somewhere in the game, very
-   discreet.
-3. **Time shift for testing.** Off by default: no test clock and no keys
-   for it. It is switched on by tapping the "Counter" sign 15 times within
-   20 seconds. Once switched on, that is stored in the browser for good,
-   like all other game state.
-4. **Tool symbols that explain themselves.** The symbols on the tool cards
-   are hard to understand. The "new tool" sheet shows a larger version of
-   the tool's symbol, with an explanation of what is to be seen in it.
+1. **Version number.** A label in the lower right corner, in front of
+   everything, shows the version at all times. The build writes the number:
+   `0.` and the count of commits.
+2. **Author.** "by Andreas Buhr" stands small under the title of the
+   workshop, and in the footer of the tool wall.
+3. **Time shift for testing.** Off by default. 15 taps on the sign "Counter"
+   within 20 seconds switch it on; that is stored with the progress (the
+   saved data went to version 2 for it).
+4. **Tool symbols that explain themselves.** The sheet of a lesson shows the
+   card of the tool large, with a list of what is to be seen on it.
 
 ## 1. The list of skills
 

@@ -84,3 +84,15 @@ test('nothing the browser loads comes from another website', () => {
     assert.doesNotMatch(html.replace(/<a\b[^>]*>/g, ''), outside, `${f} names another website outside a link`);
   }
 });
+
+test('the build gives the game its version number, counted from the whole history', async () => {
+  const build = readFileSync(resolve(repo, 'spike/scripts/build-site.sh'), 'utf8');
+  assert.match(build, /cat > "\$SITE\/game\/src\/version\.js"/);
+  assert.match(build, /rev-list --count HEAD/);
+  assert.match(build, /is-shallow-repository/);
+  assert.match(readFileSync(resolve(repo, '.github/workflows/pages.yml'), 'utf8'), /fetch-depth: 0/);
+  // What the build writes offers the same names as the file in the repository.
+  const mine = await import('../src/version.js');
+  for (const name of Object.keys(mine)) assert.match(build, new RegExp(`export const ${name} =`), name);
+  assert.equal(mine.versionLabel(), 'dev');
+});

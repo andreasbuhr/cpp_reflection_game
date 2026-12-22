@@ -98,7 +98,13 @@
   <h2 id="contact">Contact</h2>
   <p>Questions, mistakes and wishes: please open an issue at
      <a href="https://github.com/andreasbuhr/cpp_reflection_game/issues">github.com/andreasbuhr/cpp_reflection_game/issues</a>.</p>
+  <p id="version" style="color:var(--soft);font-size:.9em"></p>
 </main>
+<script type="module">
+  // Which version this is: helpful to name in a question.
+  import { VERSION, versionLine } from './src/version.js';
+  document.getElementById('version').textContent = versionLine() + (VERSION.commit ? ` (commit ${VERSION.commit}).` : '.');
+</script>
 <script>
   // Esc or Backspace goes back to the game, so the keyboard is enough here too.
   addEventListener('keydown', (e) => {

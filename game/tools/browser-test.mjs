@@ -59,6 +59,13 @@ const act = (actions) => send('input.performActions', { context, actions: [{ typ
 const press = (key) => act([{ type: 'keyDown', value: KEY[key] ?? key }, { type: 'keyUp', value: KEY[key] ?? key }]);
 const hold = (key, ms) => act([{ type: 'keyDown', value: KEY[key] }, { type: 'pause', duration: ms }, { type: 'keyUp', value: KEY[key] }]);
 const type = (text) => act([...text].flatMap((c) => [{ type: 'keyDown', value: c }, { type: 'keyUp', value: c }]));
+/** A mouse click at a place of the long workshop, given in its own coordinates. The place must be in view. */
+async function clickWorkshop(x, y) {
+  const r = await page(`(() => { const p = new DOMPoint(${x}, ${y}).matrixTransform(document.getElementById('scene').getScreenCTM()); return [p.x, p.y]; })()`);
+  await send('input.performActions', { context, actions: [{ type: 'pointer', id: 'mouse', parameters: { pointerType: 'mouse' }, actions: [
+    { type: 'pointerMove', x: Math.round(r[0]), y: Math.round(r[1]) }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 30 }, { type: 'pointerUp', button: 0 }] }] });
+}
+
 async function shot(name) {
   const r = await send('browsingContext.captureScreenshot', { context });
   writeFileSync(join(dir, `${name}.png`), Buffer.from(r.data, 'base64'));
@@ -119,6 +126,7 @@ if (phone) {
     await send('browsingContext.navigate', { context, url: `${url}${sep}touch`, wait: 'complete' });
     await until(`!!window.workshop`, 'the game to start');
     report.address = await page(`location.href`);
+    report.version = await page(`document.getElementById('version')?.textContent`);
     report.screen = await page(`[innerWidth, innerHeight]`);
     await sleep(400);
     await shot('p1-welcome');
@@ -166,6 +174,13 @@ if (phone) {
     await tap('.k', 'back to the workshop');
     expect('back in the workshop', await page(`document.getElementById('sheet').hidden`) === true);
 
+    // The test clock is hidden: its buttons appear after 15 taps on the sign of the counter.
+    expect('no test clock before the taps', await page(`!document.querySelector('[data-act=h4]')`) === true);
+    for (let i = 0; i < 15; i++) { await tapWorkshop(126, 322); await sleep(50); }
+    await until(`!!document.querySelector('[data-act=h4]')`, 'the test clock to be switched on by 15 taps', 5000);
+    expect('the switch is stored with the progress', await page(`JSON.parse(localStorage.getItem('cpp-reflection-game.save')).testing`) === true);
+    expect('the taps open nothing', await page(`document.getElementById('sheet').hidden`) === true);
+
     // Four hours later: a tap on the counter serves the order.
     await tap('.k', '4 hours');
     await sleep(300);
@@ -207,6 +222,7 @@ try {
   await until(`!!window.workshop`, 'the game to start');
   report.browser = await page(`navigator.userAgent`);
   report.address = await page(`location.href`);
+  report.version = await page(`document.getElementById('version')?.textContent`);
   await shot('1-welcome');
   expect('welcome is shown', await page(`document.querySelector('#slip h1')?.textContent`) === 'You are Theo. This is your workshop.');
 
@@ -261,9 +277,16 @@ try {
   await press('Escape');
   expect('Esc steps away from it', await page(`document.getElementById('sheet').hidden`) === true);
 
+  // The test clock is hidden: H does nothing until the sign of the counter was clicked 15 times.
+  await press('h');
+  expect('H does nothing before the test clock is switched on', await page(`window.workshop.save.clockOffset`) === 0);
+  for (let i = 0; i < 15; i++) await clickWorkshop(126, 322);
+  expect('15 clicks on the sign of the counter switch the test clock on', await page(`window.workshop.save.testing`) === true);
+  expect('the switch is stored with the progress', await page(`JSON.parse(localStorage.getItem('cpp-reflection-game.save')).testing`) === true);
+  await until(`/^The counter/.test(document.getElementById('prompt').textContent)`, 'Theo to walk to the counter', 8000);
+
   // Four hours later an order waits at the counter.
   await press('h');
-  await hold('Left', 420);
   await sleep(150);
   const atCounter = await page(`document.getElementById('prompt').textContent`);
   expect('an order waits at the counter', /The counter\. One order waits/.test(atCounter), atCounter);

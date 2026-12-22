@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PLACES, WORLD, W, CARD, wallGrid, drawWall, drawWorkshop, placeAt } from '../src/world.js';
+import { PLACES, WORLD, W, CARD, wallGrid, drawWall, drawWorkshop, placeAt, cardParts } from '../src/world.js';
 import { CORNERS, ORDER, PLAYABLE } from '../src/content.js';
 
 test('every area of the curriculum has a bench, and the benches do not overlap', () => {
@@ -28,4 +28,21 @@ test('every playable skill has a card, and the workshop draws', () => {
   assert.match(drawWall(cards), /<path|<circle|<rect/);
   const floor = drawWorkshop({ cards, newAt: 'tiles', orders: 3, backRoom: 2, earnedAt: { bubbles: 7 } });
   for (const p of PLACES) assert.ok(floor.includes(`>${p.short.replace('&', '&amp;')}<`), `${p.short}: no sign`);
+});
+
+test('every card can be explained: each glyph on it has a picture and words', () => {
+  for (const s of PLAYABLE) {
+    const parts = cardParts(s.id);
+    assert.ok(parts.length >= 1 && parts.length <= 3, `${s.id}: ${parts.length} parts`);
+    for (const p of parts) {
+      assert.match(p.svg, /^<svg /, s.id);
+      assert.ok(p.text.length >= 5 && p.text.length <= 80, `${s.id}: "${p.text}"`);
+    }
+    assert.equal(new Set(parts.map((p) => p.text)).size, parts.length, `${s.id}: the same words twice`);
+  }
+});
+
+test('the sign of the counter can be told from the other signs', () => {
+  const html = drawWorkshop({ cards: [], newAt: null, orders: 0, backRoom: 0, earnedAt: {} });
+  assert.equal(html.split('data-sign="counter"').length, 2);
 });

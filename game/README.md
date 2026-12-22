@@ -22,6 +22,9 @@ Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
   after a week, gold after a month), at most five orders per sitting with a
   back room for the rest, three steps of hints, and the dance that grows with
   a run of first tries.
+- **The card of a new tool, explained**: the sheet of a lesson shows the
+  tool's card large, above Theo, and lists what is to be seen on it, in the
+  words of the design language ("a cabinet with a sign: namespace").
 - **Saving** in the browser's localStorage, with a version number and a place
   for migrations. Nothing is sent anywhere.
 - **Offline**: after the first visit the game, the compiler and the headers
@@ -71,13 +74,33 @@ do. Lessons and orders take the whole screen.
 | | P | practise a tool of this bench (does not move the schedule) |
 | | T | the tool wall as a list |
 | | I | the about page: your data, the licence, the source code (also on the welcome page and in the tool wall) |
-| | H, J, K | for testing: 4 hours, a day, a week later |
+| | H, J, K | the test clock: 4 hours, a day, a week later. Hidden until it is switched on: see below |
 | Order | Enter | compile (⌘ Enter or Ctrl Enter when the gap has several lines) |
 | | Ctrl H | a hint: a nudge, then the name of the tool, then the solution |
 | | Esc | step away |
 | Tool wall | S, L | save the progress to a file, load it from a file |
 | Welcome page | L | load the progress from a file |
 | | X, then X | delete all progress |
+
+## The test clock
+
+To try the schedule without waiting, time can be moved forward. This is
+hidden: a new game shows no keys for it, and the keys do nothing. Tapping or
+clicking the **sign "Counter"** above the door **15 times within 20 seconds**
+switches it on. From then on the keys H, J and K (on a phone: three buttons)
+let 4 hours, a day or a week pass. The switch is part of the saved progress
+(`testing`), so it stays on, also in a backup file. Deleting all progress
+switches it off again. A save from before this rule keeps the test clock if
+its clock had been moved.
+
+## The version number
+
+A small label in the lower right corner shows the version at all times, also
+in front of a lesson, an order and the tool wall: for example `v0.27`. The
+tool wall and the about page name it with its date. Nobody keeps the number
+by hand: when the website is assembled, `spike/scripts/build-site.sh` writes
+[src/version.js](src/version.js) anew, with `0.` and the number of commits.
+A copy straight from the repository shows `dev`.
 
 ## How it is built
 
@@ -91,6 +114,7 @@ C++ compiler, which comes from [spike/](../spike/).
 | [src/main.js](src/main.js) | the game: walking, lessons, orders, the tool wall, keys |
 | [src/schedule.js](src/schedule.js) | the rules of repetition; everything is derived from the log of answers |
 | [src/save.js](src/save.js) | the saved data, its version and migrations |
+| [src/version.js](src/version.js) | the version of the game that a player sees; written anew by the build |
 | [src/content.js](src/content.js) | lessons and order templates for each skill |
 | [src/orders.js](src/orders.js) | turns a template into an order, and an order into source text |
 | [src/diagnostics.js](src/diagnostics.js) | reads the compiler's messages |

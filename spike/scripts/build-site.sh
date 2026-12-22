@@ -42,6 +42,17 @@ cp "$REPO/game/index.html" "$REPO/game/about.html" "$REPO/game/style.css" "$SITE
 cp "$REPO/LICENSE.txt" "$SITE/LICENSE.txt"
 cp -R "$REPO/game/src" "$REPO/game/fonts" "$SITE/game/"
 cp "$REPO/game/sw.js" "$SITE/sw.js"
+# The version a player sees: 0.<number of commits>, with the date of the last
+# commit. A copy of the repository without its whole history cannot count them.
+if [[ "$(git -C "$REPO" rev-parse --is-shallow-repository)" != false ]]; then
+  echo "the version number needs the whole history: fetch without a depth limit" >&2; exit 1
+fi
+cat > "$SITE/game/src/version.js" <<JS
+// Written by spike/scripts/build-site.sh; see game/src/version.js in the repository.
+export const VERSION = { number: '0.$(git -C "$REPO" rev-list --count HEAD)', date: '$(git -C "$REPO" log -1 --format=%cs)', commit: '$(git -C "$REPO" rev-parse --short HEAD)' };
+export const versionLabel = () => 'v' + VERSION.number;
+export const versionLine = () => 'Version ' + VERSION.number + ' of ' + VERSION.date;
+JS
 # The folders the game may import from (game/test/site.test.js checks this).
 cp -R "$REPO/planning/design-language/tools" "$REPO/planning/design-language/data" "$SITE/planning/design-language/"
 cp -R "$REPO/planning/curriculum/data" "$SITE/planning/curriculum/"

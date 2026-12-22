@@ -6,7 +6,7 @@
 // language. Redrawn only when something changes; Theo has his own layer.
 
 import { Sketch, INK, PAPER } from '../../planning/design-language/tools/sketch.mjs';
-import { C, drawToken } from '../../planning/design-language/tools/glyphs.mjs';
+import { C, drawToken, describeToken } from '../../planning/design-language/tools/glyphs.mjs';
 import { inked } from './theo.js';
 
 /** The view is W wide. The workshop itself is longer (WORLD, below), and the view follows Theo. */
@@ -233,8 +233,10 @@ export function drawWorkshop(scene) {
       drawToken(s, p.emblem, x, 372, 21);
     }
     const ty = p.id === 'counter' ? 322 : 428;
+    s.raw(`<g data-sign="${p.id}">`);
     s.rrect(x - 62, ty - 13, 124, 26, 8, { fill: '#fffdf6', single: true, width: 1.4 });
     s.text(x, ty, p.short, { size: 15.5, weight: 700, rot: 0 });
+    s.raw('</g>');
     if (scene.newAt === p.id) {
       s.raw('<g class="bounce">');
       star(s, x + 44, 338, 17, C.gold);
@@ -262,4 +264,22 @@ export function cardSvg(id, tier, px) {
   const s = /** @type {any} */ (new Sketch(`card:${id}`, 120, 126));
   drawCard(s, CARD[id] ?? 'info', tier, 0, 0, 1);
   return `<svg viewBox="0 0 120 126" width="${px}" height="${Math.round(px * 1.05)}">${inked(s.out.join(''))}</svg>`;
+}
+
+/**
+ * What is to be seen on a card: each of its glyphs as a small picture, with
+ * the words of the design language for it. Glyphs that say the same come once.
+ * @param {string} id @returns {{ svg: string, text: string }[]}
+ */
+export function cardParts(id) {
+  /** @type {{ svg: string, text: string }[]} */
+  const parts = [];
+  for (const token of (CARD[id] ?? 'info').split(' ')) {
+    const text = describeToken(token);
+    if (parts.some((p) => p.text === text)) continue;
+    const s = /** @type {any} */ (new Sketch(`part:${token}`, 60, 60));
+    drawToken(s, token, 30, 30, 19);
+    parts.push({ svg: `<svg viewBox="0 0 60 60" aria-hidden="true">${inked(s.out.join(''))}</svg>`, text });
+  }
+  return parts;
 }
