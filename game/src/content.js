@@ -95,6 +95,62 @@ const tdecl = (t) => `template <class T> struct ${t.name} { T value; };`;
 /** The member loop over a class: its two lines. @param {string} of the bubble of the class */
 const memberLoop = (of) => ['  template for (constexpr std::meta::info m :', `      std::define_static_array(nonstatic_data_members_of(${of}, key)))`];
 
+/** A namespace with two types, one variable and three functions. */
+const YARDS = [
+  { ns: 'shop', types: ['Crate', 'Lid'], v: 'total', fns: ['add', 'cut', 'sort'] },
+  { ns: 'yard', types: ['Plank', 'Beam'], v: 'stock', fns: ['saw', 'plane', 'stack'] },
+  { ns: 'store', types: ['Shelf', 'Hook'], v: 'count', fns: ['fill', 'tidy', 'label'] },
+];
+/** @param {typeof YARDS[number]} y */
+const yard = (y) => `namespace ${y.ns} {\n  struct ${y.types[0]} { int id; };\n  struct ${y.types[1]} { };\n  int ${y.v} = 0;\n`
+  + `  int ${y.fns[0]}(int a, int b);\n  int ${y.fns[1]}(int a);\n  int ${y.fns[2]}(int a);\n}`;
+const ALIASES = [{ a: 'Coord', t: 'int' }, { a: 'Weight', t: 'double' }, { a: 'Flag', t: 'bool' }];
+const FUNCS = [
+  { f: 'add', ret: 'int', decl: 'constexpr int add(int a, int b = 2) { return a + b; }', params: [['int', 'a', false], ['int', 'b', true]] },
+  { f: 'cut', ret: 'double', decl: 'constexpr double cut(double length, int pieces = 2) { return length / pieces; }',
+    params: [['double', 'length', false], ['int', 'pieces', true]] },
+  { f: 'fits', ret: 'bool', decl: 'constexpr bool fits(int width, long height, char grade = 1) { return width * height < grade; }',
+    params: [['int', 'width', false], ['long', 'height', false], ['char', 'grade', true]] },
+];
+const ORDINAL = ['first', 'second', 'third'];
+/** Classes with one or two bases. */
+const FAMILIES = [
+  { cls: 'Robot', bases: ['Base'], fields: ['power', 'speed'] },
+  { cls: 'Saw', bases: ['Tool'], fields: ['teeth'] },
+  { cls: 'Drill', bases: ['Machine', 'Named'], fields: ['depth', 'speed'] },
+  { cls: 'Wheel', bases: ['Part', 'Tagged'], fields: ['spokes'] },
+];
+/** @param {typeof FAMILIES[number]} f */
+const fdecl = (f) => `${f.bases.map((b, i) => `struct ${b} { int ${i ? 'tag' : 'id'}; };`).join('\n')}\n`
+  + `struct ${f.cls} : ${f.bases.join(', ')} { ${f.fields.map((n) => `int ${n};`).join(' ')} };`;
+/** Classes with one data member and two member functions. */
+const MACHINES = [
+  { name: 'Robot', field: 'power', init: '1', fns: ['boost', 'rest'] },
+  { name: 'Lathe', field: 'speed', init: '3', fns: ['spin', 'slow'] },
+  { name: 'Press', field: 'force', init: '9', fns: ['push', 'lift'] },
+];
+/** @param {typeof MACHINES[number]} m @param {boolean} [ctor] with a constructor that somebody wrote */
+const mdecl = (m, ctor = false) => `struct ${m.name} {\n  int ${m.field} = ${m.init};\n`
+  + (ctor ? `  constexpr ${m.name}(int v) : ${m.field}(v) {}\n` : '')
+  + `  constexpr int ${m.fns[0]}(int n) const { return ${m.field} + n; }\n  constexpr int ${m.fns[1]}(int n) const { return ${m.field} - n; }\n};`;
+const OWN_HEAD = 'consteval std::size_t own_functions(std::meta::info type) {\n  return std::ranges::count_if(members_of(type, key), [](std::meta::info m) {';
+const PAIR = 'template <class A, class B> struct Pair { A first; B second; };';
+const SAMPLE = { int: '7', double: '2.5', char: "'x'", long: '7', float: '2.5f', bool: 'true' };
+const TT_HEAD = 'consteval std::meta::info tuple_of_members(std::meta::info type) {\n  std::vector<std::meta::info> types;';
+const TT_LOOP = '  for (std::meta::info m : nonstatic_data_members_of(type, key)) types.push_back(type_of(m));';
+const TT_RET = '  return substitute(^^std::tuple, types);';
+/** @param {typeof STRUCTS[number]} s */
+const tupleOf = (s) => `std::tuple<${s.fields.map(([t]) => t).join(', ')}>`;
+/** Aggregates with two members that have defaults. */
+const OPTS = [
+  { name: 'Options', a: 'width', aT: 'int', aD: '0', aS: '40', b: 'bold', bT: 'bool', bD: 'false', bS: 'true' },
+  { name: 'Label', a: 'size', aT: 'int', aD: '12', aS: '18', b: 'italic', bT: 'bool', bD: 'false', bS: 'true' },
+  { name: 'Cut', a: 'depth', aT: 'int', aD: '1', aS: '5', b: 'angle', bT: 'int', bD: '90', bS: '45' },
+];
+/** @param {typeof OPTS[number]} o */
+const odecl = (o) => `struct ${o.name} { ${o.aT} ${o.a} = ${o.aD}; ${o.bT} ${o.b} = ${o.bD}; };`;
+const SPECS = [['int', 'width'], ['double', 'weight'], ['bool', 'sealed'], ['char', 'grade']];
+
 // ---- lessons ---------------------------------------------------------------
 /** @type {Record<string, string[]>} */
 export const LESSONS = {
@@ -228,6 +284,68 @@ export const LESSONS = {
     '^^ takes the name of a template too. ^^Box is the template itself: the stencil, not something cut with it.',
     '^^Box<int> is one specialization, a class like any other. The two bubbles are different.',
     'Function templates are the same: ^^twice is the template, ^^twice<int> is one function.',
+  ],  'kinds-basic': [
+    'A bubble can hold many kinds of things. A handful of tools tell which: is_type, is_variable, is_function, is_namespace.',
+    'Each takes a bubble and answers true or false. is_type says yes to a class, to an enum and to int alike.',
+    'They are the tests to hand to count_if or filter when a list holds mixed things, as the list of members_of does.',
+  ],
+  'kinds-alias': [
+    'An alias is a thing of its own. After using Coord = int; the bubble ^^Coord holds the alias, not int. So ^^Coord == ^^int is false.',
+    'is_type_alias tells an alias from the real thing. is_type still says yes: an alias of a type counts as a type.',
+    'dealias peels the alias off, all layers at once, and hands back what is underneath. On a thing that is no alias it changes nothing.',
+    'Namespaces have aliases too: is_namespace_alias asks, and dealias peels again.',
+  ],
+  'parent-of': [
+    'parent_of goes one step outward: from a member to its class, from a class or a variable to the namespace it is declared in.',
+    'The steps end at the global namespace, written ^^::. It has no parent, and asking for it is an error. has_parent asks first.',
+    'A thing that is declared nowhere, such as int, has no parent either.',
+  ],
+  'type-of': [
+    'type_of hands back the type of a thing, as a bubble: of a variable, of a data member, of an enumerator.',
+    'The type of a function is its whole signature. For int add(int, int) it is ^^int(int, int), not ^^int.',
+    'A type has no type. type_of(^^int) is an error.',
+  ],
+  'function-parts': [
+    'A function comes apart. return_type_of hands back what comes out. parameters_of lists what goes in, one bubble for each parameter.',
+    'A parameter bubble answers type_of and identifier_of, like a variable.',
+    'has_default_argument tells whether the caller may leave the parameter out.',
+  ],
+  'bases-of': [
+    'bases_of lists the direct bases of a class. It opens the class, so it takes a key.',
+    'What it lists are not the base classes. Each bubble holds a relationship: "Robot derives from Base". That is why bases_of(^^Robot, key)[0] == ^^Base is false.',
+    'type_of gets from the relationship to the base class. The relationship itself knows more, for instance whether it is public or virtual.',
+    'subobjects_of lists both together: first the bases, then the data members.',
+  ],
+  'member-functions': [
+    'members_of lists every function of a class: the ones you wrote, and the constructors, the destructor and the assignment operators that the compiler added.',
+    'is_function says yes to all of them. is_special_member_function says yes to the six that every class has: default, copy and move constructor, copy and move assignment, destructor.',
+    'A constructor that takes arguments of your own is not special. is_constructor catches it. To keep only the functions that are called by name, leave out both.',
+  ],
+  'template-parts': [
+    'A specialization such as Box<int> comes apart into the template and its arguments.',
+    'template_of hands back the stencil: ^^Box. template_arguments_of lists what filled the holes, one bubble each.',
+    'has_template_arguments asks first. The stencil alone has none, and a plain class has none. Asking those for their arguments is an error.',
+  ],
+  'substitute': [
+    'substitute is the opposite of taking apart: it fills a template with arguments and hands back the specialization. substitute(^^Box, {^^int}) is ^^Box<int>.',
+    'Its use: inside a consteval function the argument is only a bubble in a parameter. Box<t> cannot be written there, and a parameter cannot be spliced. substitute builds the class from the bubbles.',
+    'The arguments are a list, so a vector that was filled in a loop works too. can_substitute asks first whether the arguments fit.',
+  ],
+  'members-to-tuple': [
+    'Two tools together turn a class into a tuple type: collect type_of of every data member in a vector, then substitute the vector into std::tuple.',
+    'The result is a bubble. Spliced with typename [: ... :] it is a type like any other.',
+    'This is the pattern behind most generated types: walk the members, collect bubbles, substitute.',
+  ],
+  'designated-init': [
+    'Since C++20 an aggregate can be initialized by naming its members: Options o{.bold = true};',
+    'A member that is not named keeps its default member initializer, or is set to zero.',
+    'Unlike in C, the names must come in the order of the declaration.',
+    'Some tools of reflection take their options this way, which is why it is taught here.',
+  ],
+  'data-member-spec': [
+    'A class can be built at compile time. The first step is a description of each member it shall have.',
+    'data_member_spec(^^int, {.name = "width"}) writes such a description: the type as a bubble, then options that are given by name.',
+    'The result is a bubble that holds a description, not a member. is_data_member_spec says yes to it. type_of and identifier_of read it.',
   ],
 };
 
@@ -1302,6 +1420,705 @@ export const TEMPLATES = {
       }),
     },
   ],
+  'kinds-basic': [
+    {
+      form: 'predict',
+      vary: WORLDS.flatMap((w) => [
+        { w, tool: 'is_type', thing: `${w.ns}::${w.cls}`, kind: 'a class, and a class is a type', yes: true },
+        { w, tool: 'is_type', thing: `${w.ns}::${w.v}`, kind: 'a variable', yes: false },
+        { w, tool: 'is_variable', thing: `${w.ns}::${w.v}`, kind: 'a variable', yes: true },
+        { w, tool: 'is_function', thing: `${w.ns}::${w.cls}`, kind: 'a class', yes: false },
+        { w, tool: 'is_namespace', thing: w.ns, kind: 'a namespace', yes: true },
+        { w, tool: 'is_variable', thing: `${w.ns}::${w.f}`, kind: 'a function', yes: false },
+      ]),
+      make: ({ w, tool, thing, kind, yes }) => ({
+        ask: `Does ${tool} say yes to this bubble? Answer true or false.`,
+        before: world(w),
+        pre: `static_assert(${tool}(^^${thing}) == `, post: ');',
+        answer: String(yes),
+        hints: [`${thing} is ${kind}.`, String(yes)],
+      }),
+    },
+    {
+      form: 'fill',
+      vary: WORLDS.flatMap((w) => [
+        { w, tool: 'is_type', thing: `${w.ns}::${w.cls}`, kind: 'a type' },
+        { w, tool: 'is_variable', thing: `${w.ns}::${w.v}`, kind: 'a variable' },
+        { w, tool: 'is_function', thing: `${w.ns}::${w.f}`, kind: 'a function' },
+        { w, tool: 'is_namespace', thing: w.ns, kind: 'a namespace' },
+      ]),
+      make: ({ w, tool, thing, kind }) => ({
+        ask: `Which tool says yes to ${kind}, as ${thing} is one? Name it.`,
+        before: world(w),
+        pre: 'static_assert(', post: `(^^${thing}));`,
+        answer: tool,
+        hints: ['The tools are named after the kind they look for: is_ and the kind.', tool],
+      }),
+    },
+    {
+      form: 'write',
+      vary: YARDS.flatMap((y) => [
+        { y, tool: 'is_type', kind: 'types', n: 2 },
+        { y, tool: 'is_variable', kind: 'variables', n: 1 },
+        { y, tool: 'is_function', kind: 'functions', n: 3 },
+      ]),
+      make: ({ y, tool, kind, n }) => ({
+        ask: `How many ${kind} are declared in ${y.ns}? Hand count_if the right test.`,
+        includes: ['<algorithm>'],
+        before: `${yard(y)}\n${KEY}`,
+        pre: `constexpr std::size_t n = std::ranges::count_if(members_of(^^${y.ns}, key), `, post: ');',
+        after: `static_assert(n == ${n});`,
+        answer: `std::meta::${tool}`,
+        hints: ['The test is one of the kind tools. It is passed along, not called, so write std::meta:: in front.', `std::meta::${tool}`],
+      }),
+    },
+    {
+      form: 'fix',
+      vary: WORLDS.flatMap((w) => [
+        { w, thing: `${w.ns}::${w.f}`, wrong: 'is_variable', right: 'is_function', why: `${w.f} is not a variable: it takes arguments.` },
+        { w, thing: w.ns, wrong: 'is_type', right: 'is_namespace', why: `${w.ns} is not a type: things are declared inside it.` },
+      ]),
+      make: ({ w, thing, wrong, right, why }) => ({
+        ask: `${why} Ask the question that fits.`,
+        before: world(w),
+        start: `static_assert(${wrong}(^^${thing}));`,
+        answer: `static_assert(${right}(^^${thing}));`,
+        hints: ['Look at how it is declared above.', right],
+      }),
+    },
+  ],
+
+  'kinds-alias': [
+    {
+      form: 'predict',
+      vary: ALIASES.flatMap(({ a, t }) => [
+        { a, t, expr: `^^${a} == ^^${t}`, yes: false, hint: 'The alias is a thing of its own.' },
+        { a, t, expr: `dealias(^^${a}) == ^^${t}`, yes: true, hint: 'dealias peels the alias off.' },
+        { a, t, expr: `is_type_alias(^^${t})`, yes: false, hint: `${t} is the real thing.` },
+        { a, t, expr: `is_type(^^${a})`, yes: true, hint: 'An alias of a type counts as a type.' },
+      ]),
+      make: ({ a, t, expr, yes, hint }) => ({
+        ask: 'Does this hold? Answer true or false.',
+        before: `using ${a} = ${t};`,
+        pre: `static_assert((${expr}) == `, post: ');',
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'fill', vary: ALIASES, make: ({ a, t }) => ({
+        ask: 'Peel the alias off, so that the comparison holds. Name the tool.',
+        before: `using ${a} = ${t};`,
+        pre: 'static_assert(', post: `(^^${a}) == ^^${t});`,
+        answer: 'dealias',
+        hints: ['One tool hands back what is under an alias.', 'dealias'],
+      }),
+    },
+    {
+      form: 'write', vary: ALIASES, make: ({ a, t }) => ({
+        ask: 'Is the thing in the bubble only another name for a type? Write the test.',
+        before: `using ${a} = ${t};`,
+        pre: 'consteval bool nickname(std::meta::info r) { return ', post: '; }',
+        after: `static_assert(nickname(^^${a}));\nstatic_assert(!nickname(^^${t}));`,
+        answer: 'is_type_alias(r)',
+        hints: ['One tool says yes to an alias of a type and no to the type itself.', 'is_type_alias'],
+      }),
+    },
+    {
+      form: 'fix', vary: ALIASES, make: ({ a, t }) => ({
+        ask: `${a} is ${t}, and still this fails. Compare what is under the alias.`,
+        before: `using ${a} = ${t};`,
+        start: `static_assert(^^${a} == ^^${t});`,
+        answer: `static_assert(dealias(^^${a}) == ^^${t});`,
+        hints: ['The bubble on the left holds the alias. Peel it off first.', 'dealias'],
+      }),
+    },
+    {
+      form: 'write', vary: WORLDS, make: (w) => ({
+        ask: 'What is under this namespace alias? Put it in a bubble.',
+        before: `${world(w)}\nnamespace ${w.ns.slice(0, 2)} = ${w.ns};\nstatic_assert(is_namespace_alias(^^${w.ns.slice(0, 2)}));`,
+        pre: `static_assert(dealias(^^${w.ns.slice(0, 2)}) == `, post: ');',
+        answer: `^^${w.ns}`,
+        hints: ['Under the alias is the namespace it was made for.', `^^ and the name of the namespace`],
+      }),
+    },
+  ],
+
+  'parent-of': [
+    {
+      form: 'write',
+      vary: WORLDS.flatMap((w) => [
+        { w, thing: `${w.ns}::${w.cls}::id`, parent: `^^${w.ns}::${w.cls}` },
+        { w, thing: `${w.ns}::${w.cls}`, parent: `^^${w.ns}` },
+        { w, thing: `${w.ns}::${w.v}`, parent: `^^${w.ns}` },
+        { w, thing: `${w.ns}::${w.f}`, parent: `^^${w.ns}` },
+        { w, thing: w.ns, parent: '^^::' },
+      ]),
+      make: ({ w, thing, parent }) => ({
+        ask: `Where is ${thing} declared? Put its parent in a bubble.`,
+        before: world(w),
+        pre: `static_assert(parent_of(^^${thing}) == `, post: ');',
+        answer: parent,
+        hints: parent === '^^::'
+          ? ['Around it is only the global namespace.', '^^::']
+          : ['One step outward: the class or the namespace right around it.', '^^ and the name of what is around it'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: WORLDS.flatMap((w) => [
+        { w, thing: '::', yes: false, hint: 'The global namespace is the outermost thing.' },
+        { w, thing: w.ns, yes: true, hint: 'The namespace is declared in the global namespace.' },
+        { w, thing: 'int', yes: false, hint: 'int is declared nowhere.' },
+        { w, thing: `${w.ns}::${w.cls}::id`, yes: true, hint: 'A member is declared in its class.' },
+      ]),
+      make: ({ w, thing, yes, hint }) => ({
+        ask: 'Does this thing have a parent? Answer true or false.',
+        before: world(w),
+        pre: `static_assert(has_parent(^^${thing}) == `, post: ');',
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'write', vary: WORLDS, make: (w) => ({
+        ask: 'Is the thing declared directly in that place? Write the test.',
+        before: `${world(w)}\nconsteval bool lives_in(std::meta::info what, std::meta::info where) {`,
+        pre: '  return ', post: ';',
+        after: `}\nstatic_assert(lives_in(^^${w.ns}::${w.v}, ^^${w.ns}));\nstatic_assert(!lives_in(^^${w.ns}::${w.cls}::id, ^^${w.ns}));`,
+        answer: 'parent_of(what) == where',
+        hints: ['Go one step outward from the thing and compare.', 'parent_of'],
+      }),
+    },
+    {
+      form: 'fix', vary: WORLDS, make: (w) => ({
+        ask: 'parent_of goes one step outward, not all the way. Name the right parent.',
+        before: world(w),
+        start: `static_assert(parent_of(^^${w.ns}::${w.cls}::id) == ^^${w.ns});`,
+        answer: `static_assert(parent_of(^^${w.ns}::${w.cls}::id) == ^^${w.ns}::${w.cls});`,
+        hints: ['The member is declared in the class. The class is declared in the namespace.', `^^${w.ns}::${w.cls}`],
+      }),
+    },
+  ],
+
+  'type-of': [
+    {
+      form: 'write', vary: MEMBERS, make: ({ s, i, f }) => ({
+        ask: `What is the type of ${s.name}::${f}? Put it in a bubble.`,
+        before: decl(s),
+        pre: `static_assert(type_of(^^${s.name}::${f}) == `, post: ');',
+        answer: `^^${s.fields[i][0]}`,
+        hints: ['Read the type off the declaration above.', '^^ and the type'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: [
+        ...ENUMS.flatMap((e) => [
+          { before: edecl(e), expr: `type_of(^^${e.name}::${e.items[0]}) == ^^${e.name}`, yes: true, hint: 'The type of an enumerator is its enum.' },
+          { before: edecl(e), expr: `type_of(^^${e.name}::${e.items[0]}) == ^^int`, yes: false, hint: 'The type of an enumerator is its enum.' },
+        ]),
+        ...WORLDS.flatMap((w) => [
+          { before: world(w), expr: `type_of(^^${w.ns}::${w.f}) == ^^int(int, int)`, yes: true, hint: 'The type of a function is its whole signature.' },
+          { before: world(w), expr: `type_of(^^${w.ns}::${w.f}) == ^^int`, yes: false, hint: 'The type of a function is its whole signature.' },
+        ]),
+      ],
+      make: ({ before, expr, yes, hint }) => ({
+        ask: 'Is this the type? Answer true or false.',
+        before,
+        pre: `static_assert((${expr}) == `, post: ');',
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'write',
+      vary: [{ s: STRUCTS[0], t: 'int', n: 2 }, { s: STRUCTS[2], t: 'double', n: 1 }, { s: STRUCTS[3], t: 'bool', n: 1 }, { s: STRUCTS[4], t: 'double', n: 2 }],
+      make: ({ s, t, n }) => ({
+        ask: `How many members of ${s.name} have the type ${t}? Write the test for one member.`,
+        includes: ['<algorithm>'],
+        before: `${decl(s)}\n${KEY}\nconsteval std::size_t count_of(std::meta::info cls, std::meta::info t) {\n`
+          + '  return std::ranges::count_if(nonstatic_data_members_of(cls, key),',
+        pre: '      [=](std::meta::info m) { return ', post: '; });',
+        after: `}\nstatic_assert(count_of(^^${s.name}, ^^${t}) == ${n});\nstatic_assert(count_of(^^${s.name}, ^^char) == 0);`,
+        answer: 'type_of(m) == t',
+        hints: ['Ask the member for its type and compare it with the bubble t.', 'type_of'],
+      }),
+    },
+    {
+      form: 'fix', vary: WORLDS, make: (w) => ({
+        ask: 'The type of a function is more than what it hands back. Write the whole type.',
+        before: world(w),
+        start: `static_assert(type_of(^^${w.ns}::${w.f}) == ^^int);`,
+        answer: `static_assert(type_of(^^${w.ns}::${w.f}) == ^^int(int, int));`,
+        hints: ['The parameters belong to the type: result, then the parameter types in parentheses.', '^^int(int, int)'],
+      }),
+    },
+  ],
+
+  'function-parts': [
+    {
+      form: 'fill', vary: FUNCS, make: (fn) => ({
+        ask: `What comes out of ${fn.f}? Name the tool that asks.`,
+        before: fn.decl,
+        pre: 'static_assert(', post: `(^^${fn.f}) == ^^${fn.ret});`,
+        answer: 'return_type_of',
+        hints: ['Not the whole type of the function, only the type of what it returns.', 'return_type_of'],
+      }),
+    },
+    {
+      form: 'predict', vary: FUNCS, make: (fn) => ({
+        ask: `How many parameters does the list hold for ${fn.f}?`,
+        before: fn.decl,
+        pre: `static_assert(parameters_of(^^${fn.f}).size() == `, post: ');',
+        answer: String(fn.params.length),
+        hints: ['A parameter with a default argument is a parameter too.', String(fn.params.length)],
+      }),
+    },
+    {
+      form: 'write',
+      vary: FUNCS.flatMap((fn) => fn.params.map((p, i) => ({ fn, name: p[1], i }))),
+      make: ({ fn, name, i }) => ({
+        ask: `Take the parameter ${name} from the list of parameters of ${fn.f}.`,
+        before: fn.decl,
+        pre: 'static_assert(identifier_of(', post: `) == "${name}");`,
+        answer: `parameters_of(^^${fn.f})[${i}]`,
+        hints: ['The list is a vector: the first parameter is at [0].', 'parameters_of'],
+      }),
+    },
+    {
+      form: 'write',
+      vary: FUNCS.flatMap((fn) => [0, fn.params.length - 1].map((i) => ({ fn, i }))),
+      make: ({ fn, i }) => ({
+        ask: `What is the type of the ${ORDINAL[i]} parameter of ${fn.f}? Put it in a bubble.`,
+        before: fn.decl,
+        pre: `static_assert(type_of(parameters_of(^^${fn.f})[${i}]) == `, post: ');',
+        answer: `^^${fn.params[i][0]}`,
+        hints: ['Read it off the declaration above.', '^^ and the type'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: FUNCS.flatMap((fn) => fn.params.map((p, i) => ({ fn, i, yes: p[2] }))),
+      make: ({ fn, i, yes }) => ({
+        ask: `May a caller leave the ${ORDINAL[i]} parameter out? Answer true or false.`,
+        before: fn.decl,
+        pre: `static_assert(has_default_argument(parameters_of(^^${fn.f})[${i}]) == `, post: ');',
+        answer: String(yes),
+        hints: ['Look for an = in the parameter list.', String(yes)],
+      }),
+    },
+    {
+      form: 'fix', vary: FUNCS, make: (fn) => ({
+        ask: 'Only what comes out is wanted here, not the whole type of the function. Change the tool.',
+        before: fn.decl,
+        start: `static_assert(type_of(^^${fn.f}) == ^^${fn.ret});`,
+        answer: `static_assert(return_type_of(^^${fn.f}) == ^^${fn.ret});`,
+        hints: ['type_of hands back the whole signature. Another tool hands back the result alone.', 'return_type_of'],
+      }),
+    },
+  ],
+
+  'bases-of': [
+    {
+      form: 'predict', vary: FAMILIES, make: (f) => ({
+        ask: `How many direct bases does the list hold for ${f.cls}?`,
+        before: `${fdecl(f)}\n${KEY}`,
+        pre: `static_assert(bases_of(^^${f.cls}, key).size() == `, post: ');',
+        answer: String(f.bases.length),
+        hints: ['Count the names after the colon.', String(f.bases.length)],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: FAMILIES.flatMap((f) => [
+        { f, expr: `bases_of(^^${f.cls}, key)[0] == ^^${f.bases[0]}`, yes: false, hint: 'The list holds relationships, not classes.' },
+        { f, expr: `type_of(bases_of(^^${f.cls}, key)[0]) == ^^${f.bases[0]}`, yes: true, hint: 'type_of gets from the relationship to the base class.' },
+      ]),
+      make: ({ f, expr, yes, hint }) => ({
+        ask: 'Does this hold? Answer true or false.',
+        before: `${fdecl(f)}\n${KEY}`,
+        pre: `static_assert((${expr}) == `, post: ');',
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'fill',
+      vary: FAMILIES.flatMap((f) => f.bases.map((b, i) => ({ f, b, i }))),
+      make: ({ f, b, i }) => ({
+        ask: 'Get from the relationship to the base class. Name the tool.',
+        before: `${fdecl(f)}\n${KEY}`,
+        pre: 'static_assert(', post: `(bases_of(^^${f.cls}, key)[${i}]) == ^^${b});`,
+        answer: 'type_of',
+        hints: ['The base class is the type of the base subobject.', 'type_of'],
+      }),
+    },
+    {
+      form: 'predict', vary: FAMILIES, make: (f) => ({
+        ask: `Bases and data members together: how many subobjects does ${f.cls} have?`,
+        before: `${fdecl(f)}\n${KEY}`,
+        pre: `static_assert(subobjects_of(^^${f.cls}, key).size() == `, post: ');',
+        answer: String(f.bases.length + f.fields.length),
+        hints: ['Only direct bases and the members of the class itself count, not what is inside a base.', String(f.bases.length + f.fields.length)],
+      }),
+    },
+    {
+      form: 'fix', vary: FAMILIES, make: (f) => ({
+        ask: `The list holds relationships, not classes, so this fails. Get to the class ${f.bases[0]}.`,
+        before: `${fdecl(f)}\n${KEY}`,
+        start: `static_assert(bases_of(^^${f.cls}, key)[0] == ^^${f.bases[0]});`,
+        answer: `static_assert(type_of(bases_of(^^${f.cls}, key)[0]) == ^^${f.bases[0]});`,
+        hints: ['Ask the relationship for its type.', 'type_of'],
+      }),
+    },
+  ],
+
+  'member-functions': [
+    {
+      form: 'write', vary: MACHINES, make: (m) => ({
+        ask: 'Count only the functions somebody wrote. The ones every class has must stay out.',
+        includes: ['<algorithm>'],
+        before: `${mdecl(m)}\n${KEY}\n${OWN_HEAD}`,
+        pre: '    return is_function(m) && ', post: ';',
+        after: `  });\n}\nstatic_assert(own_functions(^^${m.name}) == 2);`,
+        answer: '!is_special_member_function(m)',
+        hints: ['One tool says yes to constructors, destructor and assignments that every class has. Turn it round with !.', 'is_special_member_function'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: MACHINES.flatMap((m) => [
+        { m, tool: 'is_constructor', what: 'constructors', n: 3, hint: 'Nobody wrote one, so the compiler added a default, a copy and a move constructor.' },
+        { m, tool: 'is_destructor', what: 'destructors', n: 1, hint: 'Every class has exactly one.' },
+        { m, tool: 'is_special_member_function', what: 'special member functions', n: 6, hint: 'Three constructors, two assignments, one destructor.' },
+      ]),
+      make: ({ m, tool, what, n, hint }) => ({
+        ask: `How many ${what} does members_of list for ${m.name}?`,
+        includes: ['<algorithm>'],
+        before: `${mdecl(m)}\n${KEY}\nconstexpr std::size_t n =\n    std::ranges::count_if(members_of(^^${m.name}, key), std::meta::${tool});`,
+        pre: 'static_assert(n == ', post: ');',
+        answer: String(n),
+        hints: [hint, String(n)],
+      }),
+    },
+    {
+      form: 'fix', vary: MACHINES, make: (m) => ({
+        ask: `The count comes out as 3: the data member ${m.field} is counted too. Let only functions through.`,
+        includes: ['<algorithm>'],
+        before: `${mdecl(m)}\n${KEY}\n${OWN_HEAD}`,
+        start: '    return !is_special_member_function(m);',
+        after: `  });\n}\nstatic_assert(own_functions(^^${m.name}) == 2);`,
+        answer: '    return is_function(m) && !is_special_member_function(m);',
+        hints: ['members_of lists data members as well. Add a test that only functions pass.', 'is_function'],
+      }),
+    },
+    {
+      form: 'fix', vary: MACHINES, make: (m) => ({
+        ask: `The count comes out as 3: the constructor ${m.name}(int) is not special, so it slips through. Keep it out.`,
+        includes: ['<algorithm>'],
+        before: `${mdecl(m, true)}\n${KEY}\n${OWN_HEAD}`,
+        start: '    return is_function(m) && !is_special_member_function(m);',
+        after: `  });\n}\nstatic_assert(own_functions(^^${m.name}) == 2);`,
+        answer: '    return is_function(m) && !is_special_member_function(m) && !is_constructor(m);',
+        hints: ['Special are only the constructors every class has. One tool says yes to every constructor.', 'is_constructor'],
+      }),
+    },
+    {
+      form: 'fill', vary: MACHINES, make: (m) => ({
+        ask: `${m.name} has three constructors, though nobody wrote one. Hand count_if the test that finds them.`,
+        includes: ['<algorithm>'],
+        before: `${mdecl(m)}\n${KEY}`,
+        pre: `constexpr std::size_t n = std::ranges::count_if(members_of(^^${m.name}, key), `, post: ');',
+        after: 'static_assert(n == 3);',
+        answer: 'std::meta::is_constructor',
+        hints: ['The test is a tool, passed along by its full name.', 'std::meta::is_constructor'],
+      }),
+    },
+  ],
+
+  'template-parts': [
+    {
+      form: 'fill', vary: TPLS, make: (t) => ({
+        ask: 'Which stencil was this class cut with? Name the tool that asks.',
+        before: tdecl(t),
+        pre: 'static_assert(', post: `(^^${t.name}<${t.arg}>) == ^^${t.name});`,
+        answer: 'template_of',
+        hints: ['It hands back the template of a specialization.', 'template_of'],
+      }),
+    },
+    {
+      form: 'write',
+      vary: [
+        ...TPLS.flatMap((t) => [{ before: tdecl(t), spec: `${t.name}<${t.arg}>`, i: 0, a: t.arg }, { before: tdecl(t), spec: `${t.name}<${t.other}>`, i: 0, a: t.other }]),
+        { before: PAIR, spec: 'Pair<int, char>', i: 1, a: 'char' },
+        { before: PAIR, spec: 'Pair<double, bool>', i: 0, a: 'double' },
+        { before: PAIR, spec: 'Pair<long, float>', i: 1, a: 'float' },
+      ],
+      make: ({ before, spec, i, a }) => ({
+        ask: `What filled the ${ORDINAL[i]} hole of ${spec}? Put it in a bubble.`,
+        before,
+        pre: `static_assert(template_arguments_of(^^${spec})[${i}] == `, post: ');',
+        answer: `^^${a}`,
+        hints: ['The arguments are listed in the order they are written between < and >.', '^^ and the type'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: [
+        ...TPLS.flatMap((t) => [
+          { before: tdecl(t), thing: `${t.name}<${t.arg}>`, yes: true, hint: 'A specialization has its arguments.' },
+          { before: tdecl(t), thing: t.name, yes: false, hint: 'The stencil alone: its holes are not filled.' },
+        ]),
+        ...[STRUCTS[0], STRUCTS[1]].map((s) => ({ before: decl(s), thing: s.name, yes: false, hint: 'A plain class was not cut with a stencil.' })),
+      ],
+      make: ({ before, thing, yes, hint }) => ({
+        ask: 'Does this thing have template arguments? Answer true or false.',
+        before,
+        pre: `static_assert(has_template_arguments(^^${thing}) == `, post: ');',
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: [['int', 'char'], ['int', 'char', 'bool'], ['double'], ['int', 'long', 'char', 'bool']],
+      make: (args) => ({
+        ask: 'How many template arguments does the list hold?',
+        includes: ['<tuple>'],
+        pre: `static_assert(template_arguments_of(^^std::tuple<${args.join(', ')}>).size() == `, post: ');',
+        answer: String(args.length),
+        hints: ['One bubble for each type between < and >.', String(args.length)],
+      }),
+    },
+    {
+      form: 'fix', vary: TPLS, make: (t) => ({
+        ask: `The stencil alone has no arguments. Ask ${t.name}<${t.arg}> instead.`,
+        before: tdecl(t),
+        start: `constexpr std::size_t n = template_arguments_of(^^${t.name}).size();`,
+        after: 'static_assert(n == 1);',
+        answer: `constexpr std::size_t n = template_arguments_of(^^${t.name}<${t.arg}>).size();`,
+        hints: ['Only a specialization has arguments: say which one.', `^^${t.name}<${t.arg}>`],
+      }),
+    },
+  ],
+
+  'substitute': [
+    {
+      form: 'write',
+      vary: TPLS.flatMap((t) => [{ t, a: t.arg }, { t, a: t.other }]),
+      make: ({ t, a }) => ({
+        ask: `Build ${t.name}<${a}> from the stencil and a bubble that holds ${a}.`,
+        before: tdecl(t),
+        pre: 'static_assert(', post: ` == ^^${t.name}<${a}>);`,
+        answer: `substitute(^^${t.name}, {^^${a}})`,
+        uses: ['substitute'],
+        hints: ['One tool fills a template: first the template, then the list of arguments in braces.', 'substitute'],
+      }),
+    },
+    {
+      form: 'write', vary: TPLS, make: (t) => ({
+        ask: 'The argument arrives as a bubble in a parameter. Fill the stencil with it.',
+        before: `${tdecl(t)}\nconsteval std::meta::info filled(std::meta::info t) {`,
+        pre: '  return ', post: ';',
+        after: `}\nstatic_assert(filled(^^${t.arg}) == ^^${t.name}<${t.arg}>);\nstatic_assert(filled(^^${t.other}) == ^^${t.name}<${t.other}>);`,
+        answer: `substitute(^^${t.name}, {t})`,
+        hints: ['The list of arguments holds bubbles. t is one already.', 'substitute'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: [
+        ...TPLS.flatMap((t) => [
+          { before: tdecl(t), call: `^^${t.name}, {^^${t.arg}}`, yes: true, hint: 'One hole, one argument.' },
+          { before: tdecl(t), call: `^^${t.name}, {^^${t.arg}, ^^${t.other}}`, yes: false, hint: 'One hole, two arguments.' },
+        ]),
+        { before: PAIR, call: '^^Pair, {^^int}', yes: false, hint: 'Two holes, one argument.' },
+        { before: PAIR, call: '^^Pair, {^^int, ^^char}', yes: true, hint: 'Two holes, two arguments.' },
+      ],
+      make: ({ before, call, yes, hint }) => ({
+        ask: 'Do these arguments fit the stencil? Answer true or false.',
+        before,
+        pre: `static_assert(can_substitute(${call}) == `, post: ');',
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'fix', vary: TPLS, make: (t) => ({
+        ask: 'A parameter cannot be spliced. Build the class from the bubble instead.',
+        before: tdecl(t),
+        start: `consteval std::meta::info filled(std::meta::info t) { return ^^${t.name}<typename [:t:]>; }`,
+        after: `static_assert(filled(^^${t.arg}) == ^^${t.name}<${t.arg}>);`,
+        answer: `consteval std::meta::info filled(std::meta::info t) { return substitute(^^${t.name}, {t}); }`,
+        hints: ['A splice needs a constant, and t is not one inside the function. One tool takes the bubble as it is.', 'substitute'],
+      }),
+    },
+    {
+      form: 'write', vary: TPLS, make: (t) => ({
+        ask: `Fill the stencil ${t.name} with ${t.arg}, and an object of the result is made.`,
+        before: tdecl(t),
+        pre: 'constexpr typename [:', post: `:] made{${SAMPLE[/** @type {keyof typeof SAMPLE} */ (t.arg)]}};`,
+        after: `static_assert(made.value == ${SAMPLE[/** @type {keyof typeof SAMPLE} */ (t.arg)]});`,
+        answer: `substitute(^^${t.name}, {^^${t.arg}})`,
+        uses: ['substitute'],
+        hints: ['The splice wants a bubble that holds the finished class.', 'substitute'],
+      }),
+    },
+  ],
+
+  'members-to-tuple': [
+    {
+      form: 'write', vary: STRUCTS, make: (s) => ({
+        ask: 'A tuple is made of types. Collect the type of every member.',
+        includes: ['<tuple>', '<vector>'],
+        before: `${decl(s)}\n${KEY}\n${TT_HEAD}`,
+        pre: '  for (std::meta::info m : nonstatic_data_members_of(type, key)) types.push_back(', post: ');',
+        after: `${TT_RET}\n}\nstatic_assert(tuple_of_members(^^${s.name}) == ^^${tupleOf(s)});`,
+        answer: 'type_of(m)',
+        hints: ['m is a member. What goes into the vector is its type.', 'type_of'],
+      }),
+    },
+    {
+      form: 'write', vary: STRUCTS, make: (s) => ({
+        ask: 'The types are collected. Build the tuple type from them.',
+        includes: ['<tuple>', '<vector>'],
+        before: `${decl(s)}\n${KEY}\n${TT_HEAD}\n${TT_LOOP}`,
+        pre: '  return ', post: ';',
+        after: `}\nstatic_assert(tuple_of_members(^^${s.name}) == ^^${tupleOf(s)});`,
+        answer: 'substitute(^^std::tuple, types)',
+        hints: ['Fill the template std::tuple with the vector of bubbles.', 'substitute'],
+      }),
+    },
+    {
+      form: 'write', vary: STRUCTS, make: (s) => ({
+        ask: `Which type does the tool build for ${s.name}? Put it in a bubble.`,
+        includes: ['<tuple>', '<vector>'],
+        before: `${decl(s)}\n${KEY}\n${TT_HEAD}\n${TT_LOOP}\n${TT_RET}\n}`,
+        pre: `static_assert(tuple_of_members(^^${s.name}) == `, post: ');',
+        answer: `^^${tupleOf(s)}`,
+        hints: ['A std::tuple with the types of the members, in their order.', '^^std::tuple< ... >'],
+      }),
+    },
+    {
+      form: 'fix', vary: STRUCTS, make: (s) => ({
+        ask: 'A tuple is made of types, and this loop collects the members themselves. Repair it.',
+        includes: ['<tuple>', '<vector>'],
+        before: `${decl(s)}\n${KEY}\n${TT_HEAD}`,
+        start: '  for (std::meta::info m : nonstatic_data_members_of(type, key)) types.push_back(m);',
+        after: `${TT_RET}\n}\nstatic_assert(tuple_of_members(^^${s.name}) == ^^${tupleOf(s)});`,
+        answer: TT_LOOP,
+        hints: ['What goes into the vector must be the type of each member.', 'type_of'],
+      }),
+    },
+    {
+      form: 'write', vary: STRUCTS, make: (s) => ({
+        ask: `Make an object of the tuple type that the tool builds for ${s.name}.`,
+        includes: ['<tuple>', '<vector>'],
+        before: `${decl(s)}\n${KEY}\n${TT_HEAD}\n${TT_LOOP}\n${TT_RET}\n}`,
+        pre: 'constexpr ', post: ` as_tuple{${s.values.join(', ')}};`,
+        after: `static_assert(std::get<0>(as_tuple) == ${s.values[0]});`,
+        answer: `typename [:tuple_of_members(^^${s.name}):]`,
+        uses: ['tuple_of_members'],
+        hints: ['The tool hands back a bubble. Turn the bubble into a type.', 'typename [: ... :]'],
+      }),
+    },
+  ],
+
+  'designated-init': [
+    {
+      form: 'write', vary: OPTS, make: (o) => ({
+        ask: `Set only ${o.b} to ${o.bS}, by name. ${o.a} keeps its default.`,
+        before: odecl(o),
+        pre: `constexpr ${o.name} o{`, post: '};',
+        after: `static_assert(o.${o.a} == ${o.aD} && o.${o.b} == ${o.bS});`,
+        answer: `.${o.b} = ${o.bS}`,
+        uses: [`.${o.b}`],
+        hints: ['A dot, the name of the member, =, the value.', `.${o.b} = `],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: OPTS.flatMap((o) => [
+        { o, init: `.${o.b} = ${o.bS}`, named: o.b, other: o.a, val: o.aD },
+        { o, init: `.${o.a} = ${o.aS}`, named: o.a, other: o.b, val: o.bD },
+      ]),
+      make: ({ o, init, named, other, val }) => ({
+        ask: `Only ${named} was named. What does ${other} hold?`,
+        before: `${odecl(o)}\nconstexpr ${o.name} o{${init}};`,
+        pre: `static_assert(o.${other} == `, post: ');',
+        answer: val,
+        hints: ['A member that is not named keeps its default member initializer.', val],
+      }),
+    },
+    {
+      form: 'fix', vary: OPTS, make: (o) => ({
+        ask: 'Unlike in C, the names must come in the order of the declaration. Repair the line.',
+        before: odecl(o),
+        start: `constexpr ${o.name} o{.${o.b} = ${o.bS}, .${o.a} = ${o.aS}};`,
+        after: `static_assert(o.${o.a} == ${o.aS} && o.${o.b} == ${o.bS});`,
+        answer: `constexpr ${o.name} o{.${o.a} = ${o.aS}, .${o.b} = ${o.bS}};`,
+        hints: [`${o.a} is declared before ${o.b}.`, `.${o.a} first, then .${o.b}`],
+      }),
+    },
+    {
+      form: 'write', vary: OPTS, make: (o) => ({
+        ask: `Set ${o.a} to ${o.aS} and ${o.b} to ${o.bS}, both by name.`,
+        before: odecl(o),
+        pre: `constexpr ${o.name} o{`, post: '};',
+        after: `static_assert(o.${o.a} == ${o.aS} && o.${o.b} == ${o.bS});`,
+        answer: `.${o.a} = ${o.aS}, .${o.b} = ${o.bS}`,
+        uses: [`.${o.a}`, `.${o.b}`],
+        hints: ['Two designators with a comma between, in the order of the declaration.', `.${o.a} = , .${o.b} = `],
+      }),
+    },
+  ],
+
+  'data-member-spec': [
+    {
+      form: 'write', vary: SPECS, make: ([t, n]) => ({
+        ask: `This describes a member of type ${t}. Give it the name ${n}.`,
+        pre: `constexpr std::meta::info slip = data_member_spec(^^${t}, {`, post: '});',
+        after: `static_assert(identifier_of(slip) == "${n}");`,
+        answer: `.name = "${n}"`,
+        hints: ['The options are given by name, like the members of an aggregate.', '.name = '],
+      }),
+    },
+    {
+      form: 'write', vary: SPECS, make: ([t, n]) => ({
+        ask: `Write the description of a data member: type ${t}, name ${n}.`,
+        pre: 'constexpr std::meta::info slip = ', post: ';',
+        after: `static_assert(is_data_member_spec(slip));\nstatic_assert(type_of(slip) == ^^${t});\nstatic_assert(identifier_of(slip) == "${n}");`,
+        answer: `data_member_spec(^^${t}, {.name = "${n}"})`,
+        hints: ['One tool writes the description: the type as a bubble, then the options in braces.', 'data_member_spec'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: SPECS.slice(0, 2).flatMap(([t, n]) => [
+        { t, n, expr: 'is_data_member_spec(slip)', yes: true, hint: 'slip holds a description.' },
+        { t, n, expr: 'is_nonstatic_data_member(slip)', yes: false, hint: 'A description is not a member. No class has it yet.' },
+        { t, n, expr: 'is_data_member_spec(^^Point::x)', yes: false, hint: 'Point::x is a real member.' },
+        { t, n, expr: `type_of(slip) == ^^${t}`, yes: true, hint: 'The description can be read: type_of hands back its type.' },
+      ]),
+      make: ({ t, n, expr, yes, hint }) => ({
+        ask: 'Does this hold? Answer true or false.',
+        before: `struct Point { int x; int y; };\nconstexpr std::meta::info slip = data_member_spec(^^${t}, {.name = "${n}"});`,
+        pre: `static_assert((${expr}) == `, post: ');',
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'fix', vary: SPECS, make: ([t, n]) => ({
+        ask: 'The name is an option. Options are given by name, in braces. Repair the line.',
+        start: `constexpr std::meta::info slip = data_member_spec(^^${t}, "${n}");`,
+        after: `static_assert(identifier_of(slip) == "${n}");`,
+        answer: `constexpr std::meta::info slip = data_member_spec(^^${t}, {.name = "${n}"});`,
+        hints: ['The second argument is a struct of options, filled by name.', '{.name = "..."}'],
+      }),
+    },
+  ],
 };
 
 /** Skills that can be played: they have a lesson and orders. */
@@ -1311,7 +2128,9 @@ export const PLAYABLE = ORDER.filter((s) => TEMPLATES[s.id] && LESSONS[s.id]);
 const GIVEN = [
   ['Point', 'struct Point { int x; int y; };'],
   ['Color', 'enum class Color { red, green, blue };'],
-  ['Robot', 'struct Robot : Base { int power = 1; constexpr int boost(int n) const { return power + n; } private: int secret = 7; };'],
+  ['Coord', 'using Coord = int;'],
+  ['Base', 'struct Base { int id = 0; };'],
+  ['Robot', 'struct Robot : Base {\n  int power = 1;\n  constexpr int boost(int n) const { return power + n; }\n  Robot operator+(const Robot&) const;\n private:\n  int secret = 7;\n};'],
   ['total', 'int total = 0;'],
   ['limit', 'constexpr int limit = 5;'],
   ['add', 'constexpr int add(int a, int b = 2) { return a + b; }'],

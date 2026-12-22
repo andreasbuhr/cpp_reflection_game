@@ -43,6 +43,18 @@ export const CARD = {
   'ranges-on-info': 'tray funnel',
   'members-of': 'crateAll key',
   'reflect-template': 'eyebrows stencilCrate',
+  'kinds-basic': 'tile drawer machine',
+  'kinds-alias': 'sticker peel',
+  'parent-of': 'up',
+  'type-of': 'drawer to tile',
+  'function-parts': 'hopper chute',
+  'bases-of': 'pallet joint',
+  'member-functions': 'crateAll to machine',
+  'template-parts': 'filled to holes',
+  'substitute': 'holes to filled',
+  'members-to-tuple': 'slots to tray',
+  'designated-init': 'crateOpen slotInit',
+  'data-member-spec': 'slip',
 };
 
 /**

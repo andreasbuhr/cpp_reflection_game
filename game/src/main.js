@@ -234,7 +234,9 @@ function showSheet(html) {
   mode = 'sheet';
   held.clear();
   for (const code of down) stale.add(code);
+  $('slip').classList.remove('long');
   $('slip').innerHTML = html;
+  $('slip').scrollTop = 0;
   $('caption').innerHTML = '';
   $('sheet').hidden = false;
   $('sheet').classList.remove('done');
@@ -279,7 +281,9 @@ function openLesson(id) {
     <div class="lesson">${LESSONS[id].map((p) => `<p>${esc(p)}</p>`).join('')}</div>
     ${given ? `<div class="given-label">The example takes these as given:</div><div class="code given">${staticCode(given)}</div>` : ''}
     <div class="code static">${staticCode(skill.code)}</div>
-    <footer>${K('onward', 'Enter', 'try it', true)}${K('away', 'Esc', 'step away')}</footer>`);
+    <footer>${K('onward', 'Enter', 'try it', true)}${K('away', 'Esc', 'step away')}<span class="more keys-only"><kbd>↑</kbd> <kbd>↓</kbd> scroll the lesson</span></footer>`);
+  // A lesson that is taller than the sheet: its keys stay in view.
+  $('slip').classList.toggle('long', !narrow.matches && $('slip').scrollHeight > $('slip').clientHeight + 2);
   big.setLoop('think');
 }
 

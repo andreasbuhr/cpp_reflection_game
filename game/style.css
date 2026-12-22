@@ -97,6 +97,11 @@ kbd {
 .lesson .trap { border-left: .3em solid #f6a9bf; padding-left: .7em; }
 .given-label, .hint-label { font-size: .8em; color: var(--soft); margin-top: .2em; }
 .slip footer { margin-top: .3em; font-size: .85em; color: var(--soft); display: flex; gap: 1.4em; flex-wrap: wrap; }
+/* A lesson can be taller than the sheet. Its keys stay in view at the lower
+   edge, and a note says that the rest scrolls. */
+.slip.long footer { position: sticky; bottom: -1.3em; margin: 0 -1.77em -1.3em; padding: .5em 1.77em 1.3em; background: var(--card); border-top: .12em dashed var(--line); z-index: 1; }
+.slip .more { display: none; }
+.slip.long .more { display: inline; margin-left: auto; }
 
 .code {
   font-family: var(--mono); font-size: .88em; line-height: 1.65; background: var(--paper); border: 1px solid var(--line); border-radius: .5em;
