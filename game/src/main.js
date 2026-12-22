@@ -186,8 +186,16 @@ for (const font of ['400 1em "JetBrains Mono"', '700 1em "JetBrains Mono"', '400
 
 // The version, in a corner of the screen beside the link for reporting an
 // issue. A click on that link must not leave it holding the keyboard.
+// The page the browser kept can be older than this file (each file is renewed
+// on its own): then the corner is made here, without the link.
+if (!document.getElementById('version')) {
+  const el = document.createElement('div');
+  el.id = 'corner';
+  el.innerHTML = '<span id="version"></span>';
+  $('app').append(el);
+}
 $('version').textContent = versionLabel();
-$('report').addEventListener('click', () => $('report').blur());
+document.getElementById('report')?.addEventListener('click', (e) => /** @type {HTMLElement} */ (e.currentTarget).blur());
 // The place for the card of a new tool, above Theo on the sheet of its lesson.
 {
   const el = document.createElement('div');
