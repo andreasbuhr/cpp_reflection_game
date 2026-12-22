@@ -136,7 +136,13 @@ kbd {
   box-shadow: .35em .45em 0 rgba(43, 42, 51, .13); display: flex; flex-direction: column; gap: .5em; box-sizing: border-box;
 }
 #wall h1 { font-size: 1.4em; margin: 0; }
-#wall .tools { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(8, auto); gap: .15em 2em; flex: 1; align-content: start; }
+#wall .scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: .6em; }
+#wall .tools { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(8, auto); gap: .15em 2em; align-content: start; }
+#wall .to-come { margin-top: 1em; color: var(--soft); font-size: .9em; line-height: 1.35; }
+#wall .to-come h2 { font-size: 1.15em; margin: 0 0 .2em; color: var(--ink); }
+#wall .to-come p { margin: 0 0 .35em; }
+#wall .to-come b { color: var(--ink); font-weight: 400; margin-right: .5em; }
+.lesson p.early { font-size: .92em; color: var(--soft); }
 #wall .tool { display: grid; grid-template-columns: 3em 1fr auto; align-items: center; gap: .7em; border-bottom: 1px dashed var(--line); }
 #wall .tool svg { width: 2.9em; height: auto; display: block; }
 #wall .tool .name { font-size: .98em; }
@@ -203,7 +209,8 @@ kbd {
   #wall > * { flex: none; }
   #wall h1 { margin-bottom: .4em; }
   #wall .top-close { position: fixed; right: .7em; top: .6em; z-index: 1; }
-  #wall .tools { display: block; flex: none; }
+  #wall .scroll { overflow: visible; padding: 0; }
+  #wall .tools { display: block; }
   #wall .tool { grid-template-columns: 2.6em 1fr; gap: 0 .6em; padding: .15em 0; }
   #wall .tool svg { width: 2.5em; grid-row: span 2; }
   #wall .tool .when { text-align: left; white-space: normal; }

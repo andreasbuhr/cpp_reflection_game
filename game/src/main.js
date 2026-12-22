@@ -3,7 +3,7 @@
 // serves orders at the counter. This file ties the parts together; the rules
 // are in schedule.js, the content in content.js.
 
-import { PLAYABLE, SKILL, TEMPLATES, LESSONS, givenFor } from './content.js';
+import { PLAYABLE, ORDER, CORNERS, SKILL, TEMPLATES, LESSONS, givenFor } from './content.js';
 import { pickOrder, sourceFor, missingUses } from './orders.js';
 import { parse, summarize } from './diagnostics.js';
 import * as S from './schedule.js';
@@ -108,7 +108,7 @@ function showPrompt() {
   if (!place) {
     if (orders) html = `${orders === 1 ? 'An order waits' : `${orders} orders wait`} at the counter. ${WALK}`;
     else if (v.next) html = `A new tool waits at ${placeName(v.next.area)}. ${WALK}`;
-    else html = `All is quiet. ${WALK}`;
+    else html = `All is quiet. You have every tool that is built so far. ${WALK}`;
   } else if (place.id === 'counter') {
     if (orders) html = `<b>The counter.</b> ${orders === 1 ? 'One order waits' : `${orders} orders wait`}. ${K('use', 'Enter', 'serve', true)}`;
     else if (back) html = `<b>The counter.</b> This sitting is done. ${back === 1 ? 'One older order waits' : `${back} older orders wait`} in the back room. ${K('use', 'Enter', 'take one')}`;
@@ -240,6 +240,7 @@ function openIntro() {
       <p>Here you learn the tools of C++26 reflection, one at a time, by using them. A real compiler checks everything you type.</p>
       <p>At a <b>bench</b> you learn a new tool. Later, customers bring <b>orders</b> to the counter that need the tools you know: first after a few hours, then after a day, then after longer and longer breaks. That is how the tools stay with you.</p>
       <p>Ten minutes a day are enough: five in the morning, five after lunch. <span class="keys-only">Everything is played on the keyboard, and everything stays in this browser.</span><span class="touch-only">Everything stays in this browser; nothing is sent anywhere.</span></p>
+      <p class="early">This is an early version: ${PLAYABLE.length} of the ${ORDER.length} planned tools can be learned so far. The tool wall lists the rest.</p>
     </div>
     <footer>${K('onward', 'Enter', 'into the workshop', true)}<span>Played before? ${K('load', 'L', 'load your progress from a file')} <span id="backup-note"></span></span></footer>`);
   big.play(['browWave', 'browWave']);
@@ -419,7 +420,7 @@ function onward() {
     const learnedToday = save.log.filter((e) => e.kind === 'learn' && v.t - e.t < 16 * S.HOUR).length;
     keepStorage();
     if (safari && !asApp && save.log.length === 1) toast('Safari forgets a website after seven days without a visit. The tool wall shows how to keep your progress.', 6000);
-    else if (!v.next) toast('That was the last tool of this first part of the workshop. The orders will keep them fresh.', 4200);
+    else if (!v.next) toast(`That was the last tool of this early version: ${PLAYABLE.length} of ${ORDER.length} planned. The tool wall lists what is still to come. The orders will keep yours fresh.`, 7000);
     else if (learnedToday === 2) toast('Two new tools today. That is a good day; more if you like.', 3200);
   }
 }
@@ -438,9 +439,20 @@ function openWall() {
   }).join('');
   const count = (/** @type {number} */ tier) => [...v.statuses.values()].filter((st) => st.tier === tier).length;
   const offline = 'serviceWorker' in navigator && navigator.serviceWorker.controller && compiler.state === 'ready';
+  const built = new Set(PLAYABLE.map((s) => s.id));
+  const toCome = CORNERS.map((c) => ({ c, list: ORDER.filter((s) => s.area === c.id && !built.has(s.id)) })).filter((g) => g.list.length)
+    .map((g) => `<p><b>${esc(g.c.title)}</b> ${g.list.map((s) => esc(s.title)).join(' · ')}</p>`).join('');
+  const missing = ORDER.length - PLAYABLE.length;
   $('wall').innerHTML = `
     <h1>Your tool wall</h1><span class="touch-only top-close">${K('closeWall', 'Esc', 'close', true)}</span>
-    <div class="tools">${rows}</div>
+    <div class="scroll" id="wall-scroll">
+      <div class="tools">${rows}</div>
+      ${missing ? `<div class="to-come">
+        <h2>Not built yet: ${missing} more tools</h2>
+        <p>This is an early version of the game. ${PLAYABLE.length} of the ${ORDER.length} planned tools can be learned so far. These come later:</p>
+        ${toCome}
+      </div>` : ''}
+    </div>
     <div class="progress">
       <span>Your progress is kept in this browser only.</span>
       <span>${K('save', 'S', 'save it to a file')}</span>
@@ -448,12 +460,12 @@ function openWall() {
       <span id="backup-note"></span>
     </div>
     <footer>
-      <span>${v.statuses.size} of ${PLAYABLE.length} tools · ${count(1)} bronze, ${count(2)} silver, ${count(3)} gold · ${save.log.length} answers</span>
+      <span>${v.statuses.size} of the ${PLAYABLE.length} tools built so far${missing ? `, ${missing} more planned` : ''} · ${count(1)} bronze, ${count(2)} silver, ${count(3)} gold · ${save.log.length} answers</span>
       <span>Bronze: used once. Silver: remembered after a week. Gold: after a month.</span>
       ${offline ? '<span>Works without internet.</span>' : ''}
       ${safari && !asApp ? `<span class="danger">Safari deletes a website's data after seven days without a visit. Save your progress to a file now and then, or add the game to the ${touch ? 'Home Screen (Share menu)' : 'Dock (File menu)'}, where this does not happen.</span>` : ''}
       <span>Compiler: ${compiler.version ? esc(compiler.version) : 'GCC'}, under the GPL (<a href="../spike/web/licenses.html">licenses and source</a>). Fonts: Patrick Hand (<a href="fonts/PatrickHand-OFL.txt">OFL</a>), JetBrains Mono (<a href="fonts/JetBrainsMono-OFL.txt">OFL</a>).</span>
-      <span>${K('closeWall', 'Esc', 'close', true)} · ${K('del', 'X', '<span class="danger" id="del">delete all progress</span>')}</span>
+      <span>${missing ? '<span class="keys-only"><kbd>↑</kbd> <kbd>↓</kbd> scroll · </span>' : ''}${K('closeWall', 'Esc', 'close', true)} · ${K('del', 'X', '<span class="danger" id="del">delete all progress</span>')}</span>
     </footer>`;
   $('wall').hidden = false;
 }
@@ -525,6 +537,12 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' || e.code === 'KeyT' || e.key === 'Enter') { e.preventDefault(); closeWall(); }
     else if (e.code === 'KeyS' && !e.repeat) saveBackup();
     else if (e.code === 'KeyL' && !e.repeat) loadBackup();
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp') {
+      e.preventDefault();
+      const box = narrow.matches ? $('wall') : $('wall-scroll');
+      const step = e.key.startsWith('Page') ? box.clientHeight * 0.85 : box.clientHeight * 0.3;
+      box.scrollBy({ top: e.key.endsWith('Down') ? step : -step, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
     return;
   }
   if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) { held.add(e.code); e.preventDefault(); return; }
