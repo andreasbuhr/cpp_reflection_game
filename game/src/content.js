@@ -105,6 +105,7 @@ const YARDS = [
 const yard = (y) => `namespace ${y.ns} {\n  struct ${y.types[0]} { int id; };\n  struct ${y.types[1]} { };\n  int ${y.v} = 0;\n`
   + `  int ${y.fns[0]}(int a, int b);\n  int ${y.fns[1]}(int a);\n  int ${y.fns[2]}(int a);\n}`;
 const ALIASES = [{ a: 'Coord', t: 'int' }, { a: 'Weight', t: 'double' }, { a: 'Flag', t: 'bool' }];
+const ALIASES4 = [...ALIASES, { a: 'Id', t: 'long' }];
 const FUNCS = [
   { f: 'add', ret: 'int', decl: 'constexpr int add(int a, int b = 2) { return a + b; }', params: [['int', 'a', false], ['int', 'b', true]] },
   { f: 'cut', ret: 'double', decl: 'constexpr double cut(double length, int pieces = 2) { return length / pieces; }',
@@ -258,6 +259,85 @@ const BOTS = [
 /** @param {typeof BOTS[number]} b */
 const botdecl = (b) => `struct ${b.name} {\n  int ${b.field} = 1;\n  constexpr int ${b.c}(int n) const { return ${b.field} + n; }\n`
   + `  constexpr void ${b.m}(int n) { ${b.field} += n; }\n};`;
+
+/** A base class with a pure virtual, a virtual and a plain function, and a final class derived from it. */
+const SHAPES = [
+  { base: 'Shape', sub: 'Square', pure: 'area', virt: 'cost', plain: 'name', own: 'side' },
+  { base: 'Tool', sub: 'Drill', pure: 'run', virt: 'noise', plain: 'label', own: 'depth' },
+  { base: 'Joint', sub: 'Dovetail', pure: 'strength', virt: 'glue', plain: 'kind', own: 'pins' },
+];
+/** @param {typeof SHAPES[number]} h */
+const shbase = (h) => `struct ${h.base} {\n  virtual int ${h.pure}() const = 0;\n  virtual int ${h.virt}() const { return 1; }\n`
+  + `  int ${h.plain}() const { return 0; }\n  virtual ~${h.base}() = default;\n};`;
+/** @param {typeof SHAPES[number]} h */
+const shdecl = (h) => `${shbase(h)}\nstruct ${h.sub} final : ${h.base} {\n  int ${h.pure}() const override { return 2; }\n`
+  + `  int ${h.own}() const { return 3; }\n};`;
+/** Classes whose functions are declared in six different ways. */
+const GADGETS = [
+  { name: 'Gadget', run: 'run', stop: 'stop', lock: 'lock' },
+  { name: 'Clamp', run: 'grip', stop: 'release', lock: 'bend' },
+  { name: 'Winch', run: 'pull', stop: 'slack', lock: 'cut' },
+];
+/** @param {typeof GADGETS[number]} g */
+const gdecl = (g) => `struct ${g.name} {\n  bool operator==(const ${g.name}&) const = default;\n  explicit operator bool() const { return true; }\n`
+  + `  operator int() const { return 1; }\n  void ${g.run}() noexcept {}\n  void ${g.stop}() {}\n  void ${g.lock}() = delete;\n};`;
+/** Variables that differ in lifetime and linkage. */
+const STORE = 'int total = 0;\nstatic int hidden = 0;\nthread_local int per_thread = 0;\nconstexpr int limit = 5;\n'
+  + 'namespace { int unnamed = 0; }\nstruct Counter { static int made; int n; };';
+const STORE_NAMES = [
+  { plain: 'total', stat: 'hidden', thr: 'per_thread' },
+  { plain: 'stock', stat: 'cache', thr: 'scratch' },
+  { plain: 'sold', stat: 'drafts', thr: 'tally' },
+];
+/** @param {typeof STORE_NAMES[number]} n */
+const stvars = (n) => `int ${n.plain} = 0;\nstatic int ${n.stat} = 0;\nthread_local int ${n.thr} = 0;`;
+/** Classes to measure: padding, bit-fields. */
+const MIXED = 'struct Mixed { char c; double d; };';
+const TRIO = 'struct Trio { char a; char b; int c; double d; };';
+const DIALS = [
+  { name: 'Dials', fields: [['on', 1], ['level', 3], ['mode', 4]] },
+  { name: 'Lights', fields: [['red', 2], ['green', 2], ['blue', 4]] },
+  { name: 'Gate', fields: [['open', 1], ['speed', 5], ['side', 2]] },
+];
+/** @param {typeof DIALS[number]} d */
+const dialdecl = (d) => `struct ${d.name} { ${d.fields.map(([n, w]) => `unsigned ${n} : ${w};`).join(' ')} int n; };`;
+/** A class and one that derives from it. */
+const HEIRS = [
+  { base: 'Base', sub: 'Robot', bf: 'id', sf: 'power' },
+  { base: 'Tool', sub: 'Drill', bf: 'id', sf: 'depth' },
+  { base: 'Shape', sub: 'Square', bf: 'corners', sf: 'side' },
+];
+/** @param {typeof HEIRS[number]} h */
+const heirdecl = (h) => `struct ${h.base} { int ${h.bf}; };\nstruct ${h.sub} : ${h.base} { int ${h.sf}; };`;
+/** Classes with one constructor that needs arguments. */
+const BUILT = [
+  { name: 'Bolt', params: [['int', 'length'], ['double', 'width']] },
+  { name: 'Hinge', params: [['char', 'grade'], ['bool', 'left']] },
+  { name: 'Rope', params: [['double', 'length'], ['double', 'width'], ['int', 'strands']] },
+];
+/** @param {typeof BUILT[number]} b */
+const builtdecl = (b) => `struct ${b.name} { ${b.name}(${b.params.map(([t, n]) => `${t} ${n}`).join(', ')}); };`;
+/** @param {typeof BUILT[number]} b */
+const builtlist = (b) => `{${b.params.map(([t]) => `^^${t}`).join(', ')}}`;
+/** Functions that are only declared: what goes in, what comes out. */
+const CALLS = [
+  { name: 'mill', ret: 'double', params: [['int', 'rpm'], ['int', 'depth']] },
+  { name: 'cut', ret: 'int', params: [['double', 'length'], ['int', 'times']] },
+  { name: 'fits', ret: 'bool', params: [['char', 'grade'], ['double', 'gap']] },
+];
+/** @param {typeof CALLS[number]} c */
+const calldecl = (c) => `${c.ret} ${c.name}(${c.params.map(([t, n]) => `${t} ${n}`).join(', ')});`;
+/** @param {typeof CALLS[number]} c */
+const calllist = (c) => `{${c.params.map(([t]) => `^^${t}`).join(', ')}}`;
+/** What the tools that count are asked. @type {Record<string, { ask: string }>} */
+const COUNTERS = {
+  tuple_size: { ask: 'How many elements does the type hold?' },
+  variant_size: { ask: 'How many alternatives does the variant have?' },
+  rank: { ask: 'How many dimensions does the array type have?' },
+};
+/** Types that differ in what they are like. */
+const PROPS = 'struct Point { int x; int y; };\nstruct Locked { Locked(int); int n; };\nstruct Nothing {};\n'
+  + 'struct Shape { virtual int area() const = 0; };\nenum class Color { red, green, blue };\nenum Plain { one, two };';
 
 // ---- lessons ---------------------------------------------------------------
 /** @type {Record<string, string[]>} */
@@ -573,6 +653,66 @@ export const LESSONS = {
     'is_const answers for three kinds of things. For a type: is it const? For a variable: is its type const? For a member function: was it declared const?',
     'constexpr makes a variable const, so is_const says yes to a constexpr int.',
     'For a pointer the question is about the pointer itself. const int* is not const; int* const is.',
+  ],
+  'virtual': [
+    'Four tools read what a class hierarchy says. is_virtual: may a derived class replace the function? is_pure_virtual: was it declared with = 0?',
+    'is_override says yes to a function that replaces one of a base class, also when the word override is not written. Such a function is virtual too.',
+    'is_final asks whether a class is closed to further deriving. It also answers for a virtual function that was declared final.',
+  ],
+  'how-declared': [
+    'Four tools read how a function was declared. is_deleted: with = delete. is_defaulted: with = default. is_noexcept: with the promise not to throw. is_explicit: a constructor or a conversion that never happens silently.',
+    'is_user_provided says yes to a function that was declared by hand and is neither defaulted nor deleted where it is first declared.',
+    'A constructor has no name to put behind ^^. Find it in members_of, with is_constructor. A conversion function has a name: operator bool, for example.',
+  ],
+  'storage-linkage': [
+    'How long does a variable live? has_static_storage_duration: as long as the program. has_thread_storage_duration: as long as its thread. has_automatic_storage_duration: until its block ends.',
+    'From where can its name be seen? has_external_linkage: from other files too. has_internal_linkage: from this file only, as with static or inside an unnamed namespace. has_linkage: one of the two.',
+    'A constant at namespace level has internal linkage, also without the word static. A local variable has no linkage at all.',
+  ],
+  'size-of': [
+    'size_of measures a type in bytes, as sizeof does. It also takes a data member, and needs no object for that.',
+    'alignment_of is the twin of alignof. bit_size_of measures in bits: 32 for an int with this compiler, and the declared width for a bit-field.',
+    'A bit-field has no size in whole bytes. size_of refuses it; ask bit_size_of.',
+  ],
+  'offset-of': [
+    'offset_of tells where a data member starts inside its class. It hands back a std::meta::member_offset, which holds two numbers: bytes and bits.',
+    'bytes counts whole bytes from the start of the object. bits is what remains, and is zero unless the member is a bit-field. total_bits() gives both as one number.',
+    'The compiler leaves gaps so that every member is aligned. An int behind a single char starts at byte 4, not at byte 1.',
+  ],
+  'traits-twins': [
+    'Every type trait of <type_traits> has a twin that takes a bubble. std::is_pointer_v<T> becomes is_pointer_type(^^T): the same name with _type at the end, and a call instead of angle brackets.',
+    'The twin is an ordinary function. It can stand in a loop and take a type that is only known as a bubble.',
+    'It takes a type and nothing else. For a member, ask type_of first.',
+  ],
+  'traits-properties': [
+    'Many twins ask what a type is like: is_aggregate_type, is_trivially_copyable_type, is_scoped_enum_type, is_polymorphic_type, is_empty_type and more.',
+    'is_const_type and is_const look alike. is_const_type takes only a type. is_const also takes a variable or a member function.',
+    'So is_const(^^limit) is fine, and is_const_type(^^limit) is refused. is_const_type(type_of(^^limit)) asks the same in two steps.',
+  ],
+  'traits-two': [
+    'Some twins take two types. is_same_type(^^A, ^^B) is std::is_same_v<A, B>.',
+    'That is not the same as ==. An alias and the type it names are two different bubbles: ^^Coord == ^^int is false, while is_same_type(^^Coord, ^^int) is true.',
+    'is_base_of_type takes the base first, is_convertible_type the source first: the order of the traits they come from.',
+  ],
+  'traits-counting': [
+    'Some traits give a number instead of yes or no. Their twins keep the name of the trait, without _type at the end: rank, extent, tuple_size, variant_size.',
+    'rank counts the dimensions of an array type. extent gives the length along one dimension. The dimension is the second argument and counts from 0.',
+    'tuple_size counts the elements of a tuple, a pair or a std::array. variant_size counts the alternatives of a variant.',
+  ],
+  'traits-many-args': [
+    'A trait like std::is_constructible_v<T, Args...> takes any number of types. Its twin takes them as one list in braces: is_constructible_type(^^Point, {^^int, ^^int}).',
+    'An empty list asks about no arguments at all. is_default_constructible_type asks the same and needs no list.',
+    'is_invocable_type takes the type of the thing to call, then the list of argument types.',
+  ],
+  'cutters': [
+    'The traits that change a type have twins too. std::remove_const_t<T> becomes remove_const(^^T). These keep the name of the trait and hand back a bubble.',
+    'remove_reference, remove_pointer, remove_cvref, remove_extent, add_pointer, add_const, decay, make_unsigned and underlying_type work the same way.',
+    'To use the result as a type again, splice it: typename [:add_pointer(^^int):] p = nullptr;',
+  ],
+  'cutters-many': [
+    'Some cutters take more than one type. common_type takes a list. invoke_result takes the type of the thing to call and a list of argument types.',
+    'tuple_element and variant_alternative take the index first, then the type.',
+    'A call whose only argument is a braced list needs std::meta:: in front. The list gives the compiler nothing to find the tool by.',
   ],
 };
 
@@ -3652,6 +3792,934 @@ export const TEMPLATES = {
         start: `static_assert(is_const(^^const ${t}*));`,
         answer: `static_assert(is_const(^^${t}* const));`,
         hints: ['The const that belongs to the pointer stands behind the star.', `${t}* const`],
+      }),
+    },
+  ],
+
+  'virtual': [
+    {
+      form: 'predict',
+      vary: [
+        { expr: 'is_virtual(^^Shape::area)', yes: true, hint: 'It is declared virtual.' },
+        { expr: 'is_virtual(^^Shape::name)', yes: false, hint: 'No virtual in front, and no base class to take it from.' },
+        { expr: 'is_pure_virtual(^^Shape::area)', yes: true, hint: 'It ends in = 0.' },
+        { expr: 'is_pure_virtual(^^Shape::cost)', yes: false, hint: 'Virtual, but with a body of its own.' },
+        { expr: 'is_pure_virtual(^^Square::area)', yes: false, hint: 'Square gives the function a body.' },
+        { expr: 'is_virtual(^^Square::area)', yes: true, hint: 'A function that overrides a virtual one is virtual, also without the word.' },
+        { expr: 'is_override(^^Square::area)', yes: true, hint: 'It replaces the function of Shape.' },
+        { expr: 'is_override(^^Shape::area)', yes: false, hint: 'Shape has no base class, so there is nothing to replace.' },
+        { expr: 'is_override(^^Square::side)', yes: false, hint: 'Shape has no function of that name.' },
+        { expr: 'is_final(^^Square)', yes: true, hint: 'The word final stands behind the name of the class.' },
+        { expr: 'is_final(^^Shape)', yes: false, hint: 'Square derives from it, so it cannot be final.' },
+      ],
+      make: ({ expr, yes, hint }) => ({
+        ask: 'Does this hold? Answer true or false.',
+        before: shdecl(SHAPES[0]),
+        pre: `static_assert(${expr} == `, post: ');',
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'write',
+      vary: SHAPES.flatMap((h) => [
+        { h, tool: 'is_virtual', ask: 'May a derived class replace the function? Write the test.',
+          yes: `${h.base}::${h.virt}`, no: `${h.base}::${h.plain}`, hint: 'One tool asks whether a function is virtual.' },
+        { h, tool: 'is_pure_virtual', ask: 'Was the function declared with = 0? Write the test.',
+          yes: `${h.base}::${h.pure}`, no: `${h.base}::${h.virt}`, hint: 'A function declared with = 0 is called pure virtual.' },
+        { h, tool: 'is_override', ask: 'Does the function replace one of a base class? Write the test.',
+          yes: `${h.sub}::${h.pure}`, no: `${h.sub}::${h.own}`, hint: 'The tool is named after the word that is written behind such a function.' },
+      ]),
+      make: ({ h, tool, ask, yes, no, hint }) => ({
+        ask,
+        before: `${shdecl(h)}\nconsteval bool test(std::meta::info f) {`,
+        pre: '  return ', post: ';',
+        after: `}\nstatic_assert(test(^^${yes}));\nstatic_assert(!test(^^${no}));`,
+        answer: `${tool}(f)`,
+        hints: [hint, tool],
+      }),
+    },
+    {
+      form: 'write', vary: SHAPES, make: (h) => ({
+        ask: 'A class is abstract when one of its functions is pure virtual. Hand any_of the tool that tests one member.',
+        includes: ['<algorithm>'],
+        before: `${shdecl(h)}\n${KEY}\nconsteval bool is_abstract(std::meta::info type) {`,
+        pre: '  return std::ranges::any_of(members_of(type, key), ', post: ');',
+        after: `}\nstatic_assert(is_abstract(^^${h.base}));\nstatic_assert(!is_abstract(^^${h.sub}));`,
+        answer: 'std::meta::is_pure_virtual',
+        hints: ['A tool that is handed on instead of called needs std::meta:: in front.', 'std::meta::is_pure_virtual'],
+      }),
+    },
+    {
+      form: 'predict', vary: SHAPES, make: (h) => ({
+        ask: `How many member functions of ${h.base} are virtual? The destructor is one of them.`,
+        includes: ['<algorithm>'],
+        before: `${shbase(h)}\n${KEY}\nconsteval auto count() {\n  return std::ranges::count_if(members_of(^^${h.base}, key), std::meta::is_virtual);\n}`,
+        pre: 'static_assert(count() == ', post: ');',
+        answer: '3',
+        hints: [`${h.pure}, ${h.virt} and the destructor.`, '3'],
+      }),
+    },
+    {
+      form: 'fix', vary: SHAPES, make: (h) => ({
+        ask: `The check wants ${h.sub} closed: no class may derive from it. Declare it so.`,
+        before: shbase(h),
+        start: `struct ${h.sub} : ${h.base} { int ${h.pure}() const override { return 2; } };`,
+        after: `static_assert(is_final(^^${h.sub}));`,
+        answer: `struct ${h.sub} final : ${h.base} { int ${h.pure}() const override { return 2; } };`,
+        hints: ['One word behind the name of the class.', 'final'],
+      }),
+    },
+    {
+      form: 'fix', vary: SHAPES, make: (h) => ({
+        ask: `${h.base} has no base class, so its function overrides nothing. Ask about the function that does.`,
+        before: shdecl(h),
+        start: `static_assert(is_override(^^${h.base}::${h.pure}));`,
+        answer: `static_assert(is_override(^^${h.sub}::${h.pure}));`, uses: [`${h.sub}::${h.pure}`],
+        hints: [`The function of the derived class replaces the one of ${h.base}.`, `^^${h.sub}::${h.pure}`],
+      }),
+    },
+  ],
+
+  'how-declared': [
+    {
+      form: 'predict',
+      vary: [
+        { expr: 'is_defaulted(^^Gadget::operator==)', yes: true, hint: 'It ends in = default.' },
+        { expr: 'is_user_provided(^^Gadget::operator==)', yes: false, hint: 'The compiler writes its body.' },
+        { expr: 'is_user_provided(^^Gadget::run)', yes: true, hint: 'Somebody wrote its body, even if the body is empty.' },
+        { expr: 'is_user_provided(^^Gadget::lock)', yes: false, hint: 'Deleted where it is first declared: nobody provides it.' },
+        { expr: 'is_deleted(^^Gadget::lock)', yes: true, hint: 'It ends in = delete.' },
+        { expr: 'is_deleted(^^Gadget::stop)', yes: false, hint: 'It has a body.' },
+        { expr: 'is_explicit(^^Gadget::operator bool)', yes: true, hint: 'The word explicit stands in front of it.' },
+        { expr: 'is_explicit(^^Gadget::operator int)', yes: false, hint: 'This conversion may happen silently.' },
+        { expr: 'is_noexcept(^^Gadget::run)', yes: true, hint: 'The promise is written behind the parameter list.' },
+        { expr: 'is_noexcept(^^Gadget::stop)', yes: false, hint: 'No promise is written, and an ordinary function gets none for free.' },
+      ],
+      make: ({ expr, yes, hint }) => ({
+        ask: 'Does this hold? Answer true or false.',
+        before: gdecl(GADGETS[0]),
+        pre: `static_assert(${expr} == `, post: ');',
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'write',
+      vary: GADGETS.flatMap((g) => [
+        { g, tool: 'is_deleted', ask: 'Was the function declared with = delete? Write the test.',
+          yes: g.lock, no: g.stop, hint: 'The tool is named after the word behind the equals sign.' },
+        { g, tool: 'is_defaulted', ask: 'Was the function declared with = default? Write the test.',
+          yes: 'operator==', no: g.run, hint: 'The tool is named after the word behind the equals sign.' },
+        { g, tool: 'is_noexcept', ask: 'Does the function promise not to throw? Write the test.',
+          yes: g.run, no: g.stop, hint: 'The tool is named after the word that makes the promise.' },
+        { g, tool: 'is_explicit', ask: 'Is this a conversion that never happens silently? Write the test.',
+          yes: 'operator bool', no: 'operator int', hint: 'The tool is named after the word in front of such a conversion.' },
+      ]),
+      make: ({ g, tool, ask, yes, no, hint }) => ({
+        ask,
+        before: `${gdecl(g)}\nconsteval bool test(std::meta::info f) {`,
+        pre: '  return ', post: ';',
+        after: `}\nstatic_assert(test(^^${g.name}::${yes}));\nstatic_assert(!test(^^${g.name}::${no}));`,
+        answer: `${tool}(f)`,
+        hints: [hint, tool],
+      }),
+    },
+    {
+      form: 'write',
+      vary: [
+        { tool: 'is_defaulted', what: 'declared with = default', n: 1 },
+        { tool: 'is_deleted', what: 'deleted', n: 2 },
+        { tool: 'is_explicit', what: 'explicit', n: 3 },
+        { tool: 'is_user_provided', what: 'written with a body of their own', n: 4 },
+      ],
+      make: ({ tool, what, n }) => ({
+        ask: `A constructor has no name to reflect. Count the constructors that are ${what}: finish the test.`,
+        includes: ['<algorithm>'],
+        before: 'struct Gadget {\n  Gadget() = default;\n  explicit Gadget(int) {}\n  explicit Gadget(double) {}\n  explicit Gadget(char) {}\n'
+          + `  Gadget(int, int) {}\n  Gadget(const Gadget&) = delete;\n  Gadget(Gadget&&) = delete;\n};\n${KEY}\n`
+          + 'consteval auto count() {\n  return std::ranges::count_if(members_of(^^Gadget, key), [](std::meta::info m) {',
+        pre: '    return is_constructor(m) && ', post: ';',
+        after: `  });\n}\nstatic_assert(count() == ${n});`,
+        answer: `${tool}(m)`,
+        hints: ['The same tools that work on a function with a name work on a constructor.', tool],
+      }),
+    },
+    {
+      form: 'fix', vary: ['halt', 'park', 'brake'], make: (f) => ({
+        ask: `The check wants ${f} to promise that it never throws. Declare it so.`,
+        start: `void ${f}() {}`,
+        after: `static_assert(is_noexcept(^^${f}));`,
+        answer: `void ${f}() noexcept {}`,
+        hints: ['One word behind the parameter list.', 'noexcept'],
+      }),
+    },
+    {
+      form: 'fix', vary: GADGETS, make: (g) => ({
+        ask: 'The check wants the comparison written by the compiler, not by hand. Declare it so.',
+        before: `struct ${g.name} {\n  int n = 0;`,
+        start: `  bool operator==(const ${g.name}& o) const { return n == o.n; }`,
+        after: `};\nstatic_assert(is_defaulted(^^${g.name}::operator==));`,
+        answer: `  bool operator==(const ${g.name}&) const = default;`,
+        hints: ['Replace the body by two words.', '= default'],
+      }),
+    },
+  ],
+
+  'storage-linkage': [
+    {
+      form: 'predict',
+      vary: [
+        { expr: 'has_static_storage_duration(^^total)', yes: true, hint: 'A variable at namespace level lives as long as the program.' },
+        { expr: 'has_static_storage_duration(^^hidden)', yes: true, hint: 'It lives as long as the program. Here static only hides the name.' },
+        { expr: 'has_static_storage_duration(^^per_thread)', yes: false, hint: 'It lives as long as its thread.' },
+        { expr: 'has_thread_storage_duration(^^per_thread)', yes: true, hint: 'thread_local: one copy for each thread.' },
+        { expr: 'has_static_storage_duration(^^Counter::made)', yes: true, hint: 'A static member lives as long as the program.' },
+        { expr: 'has_external_linkage(^^total)', yes: true, hint: 'Other files can declare it with extern and use it.' },
+        { expr: 'has_external_linkage(^^hidden)', yes: false, hint: 'static at namespace level keeps the name inside this file.' },
+        { expr: 'has_internal_linkage(^^hidden)', yes: true, hint: 'static at namespace level keeps the name inside this file.' },
+        { expr: 'has_internal_linkage(^^unnamed)', yes: true, hint: 'An unnamed namespace keeps its names inside this file.' },
+        { expr: 'has_internal_linkage(^^limit)', yes: true, hint: 'A constant at namespace level stays inside its file, also without static.' },
+        { expr: 'has_linkage(^^hidden)', yes: true, hint: 'Internal linkage is linkage too.' },
+      ],
+      make: ({ expr, yes, hint }) => ({
+        ask: 'Does this hold? Answer true or false.',
+        before: STORE,
+        pre: `static_assert(${expr} == `, post: ');',
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'write',
+      vary: STORE_NAMES.flatMap((n) => [
+        { n, tool: 'has_static_storage_duration', ask: 'Does the variable live as long as the program? Write the test.',
+          yes: n.plain, no: n.thr, hint: 'That lifetime is called static storage duration.' },
+        { n, tool: 'has_thread_storage_duration', ask: 'Does every thread get a copy of its own? Write the test.',
+          yes: n.thr, no: n.plain, hint: 'That lifetime is called thread storage duration.' },
+        { n, tool: 'has_external_linkage', ask: 'Can other files see the name of the variable? Write the test.',
+          yes: n.plain, no: n.stat, hint: 'A name that other files can see has external linkage.' },
+        { n, tool: 'has_internal_linkage', ask: 'Is the name of the variable kept inside this file? Write the test.',
+          yes: n.stat, no: n.plain, hint: 'A name that stays inside its file has internal linkage.' },
+      ]),
+      make: ({ n, tool, ask, yes, no, hint }) => ({
+        ask,
+        before: `${stvars(n)}\nconsteval bool test(std::meta::info v) {`,
+        pre: '  return ', post: ';',
+        after: `}\nstatic_assert(test(^^${yes}));\nstatic_assert(!test(^^${no}));`,
+        answer: `${tool}(v)`,
+        hints: [hint, tool],
+      }),
+    },
+    {
+      form: 'write', vary: ['local', 'step', 'attempt'], make: (v) => ({
+        ask: 'Does the variable end with its block, as a local variable does? Write the test.',
+        before: 'int total = 0;\nconsteval bool test(std::meta::info v) {',
+        pre: '  return ', post: ';',
+        after: `}\nconsteval bool check() {\n  int ${v} = 0;\n  return test(^^${v}) && !test(^^total);\n}\nstatic_assert(check());`,
+        answer: 'has_automatic_storage_duration(v)',
+        hints: ['That lifetime is called automatic storage duration.', 'has_automatic_storage_duration'],
+      }),
+    },
+    {
+      form: 'fix', vary: ['stock', 'sold', 'parts'], make: (v) => ({
+        ask: `Other files must be able to see ${v}. One word keeps the name inside this file.`,
+        start: `static int ${v} = 0;`,
+        after: `static_assert(has_external_linkage(^^${v}));`,
+        answer: `int ${v} = 0;`,
+        hints: ['At namespace level one word gives a name internal linkage.', 'Take static away.'],
+      }),
+    },
+    {
+      form: 'fix', vary: ['tally', 'scratch', 'attempts'], make: (v) => ({
+        ask: `The check wants every thread to have its own ${v}. Declare it so.`,
+        start: `int ${v} = 0;`,
+        after: `static_assert(has_thread_storage_duration(^^${v}));`,
+        answer: `thread_local int ${v} = 0;`,
+        hints: ['One word in front of the declaration.', 'thread_local'],
+      }),
+    },
+  ],
+
+  'size-of': [
+    {
+      form: 'predict',
+      vary: [
+        { expr: 'size_of(^^char)', n: 1, hint: 'The unit that sizes are counted in.' },
+        { expr: 'size_of(^^int)', n: 4, hint: 'An int has 32 bits with this compiler.' },
+        { expr: 'size_of(^^double)', n: 8, hint: 'A double has 64 bits.' },
+        { expr: 'size_of(^^Point)', n: 8, hint: 'Two ints, and no gap between them.' },
+        { expr: 'size_of(^^Point::y)', n: 4, hint: 'The member is an int.' },
+        { expr: 'size_of(^^Mixed)', n: 16, hint: 'The double starts at a multiple of 8, so 7 bytes behind the char stay empty.' },
+        { expr: 'alignment_of(^^Mixed)', n: 8, hint: 'A class is aligned like its strictest member.' },
+        { expr: 'alignment_of(^^char)', n: 1, hint: 'A char may start anywhere.' },
+        { expr: 'bit_size_of(^^char)', n: 8, hint: 'One byte, in bits.' },
+        { expr: 'bit_size_of(^^Point::x)', n: 32, hint: 'An int, in bits.' },
+        { expr: 'bit_size_of(^^Dials::level)', n: 3, hint: 'The width that is written behind the colon.' },
+        { expr: 'bit_size_of(^^Dials::mode)', n: 4, hint: 'The width that is written behind the colon.' },
+      ],
+      make: ({ expr, n, hint }) => ({
+        ask: 'Which number makes this hold, with this compiler?',
+        before: `struct Point { int x; int y; };\n${MIXED}\n${dialdecl(DIALS[0])}`,
+        pre: `static_assert(${expr} == `, post: ');',
+        answer: String(n),
+        hints: [hint, String(n)],
+      }),
+    },
+    {
+      form: 'write', vary: STRUCTS, make: (s) => ({
+        ask: `Measure ${s.name} in bytes with the reflection tool, not with sizeof.`,
+        before: decl(s),
+        pre: 'static_assert(', post: ` == sizeof(${s.name}));`,
+        answer: `size_of(^^${s.name})`, uses: ['size_of('],
+        hints: ['The tool is spelled like sizeof, with an underscore, and takes a bubble.', `size_of(^^${s.name})`],
+      }),
+    },
+    {
+      form: 'write', vary: STRUCTS, make: (s) => ({
+        ask: `Ask for the alignment of ${s.name} with the reflection tool, not with alignof.`,
+        before: decl(s),
+        pre: 'static_assert(', post: ` == alignof(${s.name}));`,
+        answer: `alignment_of(^^${s.name})`, uses: ['alignment_of('],
+        hints: ['The tool spells the word out: alignment, then _of.', `alignment_of(^^${s.name})`],
+      }),
+    },
+    {
+      form: 'write', vary: MEMBERS.filter((m) => m.i === 1), make: ({ s, f }) => ({
+        ask: `Measure the member ${f} of ${s.name} in bytes. No object is needed.`,
+        before: decl(s),
+        pre: 'static_assert(', post: ` == sizeof(${s.fields[1][0]}));`,
+        answer: `size_of(^^${s.name}::${f})`, uses: [`^^${s.name}::${f}`],
+        hints: ['size_of takes the bubble of a member too.', `size_of(^^${s.name}::${f})`],
+      }),
+    },
+    {
+      form: 'fix', vary: DIALS, make: (d) => ({
+        ask: 'A bit-field has no size in whole bytes, so size_of refuses it. Ask for its width in bits.',
+        before: dialdecl(d),
+        start: `static_assert(size_of(^^${d.name}::${d.fields[1][0]}) == ${d.fields[1][1]});`,
+        answer: `static_assert(bit_size_of(^^${d.name}::${d.fields[1][0]}) == ${d.fields[1][1]});`,
+        hints: ['A second measuring tool counts bits.', 'bit_size_of'],
+      }),
+    },
+    {
+      form: 'write', vary: DIALS, make: (d) => ({
+        ask: 'Add up the widths of all members, in bits. A bit-field counts with the width it was declared with.',
+        before: `struct Point { int x; int y; };\n${dialdecl(d)}\n${KEY}\nconsteval std::size_t bits(std::meta::info type) {\n`
+          + '  std::size_t sum = 0;\n  for (std::meta::info m : nonstatic_data_members_of(type, key))',
+        pre: '    sum += ', post: ';',
+        after: `  return sum;\n}\nstatic_assert(bits(^^${d.name}) == 40);\nstatic_assert(bits(^^Point) == 64);`,
+        answer: 'bit_size_of(m)',
+        hints: ['The tool that measures in bits takes a member.', 'bit_size_of(m)'],
+      }),
+    },
+  ],
+
+  'offset-of': [
+    {
+      form: 'predict',
+      vary: [
+        { expr: 'offset_of(^^Trio::a).bytes', n: 0, hint: 'The first member starts where the object starts.' },
+        { expr: 'offset_of(^^Trio::b).bytes', n: 1, hint: 'A char may start anywhere: it follows directly.' },
+        { expr: 'offset_of(^^Trio::c).bytes', n: 4, hint: 'An int starts at a multiple of 4. Two bytes stay empty.' },
+        { expr: 'offset_of(^^Trio::d).bytes', n: 8, hint: 'Two chars, two empty bytes and an int lie in front of it.' },
+        { expr: 'offset_of(^^Point::y).bytes', n: 4, hint: 'One int lies in front of it.' },
+        { expr: 'offset_of(^^Point::y).bits', n: 0, hint: 'Not a bit-field: it starts at a whole byte.' },
+        { expr: 'offset_of(^^Point::y).total_bits()', n: 32, hint: 'Four bytes, counted in bits.' },
+        { expr: 'offset_of(^^Dials::level).bits', n: 1, hint: 'One bit is taken by the member in front of it.' },
+        { expr: 'offset_of(^^Dials::mode).bits', n: 4, hint: 'The two members in front of it take 1 and 3 bits.' },
+        { expr: 'offset_of(^^Dials::mode).bytes', n: 0, hint: 'It still lies in the first byte.' },
+        { expr: 'offset_of(^^Dials::n).bytes', n: 4, hint: 'The three bit-fields share one unsigned, which takes 4 bytes.' },
+      ],
+      make: ({ expr, n, hint }) => ({
+        ask: 'Which number makes this hold, with this compiler?',
+        before: `struct Point { int x; int y; };\n${TRIO}\n${dialdecl(DIALS[0])}`,
+        pre: `static_assert(${expr} == `, post: ');',
+        answer: String(n),
+        hints: [hint, String(n)],
+      }),
+    },
+    {
+      form: 'fill', vary: [STRUCTS[0], STRUCTS[1], STRUCTS[4]], make: (s) => ({
+        ask: `${s.fields[1][1]} lies directly behind ${s.fields[0][1]}. Which part of the offset counts the bytes in front of it?`,
+        before: decl(s),
+        pre: `static_assert(offset_of(^^${s.name}::${s.fields[1][1]}).`, post: ` == sizeof(${s.fields[0][0]}));`,
+        answer: 'bytes',
+        hints: ['The offset has two parts, named after what they count.', 'bytes'],
+      }),
+    },
+    {
+      form: 'write',
+      vary: [[STRUCTS[3], 1, 8], [STRUCTS[3], 2, 16], [STRUCTS[2], 1, 8], [STRUCTS[4], 1, 8], [STRUCTS[4], 2, 16], [STRUCTS[1], 1, 4]],
+      make: ([s, i, n]) => ({
+        ask: `At which byte of a ${s.name} does ${s.fields[i][1]} start? Ask the tool; the check holds the number.`,
+        before: decl(s),
+        pre: 'static_assert(', post: ` == ${n});`,
+        answer: `offset_of(^^${s.name}::${s.fields[i][1]}).bytes`, uses: ['offset_of('],
+        hints: ['offset_of takes the bubble of the member. Then pick the part that counts bytes.', `offset_of(^^${s.name}::${s.fields[i][1]}).bytes`],
+      }),
+    },
+    {
+      form: 'fix', vary: [[STRUCTS[0], 4], [STRUCTS[1], 4], [STRUCTS[4], 8]], make: ([s, n]) => ({
+        ask: 'offset_of hands back two numbers, not one, so it cannot be compared with a number. Pick the bytes.',
+        before: decl(s),
+        start: `static_assert(offset_of(^^${s.name}::${s.fields[1][1]}) == ${n});`,
+        answer: `static_assert(offset_of(^^${s.name}::${s.fields[1][1]}).bytes == ${n});`,
+        hints: ['The result has the parts bytes and bits.', '.bytes'],
+      }),
+    },
+    {
+      form: 'write',
+      vary: [{ d: TRIO, name: 'Trio', n: 4, f: 'c' }, { d: decl(STRUCTS[3]), name: 'Crate', n: 8, f: 'weight' }, { d: decl(STRUCTS[2]), name: 'Gear', n: 8, f: 'radius' }],
+      make: ({ d, name, n, f }) => ({
+        ask: 'Find the member that starts at a given byte. Finish the comparison for one member.',
+        before: `${d}\n${KEY}\nconsteval std::meta::info member_at(std::meta::info type, std::ptrdiff_t byte) {\n`
+          + '  for (std::meta::info m : nonstatic_data_members_of(type, key))',
+        pre: '    if (', post: ' == byte) return m;',
+        after: `  return std::meta::info{};\n}\nstatic_assert(member_at(^^${name}, ${n}) == ^^${name}::${f});`,
+        answer: 'offset_of(m).bytes',
+        hints: ['Ask where the member starts, and take the part that counts bytes.', 'offset_of(m).bytes'],
+      }),
+    },
+  ],
+
+  'traits-twins': [
+    {
+      form: 'write',
+      vary: [['is_pointer', 'int*'], ['is_enum', 'Color'], ['is_class', 'Point'], ['is_integral', 'long'],
+        ['is_floating_point', 'double'], ['is_array', 'int[3]'], ['is_void', 'void'], ['is_reference', 'int&']],
+      make: ([trait, T]) => ({
+        ask: `Write std::${trait}_v<${T}> as a call of its twin.`,
+        includes: ['<type_traits>'],
+        before: 'struct Point { int x; int y; };\nenum class Color { red, green, blue };',
+        pre: 'static_assert(', post: ` == std::${trait}_v<${T}>);`,
+        answer: `${trait}_type(^^${T})`, uses: [`${trait}_type(`],
+        hints: ['The same name with _type at the end, and the type as a bubble.', `${trait}_type(^^${T})`],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: [
+        { expr: 'is_integral_type(^^bool)', yes: true, hint: 'bool counts as an integer type, as with std::is_integral.' },
+        { expr: 'is_integral_type(^^double)', yes: false, hint: 'A double is a floating-point type.' },
+        { expr: 'is_enum_type(^^Color)', yes: true, hint: 'An enum class is an enum.' },
+        { expr: 'is_class_type(^^Color)', yes: false, hint: 'An enum class is an enum, not a class.' },
+        { expr: 'is_arithmetic_type(^^double)', yes: true, hint: 'Integers and floating-point types are arithmetic.' },
+        { expr: 'is_pointer_type(^^int&)', yes: false, hint: 'A reference is not a pointer.' },
+        { expr: 'is_array_type(^^int[3])', yes: true, hint: 'Three ints in a row: an array.' },
+        { expr: 'is_class_type(^^Point)', yes: true, hint: 'A struct is a class.' },
+      ],
+      make: ({ expr, yes, hint }) => ({
+        ask: 'Does this hold? Answer true or false.',
+        before: 'struct Point { int x; int y; };\nenum class Color { red, green, blue };',
+        pre: `static_assert(${expr} == `, post: ');',
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'write', vary: [[STRUCTS[0], STRUCTS[2]], [STRUCTS[1], STRUCTS[3]], [STRUCTS[0], STRUCTS[4]]], make: ([a, b]) => ({
+        ask: 'Are all members of a class integers? Test one member. The twin takes its type, not the member.',
+        before: `${decl(a)}\n${decl(b)}\n${KEY}\nconsteval bool all_integral(std::meta::info type) {\n`
+          + '  for (std::meta::info m : nonstatic_data_members_of(type, key))',
+        pre: '    if (!', post: ') return false;',
+        after: `  return true;\n}\nstatic_assert(all_integral(^^${a.name}));\nstatic_assert(!all_integral(^^${b.name}));`,
+        answer: 'is_integral_type(type_of(m))',
+        hints: ['Two tools in a row: the first gets the type of the member, the twin tests it.', 'is_integral_type(type_of(m))'],
+      }),
+    },
+    {
+      form: 'fix', vary: [[STRUCTS[0], 'x'], [STRUCTS[1], 'width'], [STRUCTS[2], 'teeth'], [STRUCTS[3], 'id']], make: ([s, f]) => ({
+        ask: 'The twins take a type and nothing else, and this is a member. Ask for its type first.',
+        before: decl(s),
+        start: `static_assert(is_integral_type(^^${s.name}::${f}));`,
+        answer: `static_assert(is_integral_type(type_of(^^${s.name}::${f})));`, uses: ['type_of('],
+        hints: ['One tool gets from a member to its type.', 'type_of'],
+      }),
+    },
+    {
+      form: 'fix', vary: [['is_pointer', 'int*'], ['is_integral', 'int'], ['is_array', 'int[3]'], ['is_floating_point', 'double']], make: ([trait, T]) => ({
+        ask: `The twin of std::${trait} has a slightly longer name. Complete it.`,
+        start: `static_assert(${trait}(^^${T}));`,
+        answer: `static_assert(${trait}_type(^^${T}));`, uses: [`${trait}_type(`],
+        hints: ['The twins that say yes or no end in the same word.', `${trait}_type`],
+      }),
+    },
+  ],
+
+  'traits-properties': [
+    {
+      form: 'predict',
+      vary: [
+        { expr: 'is_const_type(^^const int)', yes: true, hint: 'The type carries const.' },
+        { expr: 'is_const_type(^^int)', yes: false, hint: 'A plain int.' },
+        { expr: 'is_aggregate_type(^^Point)', yes: true, hint: 'No constructor, everything public: braces can fill it.' },
+        { expr: 'is_aggregate_type(^^Locked)', yes: false, hint: 'A class with a constructor of its own is no aggregate.' },
+        { expr: 'is_trivially_copyable_type(^^Point)', yes: true, hint: 'Two ints: copying the bytes copies the object.' },
+        { expr: 'is_trivially_copyable_type(^^std::string)', yes: false, hint: 'A string owns memory. Copying it takes work.' },
+        { expr: 'is_scoped_enum_type(^^Color)', yes: true, hint: 'It was declared as enum class.' },
+        { expr: 'is_scoped_enum_type(^^Plain)', yes: false, hint: 'A plain enum: its names spill into the surrounding scope.' },
+        { expr: 'is_empty_type(^^Nothing)', yes: true, hint: 'A class without any data.' },
+        { expr: 'is_empty_type(^^Point)', yes: false, hint: 'It holds two ints.' },
+        { expr: 'is_polymorphic_type(^^Shape)', yes: true, hint: 'It has a virtual function.' },
+        { expr: 'is_polymorphic_type(^^Point)', yes: false, hint: 'Nothing in it is virtual.' },
+      ],
+      make: ({ expr, yes, hint }) => ({
+        ask: 'Does this hold? Answer true or false.',
+        includes: ['<string>'],
+        before: PROPS,
+        pre: `static_assert(${expr} == `, post: ');',
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'write',
+      vary: [
+        { tool: 'is_trivially_copyable_type', ask: 'May objects of the type be copied byte by byte? Write the test.', yes: 'Point', no: 'std::string',
+          hint: 'The trait is std::is_trivially_copyable.' },
+        { tool: 'is_aggregate_type', ask: 'Can braces fill the type member by member, with no constructor involved? Write the test.', yes: 'Point', no: 'Locked',
+          hint: 'Such a type is called an aggregate.' },
+        { tool: 'is_scoped_enum_type', ask: 'Was the type declared as enum class? Write the test.', yes: 'Color', no: 'Plain',
+          hint: 'An enum class is called a scoped enum.' },
+        { tool: 'is_polymorphic_type', ask: 'Does the type have a virtual function? Write the test.', yes: 'Shape', no: 'Point',
+          hint: 'Such a type is called polymorphic.' },
+        { tool: 'is_empty_type', ask: 'Is the type a class without any data? Write the test.', yes: 'Nothing', no: 'Point',
+          hint: 'The trait is std::is_empty.' },
+      ],
+      make: ({ tool, ask, yes, no, hint }) => ({
+        ask,
+        includes: ['<string>'],
+        before: `${PROPS}\nconsteval bool test(std::meta::info type) {`,
+        pre: '  return ', post: ';',
+        after: `}\nstatic_assert(test(^^${yes}));\nstatic_assert(!test(^^${no}));`,
+        answer: `${tool}(type)`,
+        hints: [hint, tool],
+      }),
+    },
+    {
+      form: 'fix', vary: CONSTS, make: (c) => ({
+        ask: 'is_const_type takes only a type, and this is a variable. Use the tool that takes a variable too.',
+        before: `constexpr int ${c.n} = ${c.v};`,
+        start: `static_assert(is_const_type(^^${c.n}));`,
+        answer: `static_assert(is_const(^^${c.n}));`,
+        hints: ['The same name without _type.', 'is_const'],
+      }),
+    },
+    {
+      form: 'write', vary: CONSTS, make: (c) => ({
+        ask: `is_const_type takes only a type. Hand it the type of the variable ${c.n}.`,
+        before: `constexpr int ${c.n} = ${c.v};`,
+        pre: 'static_assert(is_const_type(', post: '));',
+        answer: `type_of(^^${c.n})`, uses: [`^^${c.n}`],
+        hints: ['One tool gets from a variable to its type.', `type_of(^^${c.n})`],
+      }),
+    },
+    {
+      form: 'write',
+      vary: [
+        { name: 'Mix', body: 'const int id; int n; const double rate;', n: 2 },
+        { name: 'Label', body: 'const char grade; const int code; const bool sealed; int stock;', n: 3 },
+        { name: 'Part', body: 'int n; const double weight;', n: 1 },
+      ],
+      make: ({ name, body, n }) => ({
+        ask: 'Count the members whose type is const. Test one member with the twin of std::is_const.',
+        includes: ['<algorithm>'],
+        before: `struct ${name} { ${body} };\n${KEY}\nconsteval auto fixed(std::meta::info type) {\n`
+          + '  return std::ranges::count_if(nonstatic_data_members_of(type, key), [](std::meta::info m) {',
+        pre: '    return ', post: ';',
+        after: `  });\n}\nstatic_assert(fixed(^^${name}) == ${n});`,
+        answer: 'is_const_type(type_of(m))', uses: ['is_const_type('],
+        hints: ['The twin takes a type: ask for the type of the member first.', 'is_const_type(type_of(m))'],
+      }),
+    },
+  ],
+
+  'traits-two': [
+    {
+      form: 'predict',
+      vary: [
+        { expr: '(^^Coord == ^^int)', yes: false, hint: 'An alias and the type it names are two different bubbles.' },
+        { expr: 'is_same_type(^^Coord, ^^int)', yes: true, hint: 'The twin looks through the alias.' },
+        { expr: 'is_same_type(^^int, ^^long)', yes: false, hint: 'Two different types, whatever their sizes.' },
+        { expr: 'is_same_type(^^const int, ^^int)', yes: false, hint: 'const makes it another type.' },
+        { expr: 'is_base_of_type(^^Base, ^^Robot)', yes: true, hint: 'The base comes first, and Robot derives from Base.' },
+        { expr: 'is_base_of_type(^^Robot, ^^Base)', yes: false, hint: 'The base comes first, and Base does not derive from Robot.' },
+        { expr: 'is_base_of_type(^^Base, ^^Base)', yes: true, hint: 'As with std::is_base_of, a class counts as a base of itself.' },
+        { expr: 'is_convertible_type(^^int, ^^double)', yes: true, hint: 'An int turns into a double without a cast.' },
+        { expr: 'is_convertible_type(^^Point, ^^int)', yes: false, hint: 'Nothing turns a Point into an int.' },
+      ],
+      make: ({ expr, yes, hint }) => ({
+        ask: 'Does this hold? Answer true or false.',
+        before: `using Coord = int;\nstruct Point { int x; int y; };\n${heirdecl(HEIRS[0])}`,
+        pre: `static_assert(${expr} == `, post: ');',
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'write', vary: ALIASES4, make: ({ a, t }) => ({
+        ask: `${a} is another name for ${t}. Check that the two name the same type, with the twin of std::is_same.`,
+        before: `using ${a} = ${t};`,
+        pre: 'static_assert(', post: ');',
+        answer: `is_same_type(^^${a}, ^^${t})`, uses: ['is_same_type('],
+        hints: ['The twin takes two bubbles.', `is_same_type(^^${a}, ^^${t})`],
+      }),
+    },
+    {
+      form: 'fill', vary: HEIRS, make: (h) => ({
+        ask: `${h.sub} derives from ${h.base}. Hand over the two types in the order that std::is_base_of takes them.`,
+        before: heirdecl(h),
+        pre: 'static_assert(is_base_of_type(', post: '));',
+        answer: `^^${h.base}, ^^${h.sub}`,
+        hints: ['The base comes first.', `^^${h.base}, ^^${h.sub}`],
+      }),
+    },
+    {
+      form: 'fix', vary: ALIASES4, make: ({ a, t }) => ({
+        ask: 'An alias and the type it names are two different bubbles. Compare the types, not the bubbles.',
+        before: `using ${a} = ${t};`,
+        start: `static_assert(^^${a} == ^^${t});`,
+        answer: `static_assert(is_same_type(^^${a}, ^^${t}));`,
+        hints: ['One twin compares two types and looks through an alias.', 'is_same_type'],
+      }),
+    },
+    {
+      form: 'write',
+      vary: [{ from: 'int', name: 'Wrap' }, { from: 'double', name: 'Length' }, { from: 'char', name: 'Grade' }],
+      make: ({ from, name }) => ({
+        ask: 'Can a value of the first type be turned into the second without a cast? Write the test.',
+        before: `struct ${name} { ${name}(${from}); };\nconsteval bool fits(std::meta::info from, std::meta::info to) {`,
+        pre: '  return ', post: ';',
+        after: `}\nstatic_assert(fits(^^${from}, ^^${name}));\nstatic_assert(!fits(^^${name}, ^^${from}));`,
+        answer: 'is_convertible_type(from, to)',
+        hints: ['The trait is std::is_convertible. The source comes first.', 'is_convertible_type(from, to)'],
+      }),
+    },
+    {
+      form: 'write', vary: [[STRUCTS[2], 1, 0], [STRUCTS[3], 1, 0], [STRUCTS[4], 2, 0]], make: ([s, yes, no]) => ({
+        ask: 'Does a member have a given type? Write the test. The twin takes two types, so ask for the type of the member.',
+        before: `${decl(s)}\nconsteval bool holds(std::meta::info member, std::meta::info type) {`,
+        pre: '  return ', post: ';',
+        after: `}\nstatic_assert(holds(^^${s.name}::${s.fields[yes][1]}, ^^${s.fields[yes][0]}));\n`
+          + `static_assert(!holds(^^${s.name}::${s.fields[no][1]}, ^^${s.fields[yes][0]}));`,
+        answer: 'is_same_type(type_of(member), type)',
+        hints: ['type_of gets the type of the member. The twin of std::is_same compares.', 'is_same_type(type_of(member), type)'],
+      }),
+    },
+  ],
+
+  'traits-counting': [
+    {
+      form: 'predict',
+      vary: [
+        { expr: 'rank(^^int[2][3])', n: 2, hint: 'rank counts the dimensions.' },
+        { expr: 'rank(^^int[4])', n: 1, hint: 'rank counts the dimensions.' },
+        { expr: 'rank(^^int)', n: 0, hint: 'Not an array: no dimension at all.' },
+        { expr: 'extent(^^int[2][3], 0)', n: 2, hint: 'Dimension 0 is the first pair of brackets.' },
+        { expr: 'extent(^^int[2][3], 1)', n: 3, hint: 'Dimension 1 is the second pair of brackets.' },
+        { expr: 'extent(^^int[5][3])', n: 5, hint: 'Without a second argument, extent takes dimension 0.' },
+        { expr: 'tuple_size(^^std::tuple<int, char>)', n: 2, hint: 'It counts the elements.' },
+        { expr: 'tuple_size(^^std::pair<int, int>)', n: 2, hint: 'A pair counts as a tuple of two.' },
+        { expr: 'tuple_size(^^std::array<int, 4>)', n: 4, hint: 'A std::array counts as a tuple of its elements.' },
+        { expr: 'variant_size(^^std::variant<int, char, bool>)', n: 3, hint: 'It counts the alternatives.' },
+      ],
+      make: ({ expr, n, hint }) => ({
+        ask: 'Which number makes this hold?',
+        includes: ['<array>', '<tuple>', '<utility>', '<variant>'],
+        pre: `static_assert(${expr} == `, post: ');',
+        answer: String(n),
+        hints: [hint, String(n)],
+      }),
+    },
+    {
+      form: 'fill',
+      vary: [['tuple_size', 'std::tuple<int, char, bool>', 3], ['variant_size', 'std::variant<int, double>', 2], ['rank', 'int[2][5][7]', 3],
+        ['tuple_size', 'std::array<double, 6>', 6], ['variant_size', 'std::variant<int, char, bool, long>', 4], ['rank', 'double[9][2]', 2]],
+      make: ([tool, T, n]) => ({
+        ask: `${COUNTERS[tool].ask} Name the tool. It keeps the name of the trait.`,
+        includes: ['<array>', '<tuple>', '<variant>'],
+        pre: 'static_assert(', post: `(^^${T}) == ${n});`,
+        answer: tool,
+        hints: [`The trait is std::${tool}.`, tool],
+      }),
+    },
+    {
+      form: 'write', vary: [['int[4][7]', 1, 7], ['double[3][5]', 0, 3], ['char[2][6][9]', 2, 9], ['int[8][2]', 1, 2]], make: ([T, d, n]) => ({
+        ask: `How long is ${T} along dimension ${d}? Ask the tool. Dimensions count from 0.`,
+        pre: 'static_assert(', post: ` == ${n});`,
+        answer: `extent(^^${T}, ${d})`, uses: ['extent('],
+        hints: ['The trait is std::extent. The dimension is the second argument.', `extent(^^${T}, ${d})`],
+      }),
+    },
+    {
+      form: 'fix',
+      vary: [['rank', '^^int[2][3]', 2], ['tuple_size', '^^std::tuple<int, char>', 2], ['variant_size', '^^std::variant<int, char, bool>', 3], ['extent', '^^int[5]', 5]],
+      make: ([tool, arg, n]) => ({
+        ask: 'The twins that count keep the name of the trait. Nothing is added at the end.',
+        includes: ['<tuple>', '<variant>'],
+        start: `static_assert(${tool}_type(${arg}) == ${n});`,
+        answer: `static_assert(${tool}(${arg}) == ${n});`,
+        hints: ['Only the twins that say yes or no end in _type.', tool],
+      }),
+    },
+    {
+      form: 'fix', vary: [['int, char', 2], ['int, double, bool', 3], ['char, long, bool, int', 4]], make: ([list, n]) => ({
+        ask: 'A variant is not a tuple, so tuple_size refuses it. Use the tool that counts alternatives.',
+        includes: ['<tuple>', '<variant>'],
+        start: `static_assert(tuple_size(^^std::variant<${list}>) == ${n});`,
+        answer: `static_assert(variant_size(^^std::variant<${list}>) == ${n});`,
+        hints: ['The trait is std::variant_size.', 'variant_size'],
+      }),
+    },
+    {
+      form: 'write',
+      vary: [['int[3][4]', 12, 'char[2][5]', 10], ['double[2][6]', 12, 'int[4][4]', 16], ['char[5][3]', 15, 'int[2][2]', 4]],
+      make: ([a, na, b, nb]) => ({
+        ask: 'How many cells does an array type with two dimensions have? Multiply its two lengths.',
+        before: 'consteval std::size_t cells(std::meta::info type) {',
+        pre: '  return ', post: ';',
+        after: `}\nstatic_assert(cells(^^${a}) == ${na});\nstatic_assert(cells(^^${b}) == ${nb});`,
+        answer: 'extent(type, 0) * extent(type, 1)',
+        hints: ['extent gives the length along one dimension. The dimension is its second argument.', 'extent(type, 0) * extent(type, 1)'],
+      }),
+    },
+  ],
+
+  'traits-many-args': [
+    {
+      form: 'predict',
+      vary: [
+        { expr: 'is_constructible_type(^^Point, {^^int, ^^int})', yes: true, hint: 'Point{3, 4} works.' },
+        { expr: 'is_constructible_type(^^Point, {^^std::string})', yes: false, hint: 'A string does not fit into an int.' },
+        { expr: 'is_constructible_type(^^Point, {})', yes: true, hint: 'An empty list: no arguments. A Point can be made from nothing.' },
+        { expr: 'is_default_constructible_type(^^Point)', yes: true, hint: 'A Point can be made from nothing.' },
+        { expr: 'is_default_constructible_type(^^Bolt)', yes: false, hint: 'The only constructor of Bolt wants two arguments.' },
+        { expr: 'is_constructible_type(^^Bolt, {^^int, ^^double})', yes: true, hint: 'These are the types its constructor takes.' },
+        { expr: 'is_constructible_type(^^Bolt, {^^int})', yes: false, hint: 'One argument is missing.' },
+        { expr: 'is_invocable_type(^^int (*)(int, int), {^^int, ^^int})', yes: true, hint: 'A pointer to a function of two ints, called with two ints.' },
+        { expr: 'is_invocable_type(^^int (*)(int, int), {^^int})', yes: false, hint: 'One argument is missing.' },
+      ],
+      make: ({ expr, yes, hint }) => ({
+        ask: 'Does this hold? Answer true or false.',
+        includes: ['<string>'],
+        before: `struct Point { int x; int y; };\n${builtdecl(BUILT[0])}`,
+        pre: `static_assert(${expr} == `, post: ');',
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'fill', vary: BUILT, make: (b) => ({
+        ask: `What is a ${b.name} built from? Hand over the types of the arguments as one list.`,
+        before: builtdecl(b),
+        pre: `static_assert(is_constructible_type(^^${b.name}, `, post: '));',
+        answer: builtlist(b),
+        hints: ['Bubbles of the types, with commas between them, in braces.', builtlist(b)],
+      }),
+    },
+    {
+      form: 'fix', vary: BUILT, make: (b) => ({
+        ask: 'The types of the arguments travel as one list. Something around them is missing.',
+        before: builtdecl(b),
+        start: `static_assert(is_constructible_type(^^${b.name}, ${builtlist(b).slice(1, -1)}));`,
+        answer: `static_assert(is_constructible_type(^^${b.name}, ${builtlist(b)}));`,
+        hints: ['The twin takes two arguments: the type, and a list.', 'Braces around the argument types.'],
+      }),
+    },
+    {
+      form: 'write', vary: CALLS, make: (c) => ({
+        ask: `Check that ${c.name} can be called with (${c.params.map((/** @type {string[]} */ p) => p[0]).join(', ')}). Hand over its type, then the list of argument types.`,
+        before: calldecl(c),
+        pre: 'static_assert(', post: ');',
+        answer: `is_invocable_type(type_of(^^${c.name}), ${calllist(c)})`, uses: ['is_invocable_type('],
+        hints: ['The trait is std::is_invocable. type_of gets the type of the function.', `is_invocable_type(type_of(^^${c.name}), ${calllist(c)})`],
+      }),
+    },
+    {
+      form: 'write', vary: BUILT, make: (b) => ({
+        ask: 'Does a type need arguments to be built? Write the test with the twin that takes no list.',
+        before: `struct Point { int x; int y; };\n${builtdecl(b)}\nconsteval bool needs_arguments(std::meta::info type) {`,
+        pre: '  return ', post: ';',
+        after: `}\nstatic_assert(needs_arguments(^^${b.name}));\nstatic_assert(!needs_arguments(^^Point));`,
+        answer: '!is_default_constructible_type(type)',
+        hints: ['The trait is std::is_default_constructible. The answer is its opposite.', '!is_default_constructible_type(type)'],
+      }),
+    },
+    {
+      form: 'fix', vary: [STRUCTS[0], STRUCTS[1], STRUCTS[2]], make: (s) => ({
+        ask: 'A question about no arguments at all still takes a list: an empty one.',
+        before: decl(s),
+        start: `static_assert(is_constructible_type(^^${s.name}));`,
+        answer: `static_assert(is_constructible_type(^^${s.name}, {}));`,
+        hints: ['The second argument is missing.', '{}'],
+      }),
+    },
+  ],
+
+  'cutters': [
+    {
+      form: 'predict',
+      vary: [
+        { call: 'remove_const(^^const int)', t: 'int', hint: 'The const is cut away.' },
+        { call: 'remove_reference(^^double&)', t: 'double', hint: 'The reference is cut away.' },
+        { call: 'remove_pointer(^^char*)', t: 'char', hint: 'The star is cut away.' },
+        { call: 'remove_cvref(^^const long&)', t: 'long', hint: 'The reference goes, and const with it.' },
+        { call: 'add_pointer(^^int)', t: 'int*', hint: 'A star is added.' },
+        { call: 'add_const(^^bool)', t: 'const bool', hint: 'A const is added.' },
+        { call: 'underlying_type(^^Small)', t: 'char', hint: 'The type that is written behind the colon of the enum.' },
+        { call: 'underlying_type(^^Color)', t: 'int', hint: 'An enum class without a colon is built on int.' },
+        { call: 'decay(^^int[3])', t: 'int*', hint: 'An array decays to a pointer to its first element.' },
+        { call: 'remove_extent(^^int[3])', t: 'int', hint: 'The brackets are cut away: the type of one element is left.' },
+        { call: 'remove_const(^^const int&)', t: 'const int&', hint: 'A reference is never const itself. There is nothing to cut.' },
+      ],
+      make: ({ call, t, hint }) => ({
+        ask: 'Which type is in the bubble that comes back? Write the type.',
+        before: 'enum class Color { red, green, blue };\nenum class Small : char { a, b };',
+        pre: `static_assert(${call} == ^^`, post: ');',
+        answer: t,
+        hints: [hint, t],
+      }),
+    },
+    {
+      form: 'write',
+      vary: [['remove_const', 'const double', 'double'], ['remove_reference', 'int&', 'int'], ['add_pointer', 'char', 'char*'],
+        ['remove_pointer', 'bool*', 'bool'], ['remove_cvref', 'const long&', 'long'], ['add_const', 'float', 'const float']],
+      make: ([tool, from, to]) => ({
+        ask: `Write std::${tool}_t<${from}> as a call of its twin.`,
+        pre: 'static_assert(', post: ` == ^^${to});`,
+        answer: `${tool}(^^${from})`, uses: [`${tool}(`],
+        hints: ['The name of the trait, without _t, and the type as a bubble.', `${tool}(^^${from})`],
+      }),
+    },
+    {
+      form: 'write', vary: ['int', 'double', 'char'], make: (T) => ({
+        ask: `Declare p as a pointer to ${T}. Make the type with add_pointer and splice it.`,
+        includes: ['<type_traits>'],
+        pre: '', post: ' p = nullptr;',
+        after: `static_assert(std::is_same_v<decltype(p), ${T}*>);`,
+        answer: `typename [:add_pointer(^^${T}):]`, uses: ['add_pointer(', '[:'],
+        hints: ['The cutter hands back a bubble. A splice turns it into a type again.', `typename [:add_pointer(^^${T}):]`],
+      }),
+    },
+    {
+      form: 'write',
+      vary: [
+        { fn: 'bare', tool: 'remove_cvref', ask: 'Strip a type of const, volatile and its reference in one go.', tests: [['const int&', 'int'], ['volatile double&&', 'double']] },
+        { fn: 'pointee', tool: 'remove_pointer', ask: 'Which type does a pointer point to? Hand back the bubble of that type.', tests: [['int*', 'int'], ['char*', 'char']] },
+        { fn: 'element', tool: 'remove_extent', ask: 'Which type do the elements of an array have? Hand back the bubble of that type.', tests: [['int[3]', 'int'], ['double[2]', 'double']] },
+        { fn: 'behind', tool: 'underlying_type', ask: 'Which integer type is an enum built on? Hand back the bubble of that type.', tests: [['Color', 'int'], ['Small', 'char']] },
+      ],
+      make: ({ fn, tool, ask, tests }) => ({
+        ask,
+        before: `enum class Color { red, green, blue };\nenum class Small : char { a, b };\nconsteval std::meta::info ${fn}(std::meta::info type) {`,
+        pre: '  return ', post: ';',
+        after: `}\n${tests.map((/** @type {string[]} */ [from, to]) => `static_assert(${fn}(^^${from}) == ^^${to});`).join('\n')}`,
+        answer: `${tool}(type)`,
+        hints: [`The trait is std::${tool}.`, `${tool}(type)`],
+      }),
+    },
+    {
+      form: 'fix', vary: ['int', 'double', 'char'], make: (T) => ({
+        ask: 'A reference is never const itself, so remove_const finds nothing to cut. Use the cutter that takes the reference too.',
+        start: `static_assert(remove_const(^^const ${T}&) == ^^${T});`,
+        answer: `static_assert(remove_cvref(^^const ${T}&) == ^^${T});`,
+        hints: ['One cutter removes const, volatile and the reference.', 'remove_cvref'],
+      }),
+    },
+    {
+      form: 'fix', vary: ['long', 'bool', 'float'], make: (T) => ({
+        ask: 'A cutter hands back a bubble, not a type. Splice the bubble to declare the variable.',
+        includes: ['<type_traits>'],
+        start: `remove_reference(^^${T}&) n{};`,
+        after: `static_assert(std::is_same_v<decltype(n), ${T}>);`,
+        answer: `typename [:remove_reference(^^${T}&):] n{};`, uses: ['[:'],
+        hints: ['Splice brackets around the call turn the bubble into a type.', `typename [:remove_reference(^^${T}&):] n{};`],
+      }),
+    },
+  ],
+
+  'cutters-many': [
+    {
+      form: 'predict',
+      vary: [
+        { call: 'std::meta::common_type({^^int, ^^double})', t: 'double', hint: 'The type both can be turned into: the int becomes a double.' },
+        { call: 'std::meta::common_type({^^char, ^^int})', t: 'int', hint: 'The char is widened.' },
+        { call: 'std::meta::common_type({^^int, ^^long})', t: 'long', hint: 'The int is widened.' },
+        { call: 'invoke_result(^^int (*)(double), {^^double})', t: 'int', hint: 'What the call gives back: the type in front of the star.' },
+        { call: 'tuple_element(1, ^^std::tuple<int, char>)', t: 'char', hint: 'Index 1 is the second element.' },
+        { call: 'tuple_element(0, ^^std::pair<bool, double>)', t: 'bool', hint: 'Index 0 is the first of the pair.' },
+        { call: 'variant_alternative(0, ^^std::variant<int, char>)', t: 'int', hint: 'Index 0 is the first alternative.' },
+        { call: 'variant_alternative(1, ^^std::variant<int, char>)', t: 'char', hint: 'Index 1 is the second alternative.' },
+      ],
+      make: ({ call, t, hint }) => ({
+        ask: 'Which type is in the bubble that comes back? Write the type.',
+        includes: ['<tuple>', '<utility>', '<variant>'],
+        pre: `static_assert(${call} == ^^`, post: ');',
+        answer: t,
+        hints: [hint, t],
+      }),
+    },
+    {
+      form: 'fix', vary: [['int', 'long', 'long'], ['int', 'double', 'double'], ['char', 'int', 'int']], make: ([a, b, c]) => ({
+        ask: 'A braced list gives the compiler nothing to find the tool by. Say where the tool lives.',
+        start: `static_assert(common_type({^^${a}, ^^${b}}) == ^^${c});`,
+        answer: `static_assert(std::meta::common_type({^^${a}, ^^${b}}) == ^^${c});`,
+        hints: ['The namespace of all reflection tools goes in front.', 'std::meta::common_type'],
+      }),
+    },
+    {
+      form: 'fix',
+      vary: [['tuple_element', 'std::tuple<int, char>', 1, 'char'], ['tuple_element', 'std::pair<bool, double>', 0, 'bool'],
+        ['variant_alternative', 'std::variant<int, char>', 1, 'char']],
+      make: ([tool, T, i, t]) => ({
+        ask: 'The two arguments stand in the wrong order. The index comes first, as in the trait.',
+        includes: ['<tuple>', '<utility>', '<variant>'],
+        start: `static_assert(${tool}(^^${T}, ${i}) == ^^${t});`,
+        answer: `static_assert(${tool}(${i}, ^^${T}) == ^^${t});`,
+        hints: ['Swap the two arguments.', `${tool}(${i}, ^^${T})`],
+      }),
+    },
+    {
+      form: 'write',
+      vary: [['tuple_element', 'std::tuple<int, char>', 1, 'char'], ['tuple_element', 'std::tuple<bool, double, int>', 2, 'int'],
+        ['tuple_element', 'std::pair<long, float>', 0, 'long'], ['variant_alternative', 'std::variant<int, double>', 1, 'double'],
+        ['variant_alternative', 'std::variant<char, bool, int>', 0, 'char']],
+      make: ([tool, T, i, t]) => ({
+        ask: `Which type sits at index ${i} of ${T}? Ask the cutter; the check holds the answer.`,
+        includes: ['<tuple>', '<utility>', '<variant>'],
+        pre: 'static_assert(', post: ` == ^^${t});`,
+        answer: `${tool}(${i}, ^^${T})`, uses: [`${tool}(`],
+        hints: [`The trait is std::${tool}. The index comes first.`, `${tool}(${i}, ^^${T})`],
+      }),
+    },
+    {
+      form: 'write', vary: CALLS, make: (c) => ({
+        ask: `What does a call of ${c.name} give back? Ask invoke_result, with the type of ${c.name} and the list of argument types.`,
+        before: calldecl(c),
+        pre: 'static_assert(', post: ` == ^^${c.ret});`,
+        answer: `invoke_result(type_of(^^${c.name}), ${calllist(c)})`, uses: ['invoke_result('],
+        hints: ['type_of gets the type of the function. The argument types follow in braces.', `invoke_result(type_of(^^${c.name}), ${calllist(c)})`],
+      }),
+    },
+    {
+      form: 'write',
+      vary: [
+        { fn: 'last', answer: 'tuple_element(tuple_size(t) - 1, t)', ask: 'Hand back the type of the last element of a tuple type.',
+          hint: 'tuple_size counts the elements. The last index is one less.', tests: [['std::tuple<int, char>', 'char'], ['std::tuple<int, bool, double>', 'double']] },
+        { fn: 'first', answer: 'tuple_element(0, t)', ask: 'Hand back the type of the first element of a tuple type.',
+          hint: 'tuple_element takes the index, then the type.', tests: [['std::tuple<char, int>', 'char'], ['std::pair<double, bool>', 'double']] },
+        { fn: 'common', answer: 'std::meta::common_type({tuple_element(0, t), tuple_element(1, t)})', ask: 'Hand back the common type of the two types of a pair.',
+          hint: 'Two calls of tuple_element in a braced list, and std::meta:: in front of common_type.', tests: [['std::pair<int, double>', 'double'], ['std::pair<char, int>', 'int']] },
+      ],
+      make: ({ fn, answer, ask, hint, tests }) => ({
+        ask,
+        includes: ['<tuple>', '<utility>'],
+        before: `consteval std::meta::info ${fn}(std::meta::info t) {`,
+        pre: '  return ', post: ';',
+        after: `}\n${tests.map((/** @type {string[]} */ [T, t]) => `static_assert(${fn}(^^${T}) == ^^${t});`).join('\n')}`,
+        answer,
+        hints: [hint, answer],
       }),
     },
   ],

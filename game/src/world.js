@@ -79,6 +79,18 @@ export const CARD = {
   'value-object-variable': 'drawer drawerObj value',
   'operators': 'machineOp opToken',
   'is-const': 'pin drawer machine',
+  'virtual': 'switch switchOpen plate',
+  'how-declared': 'pencil gearStd machineX',
+  'storage-linkage': 'bolt spool linkOut',
+  'size-of': 'caliper level bits',
+  'offset-of': 'ruler',
+  'traits-twins': 'tile to lampOn',
+  'traits-properties': 'pin feather dialBox',
+  'traits-two': 'tile eq tileB',
+  'traits-counting': 'depth length tupleTray',
+  'traits-many-args': 'build play',
+  'cutters': '-pin +ptr under',
+  'cutters-many': 'funnel tuplePick oneOfPick',
 };
 
 /**

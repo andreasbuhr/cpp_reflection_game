@@ -130,7 +130,7 @@ function showPrompt() {
   if (!place) {
     if (orders) html = `${orders === 1 ? 'An order waits' : `${orders} orders wait`} at the counter. ${WALK}`;
     else if (v.next) html = `A new tool waits at ${placeName(v.next.area)}. ${WALK}`;
-    else html = `All is quiet. You have every tool that is built so far. ${WALK}`;
+    else html = `All is quiet. You have every tool${PLAYABLE.length < ORDER.length ? ' that is built so far' : ''}. ${WALK}`;
   } else if (place.id === 'counter') {
     if (orders) html = `<b>The counter.</b> ${orders === 1 ? 'One order waits' : `${orders} orders wait`}. ${K('use', 'Enter', 'serve', true)}`;
     else if (back) html = `<b>The counter.</b> This sitting is done. ${back === 1 ? 'One older order waits' : `${back} older orders wait`} in the back room. ${K('use', 'Enter', 'take one')}`;
@@ -309,7 +309,7 @@ function openIntro() {
       <p>Here you learn the tools of C++26 reflection, one at a time, by using them. A real compiler checks everything you type.</p>
       <p>At a <b>bench</b> you learn a new tool. Later, customers bring <b>orders</b> to the counter that need the tools you know: first after a few hours, then after a day, then after longer and longer breaks. That is how the tools stay with you.</p>
       <p>Ten minutes a day are enough: five in the morning, five after lunch. <span class="keys-only">Everything is played on the keyboard, and everything stays in this browser.</span><span class="touch-only">Everything stays in this browser; nothing is sent anywhere.</span></p>
-      <p class="early">This is an early version: ${PLAYABLE.length} of the ${ORDER.length} planned tools can be learned so far. The tool wall lists the rest.</p>
+      <p class="early">${PLAYABLE.length < ORDER.length ? `This is an early version: ${PLAYABLE.length} of the ${ORDER.length} planned tools can be learned so far. The tool wall lists the rest.` : `This is an early version. All ${ORDER.length} tools can be learned.`}</p>
       <p class="early">No data about you is collected or stored: no account, no cookies, no tracking. Free software under the GNU General Public License, without any warranty. ${K('about', 'I', 'your data, licence, source code')}</p>
     </div>
     <footer>${K('onward', 'Enter', 'into the workshop', true)}<span>Played before? ${K('load', 'L', 'load your progress from a file')} <span id="backup-note"></span></span></footer>`);
@@ -502,7 +502,11 @@ function onward() {
     const learnedToday = save.log.filter((e) => e.kind === 'learn' && v.t - e.t < 16 * S.HOUR).length;
     keepStorage();
     if (safari && !asApp && save.log.length === 1) toast('Safari forgets a website after seven days without a visit. The tool wall shows how to keep your progress.', 6000);
-    else if (!v.next) toast(`That was the last tool of this early version: ${PLAYABLE.length} of ${ORDER.length} planned. The tool wall lists what is still to come. The orders will keep yours fresh.`, 7000);
+    else if (!v.next) {
+      toast(PLAYABLE.length === ORDER.length
+        ? `That was the last tool: all ${ORDER.length} are on your wall now. The orders will keep them fresh.`
+        : `That was the last tool of this early version: ${PLAYABLE.length} of ${ORDER.length} planned. The tool wall lists what is still to come. The orders will keep yours fresh.`, 7000);
+    }
     else if (learnedToday === 2) toast('Two new tools today. That is a good day; more if you like.', 3200);
   }
 }
@@ -543,7 +547,7 @@ function openWall() {
     </div>
     <footer>
       <span>No data about you is collected or stored. Free software under the GNU GPL, without warranty. ${K('about', 'I', 'about')}</span>
-      <span>${v.statuses.size} of the ${PLAYABLE.length} tools built so far${missing ? `, ${missing} more planned` : ''} · ${count(1)} bronze, ${count(2)} silver, ${count(3)} gold · ${save.log.length} answers</span>
+      <span>${v.statuses.size} of ${missing ? `the ${PLAYABLE.length} tools built so far, ${missing} more planned` : `${ORDER.length} tools`} · ${count(1)} bronze, ${count(2)} silver, ${count(3)} gold · ${save.log.length} answers</span>
       <span>Bronze: used once. Silver: remembered after a week. Gold: after a month.</span>
       ${offline ? '<span>Works without internet.</span>' : ''}
       ${safari && !asApp ? `<span class="danger">Safari deletes a website's data after seven days without a visit. Save your progress to a file now and then, or add the game to the ${touch ? 'Home Screen (Share menu)' : 'Dock (File menu)'}, where this does not happen.</span>` : ''}
