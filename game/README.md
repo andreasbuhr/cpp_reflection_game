@@ -25,6 +25,12 @@ Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
 - **The card of a new tool, explained**: the sheet of a lesson shows the
   tool's card large, above Theo, and lists what is to be seen on it, in the
   words of the design language ("a cabinet with a sign: namespace").
+- **The welcome** when Theo comes back: he walks in, and what he has earned
+  greets him, the warmer the longer he was away: a few tools nod after some
+  hours, a wave runs along the wall after a day, the gold tools gleam after a
+  week, and after a month bubbles rise and Theo dances. Nothing counts the
+  days. After a week or more the first two orders are the easy ones. See
+  [Coming back](../planning/gameplay/README.md#coming-back).
 - **Saving** in the browser's localStorage, with a version number and a place
   for migrations. Nothing is sent anywhere.
 - **Offline**: after the first visit the game, the compiler and the headers
@@ -36,7 +42,7 @@ Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
   the Dock as a web app. The game says so in Safari.
 
 Not in it yet: commissions, the free bench, surprises,
-sound, the full welcome after a long absence. Played through by script in
+sound. Played through by script in
 Chromium and in Firefox, at desktop and at phone size; Safari and a real
 phone have not been tried.
 
@@ -86,7 +92,9 @@ To try the schedule without waiting, time can be moved forward. This is
 hidden: a new game shows no keys for it, and the keys do nothing. Tapping or
 clicking the **sign "Counter"** above the door **15 times within 20 seconds**
 switches it on. From then on the keys H, J and K (on a phone: three buttons)
-let 4 hours, a day or a week pass. The switch is part of the saved progress
+let 4 hours, a day or a week pass. Time that passes this way counts as time
+away, added up since the last answer, so the workshop greets Theo as it would
+after that long: four times "a week" shows the welcome after a month. The switch is part of the saved progress
 (`testing`), so it stays on, also in a backup file. Deleting all progress
 switches it off again. A save from before this rule keeps the test clock if
 its clock had been moved.

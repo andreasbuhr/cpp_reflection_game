@@ -30,6 +30,20 @@ test('every playable skill has a card, and the workshop draws', () => {
   for (const p of PLACES) assert.ok(floor.includes(`>${p.short.replace('&', '&amp;')}<`), `${p.short}: no sign`);
 });
 
+test('every card of the wall hangs in a group of its own, so the welcome can move it', () => {
+  const cards = PLAYABLE.map((s, i) => ({ id: s.id, tier: i % 4 }));
+  const html = drawWall(cards);
+  const hangs = [...html.matchAll(/<g class="hang" data-tier="(\d)" data-cx="([\d.]+)" data-top="([\d.]+)" data-cy="([\d.]+)" data-u="([\d.]+)">/g)];
+  assert.equal(hangs.length, cards.length);
+  hangs.forEach((m, i) => {
+    assert.equal(Number(m[1]), cards[i].tier);
+    assert.ok(Number(m[5]) > 0 && Number(m[5]) < 1, 'its place along the wall');
+    assert.ok(Number(m[3]) < Number(m[4]), 'the hooks are above the middle');
+  });
+  // Only gold cards can gleam.
+  assert.equal(html.split('class="gleam"').length - 1, cards.filter((c) => c.tier === 3).length);
+});
+
 test('every card can be explained: each glyph on it has a picture and words', () => {
   for (const s of PLAYABLE) {
     const parts = cardParts(s.id);

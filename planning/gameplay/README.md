@@ -180,21 +180,31 @@ There is no streak, so nothing is lost by staying away. The welcome is the
 opposite of a streak: it grows with the absence.
 
 Theo is the player, so Theo cannot be the one who waits. The workshop waits.
-The game opens with Theo coming in through the door, and what was earned
-greets him.
+The game opens with Theo coming in, and what was earned greets him. He comes
+in from the left, where the room begins: the door behind the counter leads to
+run time and belongs to the customers.
 
 | Away for | The welcome |
 |---|---|
-| A few hours | A few tools nod on their hooks. |
-| A day | A wave runs along the tool wall. |
-| A week | The wave, the gold tools gleam, and Theo jumps. |
-| A month or more | Everything: the wall waves twice, bubbles rise from the shelf, and Theo does the long dance. |
+| A few hours (3 or more) | A few tools nod on their hooks. |
+| A day (20 hours or more) | A wave runs along the tool wall, and Theo raises his eyebrows. |
+| A week (6 days or more) | The wave, the gold tools gleam, and Theo jumps. |
+| A month or more (28 days) | Everything: the wall waves twice, the gold tools gleam, bubbles rise from the benches, and Theo does the long dance. |
+
+Only earned tools take part. From a day on there are a few words as well:
+"Welcome back, Theo.", and warmer ones after a week and after a month. A game
+that stayed open is treated the same when its tab is looked at again or the
+computer wakes up.
 
 - **No reproach.** No count of days missed, no pile of overdue work. The
   counter shows the usual five orders.
-- **The first orders back are easy.** After a long gap the sitting starts with
-  the tools most likely still known, so the first minute back is a success.
-- **Short.** One to five seconds, and any key ends it.
+- **The first orders back are easy.** After a week or more without an answer
+  the sitting starts with the two tools most likely still known: those that
+  are the least overdue for their gap. Then the most urgent ones follow, as
+  always. So the first minute back is a success.
+- **Short.** One to five seconds, and any key or tap ends it.
+- **Calm if asked.** Where the system is set to reduce motion, only the words
+  are shown.
 
 Whether a wall of tools can be as glad as a dog is the first open question.
 

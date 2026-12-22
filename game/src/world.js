@@ -150,6 +150,12 @@ function star(s, x, y, r, fill) {
   s.poly(pts, { fill, single: true, width: 1.1 });
 }
 
+/** A four-pointed sparkle as a path. @param {number} x @param {number} y @param {number} r */
+function sparkle(x, y, r) {
+  const q = r * 0.24, f = (/** @type {number} */ n) => n.toFixed(1);
+  return `<path d="M${f(x)} ${f(y - r)}L${f(x + q)} ${f(y - q)}L${f(x + r)} ${f(y)}L${f(x + q)} ${f(y + q)}L${f(x)} ${f(y + r)}L${f(x - q)} ${f(y + q)}L${f(x - r)} ${f(y)}L${f(x - q)} ${f(y - q)}Z"/>`;
+}
+
 /**
  * One tool card, 120 x 126 units before scaling. tier 0 is the dashed outline of a tool not earned yet.
  * @param {any} s @param {string} tokens @param {number} tier @param {number} ox @param {number} oy @param {number} k scale
@@ -192,8 +198,18 @@ export function drawWall(cards) {
   const grid = wallGrid(scene.cards.length, bw, bh);
   const left = bx + (bw - (grid.cols - 1) * grid.dx - 120 * grid.k) / 2;
   scene.cards.forEach((card, i) => {
-    const col = i % grid.cols, row = Math.floor(i / grid.cols);
-    drawCard(s, CARD[card.id] ?? 'info', card.tier, left + col * grid.dx, by + 6 + row * grid.dy + (grid.dy - 126 * grid.k) / 2, grid.k);
+    const col = i % grid.cols, row = Math.floor(i / grid.cols), k = grid.k;
+    const ox = left + col * grid.dx, oy = by + 6 + row * grid.dy + (grid.dy - 126 * k) / 2;
+    // Each card hangs in a group of its own, so that the welcome can move it:
+    // where its hooks are, where its middle is, and how far along the wall it hangs.
+    const cx = ox + 60 * k, top = oy + 24 * k, cy = oy + 63 * k;
+    s.raw(`<g class="hang" data-tier="${card.tier}" data-cx="${cx.toFixed(1)}" data-top="${top.toFixed(1)}" data-cy="${cy.toFixed(1)}" data-u="${((cx - bx) / bw).toFixed(3)}">`);
+    drawCard(s, CARD[card.id] ?? 'info', card.tier, ox, oy, k);
+    if (card.tier === 3) {
+      // A gold card can gleam: two sparkles, unseen until the welcome lights them.
+      s.raw(`<g class="gleam" opacity="0" stroke="${C.gold}" stroke-width="${(3.2 * k).toFixed(2)}" stroke-linejoin="round" fill="#fffef2">${sparkle(ox + 102 * k, oy + 22 * k, 34 * k)}${sparkle(ox + 20 * k, oy + 100 * k, 21 * k)}</g>`);
+    }
+    s.raw('</g>');
   });
   return inked(s.out.join(''));
 }

@@ -21,6 +21,10 @@ export const SITTING_GAP = 3 * HOUR;
 
 export const TIER_NAMES = ['none', 'bronze', 'silver', 'gold'];
 
+/** After this long without an answer a sitting starts gently, with this many easy orders. */
+export const LONG_GAP = 7 * DAY;
+export const GENTLE = 2;
+
 /**
  * One answer.
  * result: 'first' = compiled at the first try, 'retry' = after errors or hints, 'shown' = the solution was shown.
@@ -117,15 +121,50 @@ export function currentSitting(sitting, now) {
 }
 
 /**
+ * Does this sitting come after a long time without any answer? Then its first
+ * orders are the easy ones. Told from the log alone: the last answer before the
+ * sitting began.
+ * @param {Entry[]} log
+ * @param {Sitting} sitting
+ */
+export function gentleStart(log, sitting) {
+  let last = null;
+  for (const e of log) if (e.t < sitting.start && (last === null || e.t > last)) last = e.t;
+  return last !== null && sitting.start - last >= LONG_GAP;
+}
+
+/**
  * What the counter offers now: the capped set, and what waits in the back room.
+ * The most urgent orders come first. A gentle sitting begins with the tools
+ * most likely still known instead: those that are the least overdue for
+ * their gap, so that the first minute back is a success.
  * @param {Map<string, Status>} statuses
  * @param {Sitting} sitting
  * @param {number} now
+ * @param {boolean} [gentle]
  */
-export function counterQueue(statuses, sitting, now) {
+export function counterQueue(statuses, sitting, now, gentle = false) {
   const due = dueSkills(statuses, now);
+  if (gentle) {
+    const n = Math.min(due.length, Math.max(0, GENTLE - sitting.served));
+    due.unshift(...due.splice(due.length - n, n).reverse());
+  }
   const room = Math.max(0, CAP - sitting.served);
   return { set: due.slice(0, room), backRoom: due.slice(room) };
+}
+
+/**
+ * How warm the welcome is. It grows with the absence, and it is the only
+ * thing that does: nothing counts the days.
+ * @param {number} away milliseconds since the last visit
+ * @returns {'none' | 'hours' | 'day' | 'week' | 'month'}
+ */
+export function welcomeFor(away) {
+  if (away >= 28 * DAY) return 'month';
+  if (away >= 6 * DAY) return 'week';
+  if (away >= 20 * HOUR) return 'day';
+  if (away >= SITTING_GAP) return 'hours';
+  return 'none';
 }
 
 /**

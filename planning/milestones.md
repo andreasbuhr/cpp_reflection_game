@@ -40,6 +40,7 @@ touches four milestones without finishing any of them:
 | 3 The technology | Plain JavaScript without a build step, SVG drawn live, an own small editor, the fonts Patrick Hand and JetBrains Mono shipped with the game, saved data with a version, offline by service worker | A migration that has actually run (there is only version 1); the size of the first download; Safari and real phones (Chromium and Firefox were tried, at desktop and at phone size), and what to do about Safari deleting stored data after seven days without a visit |
 | 4 Screen and first five minutes | Seen from the front; since 2026-12-22 one long workshop that the view follows, chosen over a second room, with a bench for each of the fourteen areas; welcome, first lesson, first order | Whether a newcomer finds the way without help |
 | 5 The first slice | The first 16 skills with 301 orders, the schedule, tiers, the cap, the back room; since 2026-12-22 a second batch (28 skills, 506 orders) a third (40 skills, 825 orders) a fourth (52 skills, 1047 orders) a fifth (64 skills, 1273 orders) and a sixth, the last: all 76 skills with 1616 orders | A week of real play; the numbers of the schedule |
+| 7 The hour and the pull | Since 2026-12-22 the welcome: Theo walks in, and the tool wall greets him, the warmer the longer he was away (four steps, described in [Coming back](gameplay/README.md#coming-back)); after a week or more the first two orders are the easy ones | Commissions, surprises, sound, the time after three months; whether the welcome is felt as warm, which only people who come back can tell |
 
 ## To do
 
@@ -165,6 +166,7 @@ fun.
 **Done when:**
 - every corner has its commission;
 - the welcome is built, and it is decided who greets Theo;
+  (done 2026-12-22: the tools on the wall greet him, with bubbles after a month)
 - surprises exist and it is decided what they bring;
 - sound exists and can be switched off;
 - it is decided what the game offers after about three months, when the

@@ -288,6 +288,7 @@ try {
   // Four hours later an order waits at the counter.
   await press('h');
   await sleep(150);
+  expect('after four hours the tool on the wall nods', await page(`window.workshop.welcome.kind === 'hours' && document.querySelectorAll('#wall-art .hang[transform]').length === 1`) === true);
   const atCounter = await page(`document.getElementById('prompt').textContent`);
   expect('an order waits at the counter', /The counter\. One order waits/.test(atCounter), atCounter);
   await shot('7-counter');

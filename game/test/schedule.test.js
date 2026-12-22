@@ -109,3 +109,42 @@ test('times in words', () => {
   assert.equal(S.inWords(DAY), 'a day');
   assert.equal(S.inWords(3 * DAY), '3 days');
 });
+
+test('the welcome grows with the absence', () => {
+  assert.equal(S.welcomeFor(10 * 60e3), 'none');
+  assert.equal(S.welcomeFor(4 * HOUR), 'hours');
+  assert.equal(S.welcomeFor(DAY), 'day');
+  assert.equal(S.welcomeFor(3 * DAY), 'day');
+  assert.equal(S.welcomeFor(7 * DAY), 'week');
+  assert.equal(S.welcomeFor(30 * DAY), 'month');
+  assert.equal(S.welcomeFor(400 * DAY), 'month');
+});
+
+test('a sitting after a week without an answer is a gentle one', () => {
+  const log = [e('a', 0, 'first', 'learn'), e('b', DAY, 'first', 'learn')];
+  assert.equal(S.gentleStart(log, { start: 3 * DAY, served: 0 }), false);
+  assert.equal(S.gentleStart(log, { start: 9 * DAY, served: 0 }), true);
+  // Answers given in the sitting itself do not end its gentleness.
+  assert.equal(S.gentleStart([...log, e('a', 9 * DAY + 60e3)], { start: 9 * DAY, served: 1 }), true);
+  assert.equal(S.gentleStart([], { start: 9 * DAY, served: 0 }), false);
+});
+
+test('a gentle sitting starts with the two tools most likely still known, then the urgent ones', () => {
+  // Eight skills, due since one to eight days after gaps of one day: h is the most overdue, a the least.
+  const now = 100 * DAY;
+  const statuses = new Map([...'abcdefgh'].map((id, i) => [id, { tier: 1, step: 1, last: now - (i + 2) * DAY, due: now - (i + 1) * DAY, learned: 0, answers: 2 }]));
+  const usual = S.counterQueue(statuses, { start: now, served: 0 }, now);
+  assert.deepEqual(usual.set, ['h', 'g', 'f', 'e', 'd']);
+  const gentle = S.counterQueue(statuses, { start: now, served: 0 }, now, true);
+  assert.deepEqual(gentle.set, ['a', 'b', 'h', 'g', 'f']);
+  assert.deepEqual([...gentle.set, ...gentle.backRoom].sort(), [...'abcdefgh']);
+  // Still the usual five, never more.
+  assert.equal(gentle.set.length, S.CAP);
+  // After the two easy ones the sitting goes on as usual.
+  statuses.delete('a');
+  assert.deepEqual(S.counterQueue(statuses, { start: now, served: 1 }, now, true).set, ['b', 'h', 'g', 'f']);
+  statuses.delete('b');
+  assert.deepEqual(S.counterQueue(statuses, { start: now, served: 2 }, now, true).set, ['h', 'g', 'f']);
+  // With a single order there is nothing to reorder.
+  assert.deepEqual(S.counterQueue(new Map([['a', statuses.get('h')]]), { start: now, served: 0 }, now, true).set, ['a']);
+});

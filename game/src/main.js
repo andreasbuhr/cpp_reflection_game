@@ -14,6 +14,7 @@ import { versionLabel, versionLine } from './version.js';
 import { Compiler } from './compiler.js';
 import { CodeView, staticCode, esc } from './editor.js';
 import { Theo, danceMoves } from './theo.js';
+import { Welcome } from './welcome.js';
 import { PLACES, FLOOR, W, H, WORLD, MIN_X, MAX_X, placeAt, drawWorkshop, drawWall, drawPointer, cardSvg, cardParts } from './world.js';
 
 /** @param {string} id */
@@ -56,7 +57,7 @@ function look() {
   const t = now();
   const statuses = S.derive(save.log);
   const sitting = S.currentSitting(save.sitting, t);
-  const queue = S.counterQueue(statuses, sitting, t);
+  const queue = S.counterQueue(statuses, sitting, t, S.gentleStart(save.log, sitting));
   const nextId = S.nextNewSkill(PLAYABLE, statuses);
   return { t, statuses, sitting, queue, next: nextId ? SKILL.get(nextId) ?? null : null };
 }
@@ -81,7 +82,9 @@ $('board').innerHTML = '<use href="#wall-art"/>';
 const compiler = new Compiler();
 const theo = new Theo($('theo'), { x: 0, y: FLOOR + 10, h: 128 });
 const big = new Theo($('theo-big'), { x: 150, y: 216, h: 112 });
-let theoX = PLACES[1].x - 74;
+/** Where Theo stands when the game opens, and where he comes in from: outside the view, on the left. */
+const START_X = PLACES[1].x - 74, ENTER_X = -64;
+let theoX = START_X;
 /** Where a tap sends Theo, and whether he uses the place when he gets there. @type {{ x: number, use: boolean } | null} */
 let goal = null;
 /** @type {'walk' | 'sheet' | 'wall'} */
@@ -205,6 +208,70 @@ function toast(html, ms = 3200) {
   toastTimer = window.setTimeout(() => { el.hidden = true; }, ms);
 }
 
+// --------------------------------------------------------------- coming back
+// The workshop greets Theo when he comes back, the warmer the longer he was
+// away. Nothing counts the days, and nothing here speaks of work that piled up.
+const welcome = new Welcome($('wall-art'), $('world'), $('theo'));
+const GREETING = {
+  none: '', hours: '',
+  day: 'Welcome back, Theo.',
+  week: 'Welcome back, Theo. Your tools are glad to see you.',
+  month: 'Welcome back, Theo! The whole workshop is glad to see you.',
+};
+/** What Theo does himself: nothing, a wave of the eyebrows, a jump, the long dance. @type {Record<string, string[]>} */
+const THEO_GREETS = { none: [], hours: [], day: ['browWave'], week: ['browWave', 'jump'], month: ['jump', 'wiggle', 'spin', 'browWave'] };
+/** Theo's part of a welcome, kept until he has come in. @type {string[] | null} */
+let onArrival = null;
+let greetDance = false;
+/** A welcome that is owed: Theo came back while a sheet or the list of tools was open. */
+let owedAway = 0;
+/** Time that the test clock has let pass since the last answer. */
+let pretended = 0;
+
+/**
+ * @param {number} away milliseconds since Theo was last here
+ * @param {boolean} [enter] Theo comes in from outside
+ * @returns {string} the words of the welcome; empty if there are none
+ */
+function greet(away, enter = false) {
+  const kind = S.welcomeFor(away);
+  if (kind === 'none') return '';
+  if (mode !== 'walk') { owedAway = Math.max(owedAway, away); return ''; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return GREETING[kind];
+  const v = look();
+  const benches = PLACES.filter((p) => p.corner && PLAYABLE.some((s) => s.area === p.corner && v.statuses.has(s.id))).map((p) => p.x);
+  endWelcome();
+  welcome.start(kind, benches);
+  if (enter) {
+    theoX = ENTER_X;
+    goal = { x: START_X, use: false };
+    onArrival = THEO_GREETS[kind];
+    placeTheo();
+  } else theoGreets(THEO_GREETS[kind]);
+  return GREETING[kind];
+}
+/** @param {string[]} moves */
+function theoGreets(moves) {
+  if (!moves.length) return;
+  greetDance = true;
+  theo.play(moves, () => { greetDance = false; });
+}
+/** Any key or tap ends a welcome at once. */
+function endWelcome() {
+  welcome.stop();
+  onArrival = null;
+  if (greetDance) { greetDance = false; theo.play([]); }
+}
+/** The welcome that could not be shown while a sheet or the list of tools was open. */
+function greetIfOwed() {
+  if (!owedAway) return false;
+  const away = owedAway;
+  owedAway = 0;
+  const hello = greet(away);
+  if (hello) toast(hello, 4200);
+  return true;
+}
+
 /** Enter at a place. */
 function use() {
   const v = look();
@@ -258,10 +325,15 @@ function signTap() {
 function later(ms) {
   if (!save.testing) return;
   save.clockOffset += ms;
+  pretended += ms;
   persist();
   refresh();
   const v = look();
-  toast(`${S.inWords(ms)[0].toUpperCase()}${S.inWords(ms).slice(1)} later. ${v.queue.set.length ? `${v.queue.set.length === 1 ? 'An order waits' : `${v.queue.set.length} orders wait`} at the counter.` : 'No orders yet.'}`, 2200);
+  // Time that passes on the test clock is time away: the workshop greets Theo
+  // as it would after that long, counted from the last answer.
+  const hello = greet(pretended);
+  const orders = v.queue.set.length ? `${v.queue.set.length === 1 ? 'An order waits' : `${v.queue.set.length} orders wait`} at the counter.` : 'No orders yet.';
+  toast(`${S.inWords(ms)[0].toUpperCase()}${S.inWords(ms).slice(1)} later. ${hello || orders}`, hello ? 4200 : 2200);
 }
 
 // ----------------------------------------------------------------- the sheet
@@ -276,6 +348,7 @@ let sheet = null;
 
 /** @param {string} html */
 function showSheet(html) {
+  endWelcome();
   mode = 'sheet';
   held.clear();
   for (const code of down) stale.add(code);
@@ -428,6 +501,7 @@ function solved(o) {
   const entry = { skill: o.skill, t, result, kind: o.why };
   const { status, counted, tierUp } = S.apply(S.derive(save.log).get(o.skill), entry);
   save.log.push(entry);
+  pretended = 0;
   if (o.why === 'order') {
     const sitting = S.currentSitting(save.sitting, t);
     save.sitting = { start: sitting.start, served: sitting.served + 1 };
@@ -481,6 +555,7 @@ function stepAway() {
   const wasOrder = sheet?.kind === 'order' && sheet.state !== 'done';
   const why = sheet?.kind === 'order' ? sheet.why : null;
   closeSheet();
+  if (greetIfOwed()) return;
   if (wasOrder) toast(why === 'order' ? 'You step away. The order stays on the counter.' : 'You step away. Nothing is lost.', 1800);
 }
 
@@ -493,6 +568,7 @@ function onward() {
   const { run, why } = sheet;
   if (run.rest.length) { openOrder(run.rest[0], 'order', { ...run, rest: run.rest.slice(1), index: run.index + 1 }); return; }
   closeSheet();
+  owedAway = 0;                                  // Theo has just celebrated: that is welcome enough
   const v = look();
   if (why === 'order' && run.total > 0) {
     const more = v.queue.backRoom.length ? ` ${v.queue.backRoom.length} older ${v.queue.backRoom.length === 1 ? 'order waits' : 'orders wait'} in the back room, if you like.` : v.next ? ` A new tool waits at ${placeName(v.next.area)}.` : '';
@@ -514,6 +590,7 @@ function onward() {
 // -------------------------------------------------------------- the tool wall
 let deleteArmed = false;
 function openWall() {
+  endWelcome();
   mode = 'wall';
   held.clear();
   deleteArmed = false;
@@ -557,7 +634,7 @@ function openWall() {
     </footer>`;
   $('wall').hidden = false;
 }
-function closeWall() { mode = 'walk'; $('wall').hidden = true; refresh(); }
+function closeWall() { mode = 'walk'; $('wall').hidden = true; refresh(); greetIfOwed(); }
 /** Deleting takes two steps. */
 function deleteStep() {
   if (!deleteArmed) { deleteArmed = true; $('del').textContent = touch ? 'tap again to delete everything, anything else to keep it' : 'press X again to delete everything, any other key to keep it'; }
@@ -641,6 +718,7 @@ document.addEventListener('keydown', (e) => {
     }
     return;
   }
+  if (!e.repeat) endWelcome();
   if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) { held.add(e.code); e.preventDefault(); return; }
   if (e.repeat) return;
   // W and the arrow up stand for "step up to it", so the left hand can stay
@@ -691,6 +769,7 @@ $('app').addEventListener('click', (e) => {
 /** A tap in the workshop: Theo walks there, and uses the place he was sent to. */
 $('stage').addEventListener('pointerdown', (e) => {
   if (mode !== 'walk' || e.button > 0) return;
+  endWelcome();
   // A tap on a sign at the edge: Theo goes to what it points to.
   const sign = e.target instanceof Element ? e.target.closest('[data-go]') : null;
   const far = sign && targets.find((t) => t.what === sign.getAttribute('data-go'));
@@ -735,7 +814,8 @@ function step() {
   if (mode === 'sheet') { big.tick(dt); return; }
   let dir = mode === 'walk' ? (held.has('ArrowRight') || held.has('KeyD') ? 1 : 0) - (held.has('ArrowLeft') || held.has('KeyA') ? 1 : 0) : 0;
   let arrived = false;
-  if (dir || mode !== 'walk') goal = null;         // the keys win over a tap
+  if (mode === 'walk') welcome.tick(dt);
+  if (dir || mode !== 'walk') { goal = null; onArrival = null; }   // the keys win over a tap
   else if (goal) {
     const d = goal.x - theoX;
     if (Math.abs(d) <= speed() * dt) { theoX = goal.x; arrived = true; } else dir = Math.sign(d);
@@ -745,7 +825,8 @@ function step() {
   walkDir = dir;
   if (dir || arrived) {
     if (theo.busy) theo.play([]);               // walking ends a dance
-    theoX = Math.max(MIN_X, Math.min(MAX_X, theoX + dir * speed() * dt));
+    // Theo may come in from outside the room, but he cannot walk out of it.
+    theoX = Math.max(Math.min(MIN_X, theoX), Math.min(MAX_X, theoX + dir * speed() * dt));
     const here = placeAt(theoX)?.id ?? null;
     if (here !== lastPlace) { lastPlace = here; showPrompt(); }
   }
@@ -756,6 +837,7 @@ function step() {
   if (arrived) {
     const useIt = goal?.use;
     goal = null;
+    if (onArrival) { theoGreets(onArrival); onArrival = null; }
     if (useIt) use();
   }
 }
@@ -777,6 +859,10 @@ let pointersShown = '';
 new ResizeObserver(([entry]) => {
   const { width, height } = entry.contentRect;
   if (width > 0 && height > 0) stageRatio = width / height;
+  // Where the workshop is on the page: on a phone the messages go to its upper part.
+  const box = $('stage').getBoundingClientRect(), app = $('app').getBoundingClientRect();
+  $('app').style.setProperty('--stage-top', `${(box.top - app.top).toFixed(0)}px`);
+  $('app').style.setProperty('--stage-h', `${box.height.toFixed(0)}px`);
   cam = cam === null ? null : NaN;                 // jump, do not glide, after a change of size
 }).observe($('stage'));
 /** @param {number} [dt] */
@@ -860,13 +946,27 @@ if (fromFile !== null) {
   toast(`Your progress is loaded from ${esc(fromFile)}: ${n} ${n === 1 ? 'tool' : 'tools'} on the wall.`, 5200);
   theo.play(['browWave', 'jump']);
 } else if (save.log.length === 0) openIntro();
-else if (before !== null && now() - before > 20 * S.HOUR) {
-  const v = look();
-  const n = v.queue.set.length + v.queue.backRoom.length;
-  toast(`Welcome back, Theo. ${n ? `${n === 1 ? 'An order has' : `${n} orders have`} come in while you were away.` : 'The workshop is as you left it.'}`, 4200);
-  theo.play(['browWave', 'browWave', 'jump']);
+else if (before !== null) {
+  // Theo comes in, and what he has earned greets him.
+  const hello = greet(now() - before, true);
+  if (hello) toast(hello, 4200);
 }
 persist();
+
+// A game that stayed open while Theo was away greets him too: when its tab is
+// looked at again, or when the computer wakes up.
+let seen = Date.now();
+function back() {
+  const away = Date.now() - seen;
+  seen = Date.now();
+  if (S.welcomeFor(away) === 'none' || save.log.length === 0) return;
+  if (mode === 'walk') refresh();
+  const hello = greet(away);
+  if (hello) toast(hello, 4200);
+  persist();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') back(); });
+setInterval(() => { if (document.visibilityState === 'visible') back(); }, 30e3);
 
 // For looking inside from the browser's console.
 Object.assign(window, { workshop: {
@@ -875,4 +975,7 @@ Object.assign(window, { workshop: {
   open: (id) => openOrder(id, 'extra', { rest: [], index: 0, total: 0, firsts: 0 }),
   /** Shows the lesson of a tool, learned or not. @param {string} id */
   lesson: (id) => openLesson(id),
+  /** Plays the welcome for an absence of so many milliseconds. @param {number} away @param {boolean} [enter] */
+  greet: (away, enter) => greet(away, enter),
+  get welcome() { return welcome; }, get theoX() { return theoX; }, theo,
 } });
