@@ -181,6 +181,10 @@ kbd {
 #wall .tool .when { font-size: .82em; color: var(--soft); text-align: right; white-space: nowrap; }
 #wall .tool .when.due { color: var(--ink); font-weight: 700; }
 #wall .tool.none .name { color: var(--soft); }
+#wall .tool[data-tool] { cursor: pointer; }
+#wall .tool.picked { background: var(--note); box-shadow: 0 0 0 .3em var(--note); border-radius: .2em; }
+.touch #wall .tool.picked { background: none; box-shadow: none; }
+#wall .how { margin: 0; font-size: .88em; color: var(--soft); }
 #wall .progress { display: flex; gap: .3em 1.6em; flex-wrap: wrap; align-items: baseline; border-top: .1em solid var(--line); padding-top: .5em; }
 #wall .progress .danger, .slip footer .danger { color: var(--red); }
 #wall footer { font-size: .82em; color: var(--soft); display: flex; gap: 1.6em; flex-wrap: wrap; align-items: baseline; }

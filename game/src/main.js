@@ -344,7 +344,7 @@ function later(ms) {
 // ----------------------------------------------------------------- the sheet
 /**
  * @typedef {{ rest: string[], index: number, total: number, firsts: number }} Run  the orders of a set at the counter
- * @typedef {{ kind: 'lesson', skill: string } | { kind: 'intro' } | {
+ * @typedef {{ kind: 'lesson', skill: string, from: 'bench' | 'wall' } | { kind: 'intro' } | {
  *   kind: 'order', skill: string, why: 'learn' | 'order' | 'extra', order: import('./orders.js').Order, view: CodeView,
  *   attempts: number, hints: number, shown: boolean, lesson: boolean, state: 'typing' | 'compiling' | 'reading' | 'done',
  *   doneAt: number, run: Run }} Sheet
@@ -402,18 +402,31 @@ function describe(text) {
   return i < 0 ? esc(text) : `${esc(text.slice(0, i))}: <b>${esc(text.slice(i + 2))}</b>`;
 }
 
-/** @param {string} id */
-function openLesson(id) {
+/**
+ * The lesson of a tool: at its bench when the tool is new, or from the tool
+ * wall for any tool Theo has.
+ * @param {string} id
+ * @param {'bench' | 'wall'} [from]
+ */
+function openLesson(id, from = 'bench') {
   const skill = /** @type {NonNullable<ReturnType<typeof SKILL.get>>} */ (SKILL.get(id));
-  sheet = { kind: 'lesson', skill: id };
+  // A look while an order for the tool waits counts, as it does during the order.
+  const st = from === 'wall' ? look().statuses.get(id) : undefined;
+  const costs = !!st && st.due <= now();
+  if (costs) { save.looked[id] = now(); persist(); }
+  sheet = { kind: 'lesson', skill: id, from };
   const given = givenFor(skill.code);
+  const keys = from === 'wall'
+    ? `${K('onward', 'Enter', 'back to the tool wall', true)}${K('tryIt', 'P', 'practise it')}`
+    : `${K('onward', 'Enter', 'try it', true)}${K('away', 'Esc', 'step away')}`;
   showSheet(`
-    <header><span class="form f-new">New tool</span><span class="what">${esc(placeName(skill.area))}</span><span class="count">${skill.since ? `since ${esc(skill.since)}` : ''}</span></header>
+    <header><span class="form f-new">${from === 'wall' ? 'The lesson' : 'New tool'}</span><span class="what">${esc(placeName(skill.area))}</span><span class="count">${skill.since ? `since ${esc(skill.since)}` : ''}</span></header>
     <h1>${esc(skill.title)}</h1>
+    ${costs ? '<div class="hint-label">An order for this tool is waiting. You looked the lesson up, so that order comes back tomorrow.</div>' : ''}
     <div class="lesson">${LESSONS[id].map((p) => `<p>${esc(p)}</p>`).join('')}</div>
     ${given ? `<div class="given-label">The example takes these as given:</div><div class="code given">${staticCode(given)}</div>` : ''}
     <div class="code static">${staticCode(skill.code)}</div>
-    <footer>${K('onward', 'Enter', 'try it', true)}${K('away', 'Esc', 'step away')}<span class="more keys-only"><kbd>↑</kbd> <kbd>↓</kbd> scroll the lesson</span></footer>`);
+    <footer>${keys}<span class="more keys-only"><kbd>↑</kbd> <kbd>↓</kbd> scroll the lesson</span></footer>`);
   showCard(id);
   big.setLoop('think');
 }
@@ -446,7 +459,7 @@ function openOrder(id, why, run) {
     <div class="hints" id="hints"></div>
     <footer id="foot"></footer>`);
   const view = new CodeView($('code'), order, { onSubmit: submit, onChange: () => {} });
-  sheet = { kind: 'order', skill: id, why, order, view, attempts: 0, hints: 0, shown: false, lesson: false, state: 'typing', doneAt: 0, run };
+  sheet = { kind: 'order', skill: id, why, order, view, attempts: 0, hints: 0, shown: false, lesson: why !== 'learn' && id in save.looked, state: 'typing', doneAt: 0, run };
   foot();
   view.focus();
 }
@@ -472,7 +485,7 @@ function foot() {
  * start, since it was read a moment ago and stepping away would show it too.
  * @param {Extract<Sheet, { kind: 'order' }>} o
  */
-const lessonOffered = (o) => o.why === 'learn' || o.attempts > 0 || o.hints > 0;
+const lessonOffered = (o) => o.why === 'learn' || o.attempts > 0 || o.hints > 0 || o.lesson;
 /** @param {Extract<Sheet, { kind: 'order' }>} o */
 const lessonCosts = (o) => o.why !== 'learn';
 
@@ -508,6 +521,8 @@ function lesson() {
       <footer class="reread">${K('lesson', 'Enter', 'back to the order', true)}<span class="more keys-only"><kbd>↑</kbd> <kbd>↓</kbd> scroll the lesson</span></footer>`);
   }
   o.lesson = true;
+  // Kept beyond this sheet: stepping away and coming back does not undo the look.
+  if (lessonCosts(o)) { save.looked[o.skill] = now(); persist(); }
   o.state = 'reading';
   o.view.lock(true);
   o.view.area.blur();                            // a phone puts its keyboard away
@@ -570,6 +585,7 @@ function solved(o) {
   const entry = { skill: o.skill, t, result, kind: o.why };
   const { status, counted, tierUp } = S.apply(S.derive(save.log).get(o.skill), entry);
   save.log.push(entry);
+  delete save.looked[o.skill];
   pretended = 0;
   if (o.why === 'order') {
     const sitting = S.currentSitting(save.sitting, t);
@@ -620,7 +636,19 @@ function hint() {
   o.view.focus();
 }
 
+/** From a lesson that was opened on the tool wall: back to the wall. */
+function backToWall() {
+  closeSheet();
+  openWall();
+}
+
+/** From a lesson that was opened on the tool wall: an order to practise the tool. */
+function tryIt() {
+  if (sheet?.kind === 'lesson' && sheet.from === 'wall') openOrder(sheet.skill, 'extra', { rest: [], index: 0, total: 0, firsts: 0 });
+}
+
 function stepAway() {
+  if (sheet?.kind === 'lesson' && sheet.from === 'wall') { backToWall(); return; }
   const wasOrder = sheet?.kind === 'order' && sheet.state !== 'done';
   const why = sheet?.kind === 'order' ? sheet.why : null;
   closeSheet();
@@ -632,6 +660,7 @@ function stepAway() {
 function onward() {
   if (!sheet) return;
   if (sheet.kind === 'intro') { closeSheet(); return; }
+  if (sheet.kind === 'lesson' && sheet.from === 'wall') { backToWall(); return; }
   if (sheet.kind === 'lesson') { openOrder(sheet.skill, 'learn', { rest: [], index: 0, total: 0, firsts: 0 }); return; }
   if (sheet.state !== 'done' || performance.now() - sheet.doneAt < 500) return;
   const { run, why } = sheet;
@@ -658,6 +687,47 @@ function onward() {
 
 // -------------------------------------------------------------- the tool wall
 let deleteArmed = false;
+/** The tool that is picked in the list of the tool wall. */
+let picked = '';
+/** The tools Theo has, in the order of the list. */
+const pickable = () => /** @type {HTMLElement[]} */ ([...$('wall').querySelectorAll('.tool[data-tool]')]);
+
+/** Marks the picked tool in the list. @param {boolean} [show] bring it into view */
+function showPick(show = false) {
+  for (const el of pickable()) {
+    el.classList.toggle('picked', el.dataset.tool === picked);
+    if (show && el.dataset.tool === picked) el.scrollIntoView({ block: 'nearest' });
+  }
+}
+
+/**
+ * The arrow keys walk the list. It has two columns, filled one after the other.
+ * @param {number} down @param {number} right
+ */
+function movePick(down, right) {
+  const all = /** @type {HTMLElement[]} */ ([...$('wall').querySelectorAll('.tool')]);
+  const rows = Math.ceil(all.length / 2);
+  let i = all.findIndex((el) => el.dataset.tool === picked);
+  if (i < 0) return;
+  const start = i;
+  if (right) i += right * rows;
+  if (i < 0 || i > all.length - 1) i = start;
+  if (down) { do i += down; while (all[i] && !all[i].dataset.tool); }
+  // A place without a tool Theo has: the nearest one before it.
+  while (i > 0 && all[i] && !all[i].dataset.tool) i--;
+  if (!all[i]?.dataset.tool) return;
+  picked = all[i].dataset.tool ?? picked;
+  showPick(true);
+}
+
+/** Opens the lesson of a tool Theo has. @param {string} [id] */
+function wallLesson(id = picked) {
+  if (mode !== 'wall' || !look().statuses.has(id)) return;
+  picked = id;
+  $('wall').hidden = true;
+  openLesson(id, 'wall');
+}
+
 function openWall() {
   endWelcome();
   mode = 'wall';
@@ -667,7 +737,7 @@ function openWall() {
   const rows = PLAYABLE.map((s) => {
     const st = v.statuses.get(s.id);
     const when = !st ? 'not learned yet' : st.due <= v.t ? 'an order is waiting' : `next order ${backIn(st.due - v.t)}`;
-    return `<div class="tool${st ? '' : ' none'}">${cardSvg(s.id, st?.tier ?? 0, 60)}<span class="name">${esc(s.title)}${st ? ` · ${TIER_WORD[st.tier]}` : ''}</span><span class="when${st && st.due <= v.t ? ' due' : ''}">${when}</span></div>`;
+    return `<div class="tool${st ? '' : ' none'}"${st ? ` data-tool="${s.id}"` : ''}>${cardSvg(s.id, st?.tier ?? 0, 60)}<span class="name">${esc(s.title)}${st ? ` · ${TIER_WORD[st.tier]}` : ''}</span><span class="when${st && st.due <= v.t ? ' due' : ''}">${when}</span></div>`;
   }).join('');
   const count = (/** @type {number} */ tier) => [...v.statuses.values()].filter((st) => st.tier === tier).length;
   const offline = 'serviceWorker' in navigator && navigator.serviceWorker.controller && compiler.state === 'ready';
@@ -677,6 +747,7 @@ function openWall() {
   const missing = ORDER.length - PLAYABLE.length;
   $('wall').innerHTML = `
     <h1>Your tool wall</h1><span class="touch-only top-close">${K('closeWall', 'Esc', 'close', true)}</span>
+    ${v.statuses.size ? `<p class="how"><span class="keys-only"><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> pick a tool, ${K('wallLesson', 'Enter', 'read its lesson')}.</span><span class="touch-only">Tap a tool to read its lesson.</span> Where an order is waiting, the look counts: that order then comes back tomorrow.</p>` : ''}
     <div class="scroll" id="wall-scroll">
       <div class="tools" style="--rows: ${Math.ceil(PLAYABLE.length / 2)}">${rows}</div>
       ${missing ? `<div class="to-come">
@@ -699,9 +770,11 @@ function openWall() {
       ${safari && !asApp ? `<span class="danger">Safari deletes a website's data after seven days without a visit. Save your progress to a file now and then, or add the game to the ${touch ? 'Home Screen (Share menu)' : 'Dock (File menu)'}, where this does not happen.</span>` : ''}
       <span>${esc(versionLine())}, by Andreas Buhr.</span>
       <span>Compiler: ${compiler.version ? esc(compiler.version) : 'GCC'}, under the GPL (<a href="../spike/web/licenses.html">licenses and source</a>). Fonts: Patrick Hand (<a href="fonts/PatrickHand-OFL.txt">OFL</a>), JetBrains Mono (<a href="fonts/JetBrainsMono-OFL.txt">OFL</a>).</span>
-      <span>${missing ? '<span class="keys-only"><kbd>↑</kbd> <kbd>↓</kbd> scroll · </span>' : ''}${K('closeWall', 'Esc', 'close', true)} · ${K('del', 'X', '<span class="danger" id="del">delete all progress</span>')}</span>
+      <span>${K('closeWall', 'Esc', 'close', true)} · ${K('del', 'X', '<span class="danger" id="del">delete all progress</span>')}</span>
     </footer>`;
   $('wall').hidden = false;
+  if (!v.statuses.has(picked)) picked = PLAYABLE.find((s) => v.statuses.has(s.id))?.id ?? '';
+  showPick(true);
 }
 function closeWall() { mode = 'walk'; $('wall').hidden = true; refresh(); greetIfOwed(); }
 /** Deleting takes two steps. */
@@ -764,6 +837,7 @@ document.addEventListener('keydown', (e) => {
     else if (sheet?.kind === 'order' && e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'KeyL') { e.preventDefault(); if (!e.repeat) lesson(); }
     else if (reading && e.key === 'Enter') { e.preventDefault(); if (!e.repeat) lesson(); }
     else if (e.key === 'Enter' && !e.repeat && !(sheet?.kind === 'order' && sheet.state !== 'done')) { e.preventDefault(); onward(); }
+    else if (sheet?.kind === 'lesson' && sheet.from === 'wall' && e.code === 'KeyP' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); tryIt(); }
     else if (sheet?.kind === 'intro' && e.code === 'KeyL' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) loadBackup();
     else if (sheet?.kind === 'intro' && e.code === 'KeyI' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) openAbout();
     else if ((sheet?.kind !== 'order' || reading) && ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(e.key)) {
@@ -778,10 +852,15 @@ document.addEventListener('keydown', (e) => {
   if (mode === 'wall') {
     if (e.code === 'KeyX') { if (!e.repeat) deleteStep(); return; }
     keepProgress();
-    if (e.key === 'Escape' || e.code === 'KeyT' || e.key === 'Enter') { e.preventDefault(); closeWall(); }
+    if (e.key === 'Enter' && picked) { e.preventDefault(); if (!e.repeat) wallLesson(); }
+    else if (e.key === 'Escape' || e.code === 'KeyT' || e.key === 'Enter') { e.preventDefault(); closeWall(); }
     else if (e.code === 'KeyS' && !e.repeat) saveBackup();
     else if (e.code === 'KeyL' && !e.repeat) loadBackup();
     else if (e.code === 'KeyI' && !e.repeat) openAbout();
+    else if (picked && !narrow.matches && ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+      e.preventDefault();
+      movePick(e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0, e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0);
+    }
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp') {
       e.preventDefault();
       const box = narrow.matches ? $('wall') : $('wall-scroll');
@@ -822,7 +901,7 @@ const ACTS = {
   h4: () => { if (mode === 'walk') later(4 * S.HOUR); },
   day: () => { if (mode === 'walk') later(S.DAY); },
   week: () => { if (mode === 'walk') later(7 * S.DAY); },
-  onward, submit, hint, lesson, away: stepAway,
+  onward, submit, hint, lesson, tryIt, wallLesson: () => wallLesson(), away: stepAway,
   closeWall: () => { if (mode === 'wall') closeWall(); },
   save: saveBackup, load: loadBackup, del: deleteStep,
   about: () => { if (mode !== 'sheet' || sheet?.kind === 'intro') openAbout(); },
@@ -834,6 +913,9 @@ $('app').addEventListener('click', (e) => {
   const ch = /** @type {HTMLElement | null} */ (el?.closest('[data-ch]'));
   if (ch) { if (sheet?.kind === 'order' && sheet.state === 'typing') sheet.view.insert(ch.dataset.ch ?? ''); return; }
   const b = /** @type {HTMLElement | null} */ (el?.closest('[data-act]'));
+  // A tool in the list of the tool wall: its lesson.
+  const tool = /** @type {HTMLElement | null} */ (b ? null : el?.closest('#wall .tool[data-tool]'));
+  if (tool && mode === 'wall' && !deleteArmed) { wallLesson(tool.dataset.tool); return; }
   if (mode === 'wall' && b?.dataset.act !== 'del') keepProgress();
   if (b) ACTS[b.dataset.act ?? '']?.();
 });

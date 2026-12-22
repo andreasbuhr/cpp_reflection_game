@@ -9,7 +9,7 @@
 // update of the game never costs a player their progress.
 
 export const KEY = 'cpp-reflection-game.save';
-export const VERSION = 2;
+export const VERSION = 3;
 
 /**
  * @typedef {import('./schedule.js').Entry} Entry
@@ -23,6 +23,8 @@ export const VERSION = 2;
  * @property {boolean} testing                  whether the test clock can be used (switched on by 15 taps on the counter's sign)
  * @property {Record<string, number>} asked     how often each skill was asked, to rotate its orders
  * @property {Record<string, string>} recent    the last order of each skill, to avoid a repeat
+ * @property {Record<string, number>} looked    skills whose lesson was looked up while an order for them was open or
+ *                                              waiting, and when: the next answer for such a skill counts as forgotten
  */
 
 /** migrations[n] turns data of version n into data of version n + 1. */
@@ -31,11 +33,13 @@ export const MIGRATIONS = {
   // Version 2 hides the test clock until it is switched on. Whoever has
   // already moved the clock keeps it: their schedule depends on it.
   1: (data) => ({ ...data, testing: (data.clockOffset ?? 0) !== 0 }),
+  // Version 3 remembers a look into a lesson until the next answer.
+  2: (data) => ({ ...data, looked: {} }),
 };
 
 /** @param {number} now @returns {Save} */
 export function fresh(now) {
-  return { version: VERSION, created: now, log: [], sitting: null, lastVisit: null, clockOffset: 0, testing: false, asked: {}, recent: {} };
+  return { version: VERSION, created: now, log: [], sitting: null, lastVisit: null, clockOffset: 0, testing: false, asked: {}, recent: {}, looked: {} };
 }
 
 /**

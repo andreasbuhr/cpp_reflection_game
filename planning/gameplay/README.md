@@ -116,6 +116,11 @@ before it is pressed. The one exception is the first try with a new tool: there
 the lesson was read a moment ago, so it is on offer from the start and a look
 costs nothing.
 
+The tool wall, as a list, opens the lesson of every tool Theo has. That is free
+as long as no order for the tool is waiting. If one is waiting, the look counts
+the same way, and the list says so. A look is remembered until the next answer
+for that tool, so stepping away from an order and coming back does not undo it.
+
 ## Tiers and the schedule
 
 A tier says how long a gap the player has bridged from memory.

@@ -35,6 +35,18 @@ test('old data is carried forward one version at a time, and nothing is lost', (
   assert.deepEqual(now.settings, { sound: false });
 });
 
+test('a save of version 2 keeps everything and starts with no lesson looked up', () => {
+  const st = memory();
+  const log = [{ skill: 'reflect-type', t: 1000, result: 'first', kind: 'learn' }];
+  const old = { version: 2, created: 1, log, sitting: { start: 900, served: 1 }, lastVisit: 5, clockOffset: 0, testing: true, asked: { 'reflect-type': 1 }, recent: { 'reflect-type': 'k' } };
+  st.setItem(KEY, JSON.stringify(old));
+  const { save, problem } = load(st, 2000);
+  assert.equal(problem, null);
+  assert.deepEqual(save, { ...old, version: VERSION, looked: {} });
+  assert.deepEqual(fromBackup(JSON.stringify(old), 1).looked, {});
+  assert.deepEqual(fresh(1).looked, {});
+});
+
 test('a save of version 1 keeps its progress, and its test clock only if it was used', () => {
   const st = memory();
   const log = [{ skill: 'reflect-type', t: 1000, result: 'first', kind: 'learn' }];

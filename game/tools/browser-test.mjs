@@ -215,6 +215,14 @@ if (phone) {
     expect('a tap on the tool wall opens the list', await page(`document.getElementById('wall').hidden`) === false);
     await shot('p8-tool-wall');
     await fits('tool wall');
+    // A tap on a tool Theo has: its lesson, and from there back to the list.
+    await tap('#wall .tool[data-tool]');
+    await sleep(300);
+    expect('a tap on a tool in the list opens its lesson', await page(`window.workshop.sheet?.kind + ' ' + window.workshop.sheet?.from`) === 'lesson wall');
+    await fits('lesson from the tool wall');
+    await tap('.k', 'back to the tool wall');
+    await sleep(200);
+    expect('the lesson leads back to the list', await page(`document.getElementById('wall').hidden === false && document.getElementById('sheet').hidden`) === true);
     await tap('.k', 'close');
     expect('the list closes', await page(`document.getElementById('wall').hidden`) === true);
   } catch (e) {
@@ -326,7 +334,17 @@ try {
   await press('t');
   await sleep(200);
   await shot('8-tool-wall');
+  // Enter on the picked tool: its lesson, and from there back to the list.
+  expect('a tool is picked in the list', await page(`document.querySelectorAll('#wall .tool.picked').length`) === 1);
+  await press('Enter');
+  await sleep(200);
+  expect('Enter in the list opens the lesson of the picked tool', await page(`window.workshop.sheet?.kind + ' ' + window.workshop.sheet?.from`) === 'lesson wall');
+  await shot('8b-lesson-from-wall');
+  await press('Enter');
+  await sleep(200);
+  expect('the lesson leads back to the list', await page(`document.getElementById('wall').hidden === false && document.getElementById('sheet').hidden`) === true);
   await press('Escape');
+  expect('the list closes', await page(`document.getElementById('wall').hidden`) === true);
 
   // Offline: is everything kept?
   await sleep(1500);

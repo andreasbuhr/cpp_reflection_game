@@ -21,7 +21,7 @@ Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
   the ladder of gaps (4 hours, 1 day, 3, 7, 16, 35 days), tiers (bronze, silver
   after a week, gold after a month), at most five orders per sitting with a
   back room for the rest, three steps of hints, the lesson to look up when an order
-  went wrong, and the dance that grows with
+  went wrong or from the tool wall, and the dance that grows with
   a run of first tries.
 - **The card of a new tool, explained**: the sheet of a lesson shows the
   tool's card large, above Theo, and lists what is to be seen on it, in the
@@ -84,7 +84,8 @@ do. Lessons and orders take the whole screen.
 | | Ctrl H | a hint: a nudge, then the name of the tool, then the solution |
 | | Ctrl L | the lesson of the tool, once the order went wrong or a hint was taken. Enter or Esc leads back; what was typed stays. The order then counts as forgotten and comes back tomorrow (not on the first try with a new tool, where the key is there from the start) |
 | | Esc | step away |
-| Tool wall | S, L | save the progress to a file, load it from a file |
+| Tool wall | ← → ↑ ↓, Enter | pick a tool Theo has and read its lesson (on a phone: tap the tool). From the lesson, Enter leads back and P starts a practice order. If an order for the tool is waiting, the look counts: that order then comes back tomorrow |
+| | S, L | save the progress to a file, load it from a file |
 | Welcome page | L | load the progress from a file |
 | | X, then X | delete all progress |
 
