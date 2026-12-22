@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // Spike: timing run for the browser page. In the console:
 //   (await import('./bench.mjs')).bench()
 export async function bench() {

@@ -1,4 +1,6 @@
 // @ts-check
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // The saved data. It lives in the browser's localStorage and nowhere else.
 //
 // The data carries a version number. When the format changes, VERSION goes up

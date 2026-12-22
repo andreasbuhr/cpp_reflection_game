@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 # Spike: bundle everything the website needs that is not in git: the
 # WebAssembly compiler, the packed headers, and the license texts of all
 # shipped components.

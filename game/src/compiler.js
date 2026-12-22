@@ -1,4 +1,6 @@
 // @ts-check
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // The game's side of the compiler: sends source text to the worker and waits.
 
 /** @typedef {{ exitCode: number, output: string, ms: number, failed?: boolean }} Result */

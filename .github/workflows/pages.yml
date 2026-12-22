@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 # Publishes the website on GitHub Pages.
 #
 # Nothing binary lives in git but two font files: the game and the page files
@@ -10,6 +12,7 @@ on:
     branches: [main]
     paths:
       - game/**
+      - LICENSE.txt
       - planning/design-language/tools/**
       - planning/design-language/data/**
       - planning/curriculum/data/**

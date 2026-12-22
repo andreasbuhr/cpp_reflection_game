@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { KEY, VERSION, fresh, load, store, migrate, fromBackup, replaceWith } from '../src/save.js';

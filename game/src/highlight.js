@@ -1,4 +1,6 @@
 // @ts-check
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // Syntax highlighting for C++: text in, HTML out. The text itself is never
 // changed, only wrapped in spans, so the highlighted layer lines up exactly
 // with what the player typed.

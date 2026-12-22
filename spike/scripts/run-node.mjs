@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // Spike: run the WebAssembly cc1plus under Node against a source file,
 // using the same header pack and arguments as the browser.
 // Usage: node run-node.mjs <file.cpp> [extra cc1plus args...]

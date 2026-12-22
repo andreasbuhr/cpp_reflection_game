@@ -1,4 +1,6 @@
 // @ts-check
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // The compiler, in its own thread. It is GCC's C++ front end (cc1plus), built
 // as WebAssembly. Each compile gets a fresh instance: cc1plus is a batch
 // program and leaves its global state behind, so an instance is used once.

@@ -71,6 +71,7 @@ do. Lessons and orders take the whole screen.
 | | W, ↑, E, Space or Enter | use the place Theo stands at |
 | | P | practise a tool of this bench (does not move the schedule) |
 | | T | the tool wall as a list |
+| | I | the about page: your data, the licence, the source code (also on the welcome page and in the tool wall) |
 | | H, J, K | for testing: 4 hours, a day, a week later |
 | Order | Enter | compile (⌘ Enter or Ctrl Enter when the gap has several lines) |
 | | Ctrl H | a hint: a nudge, then the name of the tool, then the solution |
@@ -98,6 +99,7 @@ C++ compiler, which comes from [spike/](../spike/).
 | [src/compiler.js](src/compiler.js), [src/compiler-worker.js](src/compiler-worker.js) | the compiler in its own thread |
 | [src/theo.js](src/theo.js), [src/world.js](src/world.js) | Theo and the workshop, drawn live with the design language's own drawing code |
 | [sw.js](sw.js) | the service worker that makes the game work offline |
+| [about.html](about.html) | What players are told: no data is collected, the licence (GPL version 3 or later), where the source code is, and the parts made by others. Opened with the I key |
 | [fonts/](fonts/) | Patrick Hand for the text and JetBrains Mono for the code, both under the SIL Open Font License. Never Comic Sans or one of its relatives |
 
 The game takes three things from other folders, so that each exists only

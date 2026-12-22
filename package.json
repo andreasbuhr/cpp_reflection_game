@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "description": "A browser game for learning C++26 reflection. No build step: the files in game/ are what runs.",
+  "license": "GPL-3.0-or-later",
   "scripts": {
     "check": "tsc -p game",
     "test": "node --test \"game/test/*.test.js\"",

@@ -146,11 +146,36 @@ To publish a new compiler build: run `package-toolchain.sh`, create a release
 with the tag it prints and attach the `.tar.gz`, then commit the updated
 `toolchain.lock`.
 
-## Licensing note
+## Licence
 
-GCC is licensed under GPLv3. A deployed game ships a GCC binary, so its
-source and any patches must be offered alongside. The assembled website does
-this on its "licenses and source code" page, which names the exact GCC commit
-and links the build scripts in this repository. The two fonts, Patrick Hand for
-the text and JetBrains Mono for the code, are shipped under the SIL Open Font
-License, whose texts lie beside the font files. No license has been chosen for this repository's own code yet.
+Copyright (C) 2026 Andreas Buhr
+
+Everything that was made for this project is free software under the
+**GNU General Public License, version 3 or (at your option) any later
+version**: the game, the lessons and orders, the drawings, the tools and
+scripts, and the planning documents. The text of the licence is in
+[LICENSE.txt](LICENSE.txt). The program comes without any warranty.
+
+Parts made by others keep their own licences:
+
+- The website ships a build of GCC (GPL version 3 or later) with the header
+  files it needs. Its "licenses and source code" page
+  ([spike/web/licenses.html](spike/web/licenses.html)) names the exact GCC
+  commit, every included part with its licence, and where to get the source.
+  The scripts that build it are in [spike/scripts/](spike/scripts/); GCC is
+  not patched.
+- The two fonts, Patrick Hand for the text and JetBrains Mono for the code,
+  are under the SIL Open Font License 1.1. The licence texts lie beside the
+  font files in [game/fonts/](game/fonts/).
+
+The game shows all of this to its players on its about page
+([game/about.html](game/about.html)), reached with the I key.
+
+## Privacy
+
+The game collects and stores no data about its players. It has no server of
+its own, no accounts, no cookies, no analytics, and it loads nothing from
+other websites; a test checks the last point. Progress is kept in the
+player's browser only. The one party that sees anything is the web host,
+GitHub Pages, which receives the visitor's IP address when the files are
+loaded, as every web host does. The about page says this in plain words.

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // The service worker: it keeps a copy of every file the game loads, so that
 // after the first visit no connection is needed.
 //

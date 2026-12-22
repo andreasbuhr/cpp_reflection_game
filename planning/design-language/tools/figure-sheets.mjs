@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // @ts-nocheck  (plain drawing code; the game checks its own files only)
 // Sheets and animations of the figure. Called by build.mjs.
 // An animation is a list of frames; each frame is drawn afresh, so the line

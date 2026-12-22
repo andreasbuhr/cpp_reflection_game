@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // Everything that can be inside a bubble. Each entry:
 //   [id, name, glyph, expression that makes the bubble, predicate that proves it, what the symbol shows]
 // The expression and the predicate are compiled by tools/build.mjs into

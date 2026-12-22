@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // @ts-nocheck  (data)
 // One award per std::meta function. Each entry:
 //   [name, centre glyphs, what the function does, options]

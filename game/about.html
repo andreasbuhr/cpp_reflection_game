@@ -1,0 +1,110 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>About The Reflection Workshop: your data, licence, source code</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="The Reflection Workshop collects no data about you. It is free software under the GNU General Public License.">
+<style>
+  @font-face { font-family: 'Patrick Hand'; src: url(fonts/PatrickHand-Regular.ttf) format('truetype'); font-display: swap; }
+  :root { --ink: #2b2a33; --paper: #fbf7ee; --card: #fffdf6; --line: #d9d0bb; --soft: #6f6957; --blue: #1f6fb5; }
+  html { background: #24232b; }
+  body { margin: 0; padding: 1.2em .8em 3em; color: var(--ink);
+         font: 20px/1.5 "Patrick Hand", "Noteworthy", "Segoe Print", "Ink Free", system-ui, sans-serif; }
+  main { max-width: 43em; margin: 0 auto; background: var(--paper); border: 2px solid var(--ink); border-radius: 14px; padding: 1.2em 1.6em 1.6em; }
+  h1 { font-size: 1.7em; line-height: 1.2; margin: .2em 0 .3em; }
+  h2 { font-size: 1.3em; margin: 1.5em 0 .2em; border-top: 2px solid var(--line); padding-top: .7em; }
+  p, ul { margin: .5em 0; }
+  li { margin: .25em 0; }
+  a { color: var(--blue); }
+  .short { background: var(--card); border: 2px solid var(--ink); border-radius: 10px; padding: .5em .9em; font-size: 1.1em; }
+  .back { display: inline-block; margin: .3em 0 .6em; padding: .15em .8em; background: #fff; color: var(--ink); text-decoration: none;
+          border: 2px solid var(--ink); border-bottom-width: 4px; border-radius: 9px; }
+  .small { color: var(--soft); font-size: .9em; }
+  code { font: .8em ui-monospace, Menlo, Consolas, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" id="back" href="./">&larr; Back to the game (Esc)</a>
+  <h1>About The Reflection Workshop</h1>
+  <p class="short">This game collects no data about you and stores none. It is free software under the
+     GNU General Public License, and it comes without any warranty.</p>
+
+  <h2 id="data">Your data</h2>
+  <p><b>We do not collect, receive or store any data about you.</b> The game has no server of its own.
+     It is a set of files that your browser loads once and then runs on your device.</p>
+  <ul>
+    <li><b>No account, no login.</b> The game does not know who you are and never asks.</li>
+    <li><b>No cookies, no tracking.</b> There is no analytics, no advertising, no visitor counter and no
+        "like" button.</li>
+    <li><b>Nothing from other websites.</b> The fonts, the compiler and all other files come from this
+        site. No other server is contacted. The links on this page to github.com and gnu.org open
+        those sites only when you follow them.</li>
+    <li><b>Your code stays with you.</b> What you type is checked by a compiler that runs inside your
+        browser. It is not sent anywhere and it is not saved.</li>
+    <li><b>Your progress stays in your browser.</b> The game remembers, in this browser's own storage on
+        your device, which orders you solved, when, and whether at the first try. It is not sent to
+        us or to anyone else, and it is not copied to your other devices.</li>
+    <li><b>A backup is a file on your device.</b> "Save it to a file" in the tool wall writes your
+        progress into your downloads folder. It is not uploaded.</li>
+    <li><b>Offline copy.</b> Your browser keeps a copy of the game's files, so that the game works
+        without a connection.</li>
+  </ul>
+  <p><b>Deleting it.</b> Open the tool wall and press <b>X</b> twice (on a phone: "delete all
+     progress"). To remove the offline copy as well, clear the data of this website in your browser's
+     settings. After that nothing of the game is left on your device.</p>
+  <p><b>The one thing we cannot switch off: the web host.</b> The files of the game are delivered by
+     GitHub Pages, a service of GitHub, Inc. in the USA. As with every website, your browser has to
+     contact the host to load the files, and the host then sees your IP address. GitHub states that it
+     logs and stores this address for security purposes. We have no access to these records and get no
+     statistics about visitors. When you are online, the game also asks the host whether its files have
+     changed; these requests carry nothing about you or your progress. For details see the
+     <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>.</p>
+
+  <h2 id="licence">Licence</h2>
+  <p>The Reflection Workshop, a game for learning C++26 reflection.<br>
+     Copyright &copy; 2026 Andreas Buhr</p>
+  <p>This program is free software: you can redistribute it and/or modify it under the terms of the
+     GNU General Public License as published by the Free Software Foundation, either version 3 of the
+     License, or (at your option) any later version.</p>
+  <p>This program is distributed in the hope that it will be useful, but <b>without any warranty</b>;
+     without even the implied warranty of merchantability or fitness for a particular purpose. See the
+     GNU General Public License for more details.</p>
+  <p><a href="../LICENSE.txt">Read the GNU General Public License, version 3</a>
+     <span class="small">(also at <a href="https://www.gnu.org/licenses/">gnu.org/licenses</a>)</span></p>
+  <p>This covers everything that was made for the game: the program, the lessons and orders, the
+     drawings and the planning documents.</p>
+
+  <h2 id="source">Source code</h2>
+  <p>The complete source code is at
+     <a href="https://github.com/andreasbuhr/cpp_reflection_game">github.com/andreasbuhr/cpp_reflection_game</a>.
+     The game has no build step: the files your browser runs are the source files themselves.</p>
+
+  <h2 id="others">Parts made by others</h2>
+  <ul>
+    <li><b>The compiler</b> is GCC, the GNU Compiler Collection, built for the browser, with the header
+        files it needs. GCC is free software under the GNU General Public License, version 3 or later.
+        <a href="../spike/web/licenses.html">Every included part, its licence and where to get its exact source code</a>.</li>
+    <li><b>Patrick Hand</b>, the hand-writing font. Copyright &copy; 2010&ndash;2012 Patrick Wagesreiter.
+        <a href="fonts/PatrickHand-OFL.txt">SIL Open Font License 1.1</a>.</li>
+    <li><b>JetBrains Mono</b>, the font for code. Copyright 2020 The JetBrains Mono Project Authors.
+        <a href="fonts/JetBrainsMono-OFL.txt">SIL Open Font License 1.1</a>.</li>
+  </ul>
+  <p class="small">The fonts keep their own licence; the General Public License does not apply to them.</p>
+
+  <h2 id="contact">Contact</h2>
+  <p>Questions, mistakes and wishes: please open an issue at
+     <a href="https://github.com/andreasbuhr/cpp_reflection_game/issues">github.com/andreasbuhr/cpp_reflection_game/issues</a>.</p>
+</main>
+<script>
+  // Esc or Backspace goes back to the game, so the keyboard is enough here too.
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); location.href = './'; }
+  });
+  document.getElementById('back').focus();
+</script>
+</body>
+</html>

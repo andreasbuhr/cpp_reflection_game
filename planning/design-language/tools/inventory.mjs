@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // Lists every function GCC's <meta> header declares in namespace std::meta.
 // usage: node tools/inventory.mjs <path to the meta header>  > data/meta-functions.tsv
 import { readFileSync } from 'node:fs';

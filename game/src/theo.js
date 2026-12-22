@@ -1,4 +1,6 @@
 // @ts-check
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // Theo, drawn live. Each frame is drawn afresh with the drawing code of the
 // design language, so the line "boils" a little, as in hand-drawn film.
 

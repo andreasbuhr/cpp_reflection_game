@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // Spike: web worker that runs GCC's cc1plus (WebAssembly) on a source string.
 //
 // GCC is not re-entrant, so every compile gets a fresh instance. The compiled

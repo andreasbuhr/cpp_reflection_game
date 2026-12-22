@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // @ts-nocheck  (plain drawing code; the game checks its own files only)
 // A tiny hand-drawn SVG renderer. Every stroke is drawn twice with a little
 // wobble, fills sit slightly off their outline, and all randomness comes from

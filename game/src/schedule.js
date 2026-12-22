@@ -1,4 +1,6 @@
 // @ts-check
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // The schedule: when a skill comes back to the counter, and which tier it has.
 // Everything here is computed from the record of answers (the log). Nothing
 // else is stored, so the rules can change without anybody losing progress.

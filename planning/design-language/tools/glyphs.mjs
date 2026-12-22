@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // @ts-nocheck  (plain drawing code; the game checks its own files only)
 // The symbol vocabulary of the design language. Every glyph draws one idea
 // into a square of half-size u centred on (x, y). Entities, operators and

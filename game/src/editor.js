@@ -1,4 +1,6 @@
 // @ts-check
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // The code of an order: read-only lines around one gap that the player types
 // into. The gap is a plain text field with the highlighted text drawn beneath
 // it. There is no completion and no correction of any kind. The only help is

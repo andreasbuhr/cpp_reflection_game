@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // @ts-nocheck  (plain drawing code; the game checks its own files only)
 // The figure, Theo: a drop of soapy water with bushy, floating eyebrows.
 // Raised, the eyebrows are the two carets of the ^^ operator.

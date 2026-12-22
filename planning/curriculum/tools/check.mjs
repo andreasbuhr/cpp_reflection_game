@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // Compiles the examples with the real compiler (the WebAssembly cc1plus from
 // spike/out, which is not in git) and checks that the "fails" snippets fail
 // with the expected message.

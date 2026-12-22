@@ -1,4 +1,6 @@
 // @ts-check
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // What the game teaches: for each skill a short lesson and the templates of
 // its orders. Titles, prerequisites, corners and example code come from the
 // curriculum (planning/curriculum/data/skills.mjs), which stays the one list

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // Operators and syntax. Each entry:
 //   [id, title, picture, code, what happens]
 // The picture is a row of items:

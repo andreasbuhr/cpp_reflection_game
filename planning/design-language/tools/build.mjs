@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // Generates the whole design-language draft from the data files:
 //   symbols/**.svg, catalog.html, entities.md, operators.md, awards.md,
 //   data/examples.cpp

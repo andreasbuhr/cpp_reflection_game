@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 # Spike: re-link the already compiled cc1plus objects as an ES module that
 # works in browsers, web workers and Node. Output goes to spike/out/.
 #

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // Checks the list of skills and writes skills.md and data/examples.cpp.
 //   node planning/curriculum/tools/build.mjs
 import { writeFileSync } from 'node:fs';

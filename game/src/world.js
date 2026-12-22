@@ -1,4 +1,6 @@
 // @ts-check
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // The workshop, seen from the front: the tool wall, the counter with its door,
 // and one bench for each corner. Drawn with the hand-drawn pen of the design
 // language. Redrawn only when something changes; Theo has his own layer.

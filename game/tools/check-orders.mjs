@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // Compiles every order that the game can ask, with the same compiler and the
 // same arguments as the browser:
 //   - with the intended answer in the gap it must compile,

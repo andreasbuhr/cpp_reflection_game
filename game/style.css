@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt. */
 /* The look follows the design language: paper, ink, a hand-drawn line.
    All sizes are in em, and one em is 1/80 of the stage width, so the whole
    game scales with the window. */

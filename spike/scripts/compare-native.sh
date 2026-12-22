@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 # Spike: check that the WebAssembly cc1plus and the native reference compiler
 # (built by build-native-reference.sh) agree on every sample puzzle: same exit
 # status and byte-identical diagnostics.

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // Plays the start of the game in a real browser with real key presses, over
 // the WebDriver BiDi protocol, and reports what happened. No packages needed.
 //

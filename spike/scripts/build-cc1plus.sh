@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 # Spike: build GCC's C++ front end (cc1plus) as a WebAssembly program.
 #
 #   build  = this Mac            (runs GCC's generator programs)

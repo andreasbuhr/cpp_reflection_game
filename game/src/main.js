@@ -1,4 +1,6 @@
 // @ts-check
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // The game: Theo walks through his workshop, learns tools at the benches and
 // serves orders at the counter. This file ties the parts together; the rules
 // are in schedule.js, the content in content.js.
@@ -31,6 +33,11 @@ const narrow = window.matchMedia('(max-width: 700px)');
  * @param {string} act a name in ACTS @param {string} key @param {string} label @param {boolean} [main]
  */
 const K = (act, key, label, main = false) => `<button type="button" tabindex="-1" class="k${main ? ' main' : ''}" data-act="${act}"><kbd>${key}</kbd> ${label}</button>`;
+/** The page about the licence, the source code and the player's data. */
+const ABOUT = 'about.html';
+function openAbout() { location.href = ABOUT; }
+/** Pages the offline copy keeps although the game itself does not load them. */
+const LEGAL = [ABOUT, '../LICENSE.txt', '../spike/web/licenses.html', 'fonts/PatrickHand-OFL.txt', 'fonts/JetBrainsMono-OFL.txt'];
 const WALK = '<span class="keys-only"><kbd>A</kbd> <kbd>D</kbd> walk</span><span class="touch-only">Tap there.</span>';
 
 // ---------------------------------------------------------------- the save
@@ -161,7 +168,7 @@ function showStatus() {
   $('status').innerHTML = lines.join('<br>');
 }
 
-$('keys').innerHTML = `<span class="keys-only"><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> walk · <kbd>W</kbd> or <kbd>Enter</kbd> use · </span>${K('wall', 'T', 'tool wall')}<br>`
+$('keys').innerHTML = `<span class="keys-only"><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> walk · <kbd>W</kbd> or <kbd>Enter</kbd> use · </span>${K('wall', 'T', 'tool wall')} · ${K('about', 'I', 'about')}<br>`
   + `<span class="testing">for testing: ${K('h4', 'H', '4 hours')} · ${K('day', 'J', 'a day')} · ${K('week', 'K', 'a week')} later</span>`;
 
 let toastTimer = 0;
@@ -255,6 +262,7 @@ function openIntro() {
       <p>At a <b>bench</b> you learn a new tool. Later, customers bring <b>orders</b> to the counter that need the tools you know: first after a few hours, then after a day, then after longer and longer breaks. That is how the tools stay with you.</p>
       <p>Ten minutes a day are enough: five in the morning, five after lunch. <span class="keys-only">Everything is played on the keyboard, and everything stays in this browser.</span><span class="touch-only">Everything stays in this browser; nothing is sent anywhere.</span></p>
       <p class="early">This is an early version: ${PLAYABLE.length} of the ${ORDER.length} planned tools can be learned so far. The tool wall lists the rest.</p>
+      <p class="early">No data about you is collected or stored: no account, no cookies, no tracking. Free software under the GNU General Public License, without any warranty. ${K('about', 'I', 'your data, licence, source code')}</p>
     </div>
     <footer>${K('onward', 'Enter', 'into the workshop', true)}<span>Played before? ${K('load', 'L', 'load your progress from a file')} <span id="backup-note"></span></span></footer>`);
   big.play(['browWave', 'browWave']);
@@ -474,6 +482,7 @@ function openWall() {
       <span id="backup-note"></span>
     </div>
     <footer>
+      <span>No data about you is collected or stored. Free software under the GNU GPL, without warranty. ${K('about', 'I', 'about')}</span>
       <span>${v.statuses.size} of the ${PLAYABLE.length} tools built so far${missing ? `, ${missing} more planned` : ''} · ${count(1)} bronze, ${count(2)} silver, ${count(3)} gold · ${save.log.length} answers</span>
       <span>Bronze: used once. Silver: remembered after a week. Gold: after a month.</span>
       ${offline ? '<span>Works without internet.</span>' : ''}
@@ -542,6 +551,7 @@ document.addEventListener('keydown', (e) => {
     else if (e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'KeyH') { e.preventDefault(); hint(); }
     else if (e.key === 'Enter' && !e.repeat && !(sheet?.kind === 'order' && sheet.state !== 'done')) { e.preventDefault(); onward(); }
     else if (sheet?.kind === 'intro' && e.code === 'KeyL' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) loadBackup();
+    else if (sheet?.kind === 'intro' && e.code === 'KeyI' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) openAbout();
     else if (sheet?.kind !== 'order' && ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(e.key)) {
       // A long lesson: the keys scroll it, since nothing is being typed.
       e.preventDefault();
@@ -557,6 +567,7 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' || e.code === 'KeyT' || e.key === 'Enter') { e.preventDefault(); closeWall(); }
     else if (e.code === 'KeyS' && !e.repeat) saveBackup();
     else if (e.code === 'KeyL' && !e.repeat) loadBackup();
+    else if (e.code === 'KeyI' && !e.repeat) openAbout();
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp') {
       e.preventDefault();
       const box = narrow.matches ? $('wall') : $('wall-scroll');
@@ -574,6 +585,7 @@ document.addEventListener('keydown', (e) => {
   // order opens and takes the typing place before the browser types the key.
   else if (e.code === 'KeyP') { e.preventDefault(); practise(); }
   else if (e.code === 'KeyT') openWall();
+  else if (e.code === 'KeyI') openAbout();
   else if (e.code === 'KeyH') later(4 * S.HOUR);
   else if (e.code === 'KeyJ') later(S.DAY);
   else if (e.code === 'KeyK') later(7 * S.DAY);
@@ -598,6 +610,7 @@ const ACTS = {
   onward, submit, hint, away: stepAway,
   closeWall: () => { if (mode === 'wall') closeWall(); },
   save: saveBackup, load: loadBackup, del: deleteStep,
+  about: () => { if (mode !== 'sheet' || sheet?.kind === 'intro') openAbout(); },
 };
 // A button never takes the typing place: the keys keep working after a click.
 $('app').addEventListener('mousedown', (e) => { if (e.target instanceof Element && e.target.closest('.k, [data-ch]')) e.preventDefault(); });
@@ -753,6 +766,14 @@ async function goOffline() {
       // was there. Asking for them once more lets it keep them.
       const urls = [top.href, location.href.split('#')[0], ...performance.getEntriesByType('resource').map((r) => r.name)].filter((u) => u.startsWith(location.origin));
       await Promise.all([...new Set(urls)].map((u) => fetch(u).catch(() => null)));
+    }
+    // The about page and the licence texts: the game does not load them, so
+    // they are asked for once, also for players from before they existed.
+    if (navigator.serviceWorker.controller) {
+      for (const f of LEGAL) {
+        const u = new URL(f, location.href).href;
+        if (!(await caches.match(u))) await fetch(u).catch(() => null);
+      }
     }
   } catch { /* without a service worker the game still runs, only not offline */ }
 }

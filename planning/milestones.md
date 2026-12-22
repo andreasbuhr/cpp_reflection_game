@@ -166,6 +166,8 @@ fun.
 - the first load was measured over a real network;
 - the repository's own code has a licence, and the licences of the compiler,
   the headers and the font are shown in the game;
+  (done 2026-12-22: GPL version 3 or later, shown on the game's about page
+  together with what happens to the player's data)
 - an update was published and a player with old saved data kept everything;
 - the game is published on GitHub Pages.
 

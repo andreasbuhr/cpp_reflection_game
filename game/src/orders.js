@@ -1,4 +1,6 @@
 // @ts-check
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 // Turns the order templates of content.js into concrete orders, and an order
 // plus what the player typed into the source text that goes to the compiler.
 

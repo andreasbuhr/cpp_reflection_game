@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 """Spike: pack the headers cc1plus needs into one file for the browser.
 
 Reads what build-native-reference.sh left in spike/work/native/ and writes

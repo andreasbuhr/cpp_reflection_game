@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
 # Assembles the static website into spike/site/, ready for any static host.
 # The game and the page files come from git; the compiler, its headers and
 # the license texts come from a toolchain bundle (see package-toolchain.sh).
@@ -10,7 +12,8 @@
 #   site/index.html        redirect to game/
 #   site/sw.js             the service worker (a copy of game/sw.js; it has to
 #                          sit at the top to serve the start address offline)
-#   site/game/             the game: page, style, scripts, fonts
+#   site/LICENSE.txt       the GNU General Public License, version 3
+#   site/game/             the game: page, about page, style, scripts, fonts
 #   site/planning/         only the drawing code and data that the game loads
 #   site/spike/out/        cc1plus (WebAssembly), packed headers, toolchain.json
 #   site/spike/web/        the compiler test page and its worker
@@ -34,7 +37,9 @@ mkdir -p "$SITE/spike" "$SITE/game" "$SITE/planning/design-language" "$SITE/plan
 cp -R "$SPIKE/web" "$SPIKE/puzzles" "$BUNDLE/out" "$BUNDLE/licenses" "$SITE/spike/"
 
 # The game: everything a browser loads, nothing that only development needs.
-cp "$REPO/game/index.html" "$REPO/game/style.css" "$SITE/game/"
+cp "$REPO/game/index.html" "$REPO/game/about.html" "$REPO/game/style.css" "$SITE/game/"
+# The licence of the game itself, linked from game/about.html.
+cp "$REPO/LICENSE.txt" "$SITE/LICENSE.txt"
 cp -R "$REPO/game/src" "$REPO/game/fonts" "$SITE/game/"
 cp "$REPO/game/sw.js" "$SITE/sw.js"
 # The folders the game may import from (game/test/site.test.js checks this).
