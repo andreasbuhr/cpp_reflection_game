@@ -176,6 +176,11 @@ function showKeys() {
 }
 showKeys();
 
+// The fonts are fetched early, but a browser makes a font ready only when
+// text first needs it. Until then that text is invisible, and the first use
+// of the bold code font is the ^^ of the first lesson. So ask for all now.
+for (const font of ['400 1em "JetBrains Mono"', '700 1em "JetBrains Mono"', '400 1em "Patrick Hand"', '700 1em "Patrick Hand"']) document.fonts?.load(font).catch(() => {});
+
 // The version, in a corner of the screen, in front of everything else.
 {
   const el = document.createElement('div');
