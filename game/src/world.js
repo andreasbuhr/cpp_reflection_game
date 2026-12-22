@@ -22,7 +22,7 @@ export const CARD = {
   'identifier-of': 'nametag',
   'splice-type': 'intInfo to int',
   'splice-value': 'pop',
-  'splice-member': 'info to slot',
+  'splice-member': 'slotInfo to slot',
   'compile-time-only': 'burst door',
   'consteval-fn': 'bench',
   'constexpr-vector': 'tray hourglass',
