@@ -22,7 +22,8 @@ Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
   for migrations. Nothing is sent anywhere.
 - **Offline**: after the first visit the game, the compiler and the headers
   are kept by a service worker.
-- **A backup file**: the progress can be saved to a file and loaded again.
+- **A backup file**: the progress can be saved to a file and loaded again,
+  from the tool wall; a new game also offers loading on its welcome page.
   This matters most in Safari, which deletes a website's stored data after
   seven days of use without a visit to the site, unless the site was added to
   the Dock as a web app. The game says so in Safari.
@@ -67,7 +68,8 @@ do. Lessons and orders take the whole screen.
 | Order | Enter | compile (⌘ Enter or Ctrl Enter when the gap has several lines) |
 | | Ctrl H | a hint: a nudge, then the name of the tool, then the solution |
 | | Esc | step away |
-| Tool wall | S, L | save the progress as a backup file, load one |
+| Tool wall | S, L | save the progress to a file, load it from a file |
+| Welcome page | L | load the progress from a file |
 | | X, then X | delete all progress |
 
 ## How it is built

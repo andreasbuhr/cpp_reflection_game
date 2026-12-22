@@ -236,7 +236,7 @@ function openIntro() {
       <p>At a <b>bench</b> you learn a new tool. Later, customers bring <b>orders</b> to the counter that need the tools you know: first after a few hours, then after a day, then after longer and longer breaks. That is how the tools stay with you.</p>
       <p>Ten minutes a day are enough: five in the morning, five after lunch. <span class="keys-only">Everything is played on the keyboard, and everything stays in this browser.</span><span class="touch-only">Everything stays in this browser; nothing is sent anywhere.</span></p>
     </div>
-    <footer>${K('onward', 'Enter', 'into the workshop', true)}</footer>`);
+    <footer>${K('onward', 'Enter', 'into the workshop', true)}<span>Played before? ${K('load', 'L', 'load your progress from a file')} <span id="backup-note"></span></span></footer>`);
   big.play(['browWave', 'browWave']);
 }
 
@@ -436,11 +436,17 @@ function openWall() {
   $('wall').innerHTML = `
     <h1>Your tool wall</h1><span class="touch-only top-close">${K('closeWall', 'Esc', 'close', true)}</span>
     <div class="tools">${rows}</div>
+    <div class="progress">
+      <span>Your progress is kept in this browser only.</span>
+      <span>${K('save', 'S', 'save it to a file')}</span>
+      <span>${K('load', 'L', 'load it from a file')}</span>
+      <span id="backup-note"></span>
+    </div>
     <footer>
       <span>${v.statuses.size} of ${PLAYABLE.length} tools · ${count(1)} bronze, ${count(2)} silver, ${count(3)} gold · ${save.log.length} answers</span>
       <span>Bronze: used once. Silver: remembered after a week. Gold: after a month.</span>
-      <span>Saved in this browser only. ${offline ? 'Works without internet.' : ''} ${K('save', 'S', 'save a backup file')} · ${K('load', 'L', 'load one')} <span id="backup-note"></span></span>
-      ${safari && !asApp ? `<span class="danger">Safari deletes a website's data after seven days without a visit. Save a backup now and then, or add the game to the ${touch ? 'Home Screen (Share menu)' : 'Dock (File menu)'}, where this does not happen.</span>` : ''}
+      ${offline ? '<span>Works without internet.</span>' : ''}
+      ${safari && !asApp ? `<span class="danger">Safari deletes a website's data after seven days without a visit. Save your progress to a file now and then, or add the game to the ${touch ? 'Home Screen (Share menu)' : 'Dock (File menu)'}, where this does not happen.</span>` : ''}
       <span>Compiler: ${compiler.version ? esc(compiler.version) : 'GCC'}, under the GPL (<a href="../spike/web/licenses.html">licenses and source</a>). Fonts: Patrick Hand (<a href="fonts/PatrickHand-OFL.txt">OFL</a>), JetBrains Mono (<a href="fonts/JetBrainsMono-OFL.txt">OFL</a>).</span>
       <span>${K('closeWall', 'Esc', 'close', true)} · ${K('del', 'X', '<span class="danger" id="del">delete all progress</span>')}</span>
     </footer>`;
@@ -454,16 +460,27 @@ function deleteStep() {
 }
 function keepProgress() { if (deleteArmed) { deleteArmed = false; $('del').textContent = 'delete all progress'; } }
 
+/** Set while the page reloads with progress from a file: the name of the file. */
+const LOADED = 'cpp-reflection-game.loaded';
+
 function saveBackup() {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([JSON.stringify(save, null, 1)], { type: 'application/json' }));
   link.download = `reflection-workshop-${new Date().toISOString().slice(0, 10)}.json`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10e3);
-  $('backup-note').textContent = '(saved to your downloads)';
+  $('backup-note').textContent = `Saved as ${link.download}, in your downloads.`;
+  $('backup-note').classList.remove('danger');
+}
+
+/** @param {string} text */
+function complain(text) {
+  const note = document.getElementById('backup-note');
+  if (note) { note.textContent = text; note.classList.add('danger'); }
 }
 
 function loadBackup() {
+  if (mode === 'sheet' && sheet?.kind !== 'intro') return;
   const input = document.createElement('input');
   input.type = 'file';
   input.accept = '.json,application/json';
@@ -472,11 +489,11 @@ function loadBackup() {
     if (!file) return;
     try {
       const restored = fromBackup(await file.text(), Date.now());
-      if (!replaceWith(localStorage, restored, Date.now())) throw new Error('the browser refused to save');
+      if (!replaceWith(localStorage, restored, Date.now())) { complain('The browser refused to store the progress. Nothing was changed.'); return; }
+      sessionStorage.setItem(LOADED, file.name);
       location.reload();
-    } catch (e) {
-      const note = document.getElementById('backup-note');
-      if (note) note.textContent = `(that file could not be read: ${e instanceof Error ? e.message : e})`;
+    } catch {
+      complain(`${file.name} is not saved progress of this game. Nothing was changed.`);
     }
   };
   input.click();
@@ -489,6 +506,7 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); stepAway(); }
     else if (e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'KeyH') { e.preventDefault(); hint(); }
     else if (e.key === 'Enter' && !e.repeat && !(sheet?.kind === 'order' && sheet.state !== 'done')) { e.preventDefault(); onward(); }
+    else if (sheet?.kind === 'intro' && e.code === 'KeyL' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) loadBackup();
     return;
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -668,7 +686,13 @@ requestAnimationFrame(frame);
 goOffline().finally(() => compiler.start());
 setInterval(() => { if (mode === 'walk') refresh(); }, 30e3);
 
-if (save.log.length === 0) openIntro();
+const fromFile = sessionStorage.getItem(LOADED);
+sessionStorage.removeItem(LOADED);
+if (fromFile !== null) {
+  const n = look().statuses.size;
+  toast(`Your progress is loaded from ${esc(fromFile)}: ${n} ${n === 1 ? 'tool' : 'tools'} on the wall.`, 5200);
+  theo.play(['browWave', 'jump']);
+} else if (save.log.length === 0) openIntro();
 else if (before !== null && now() - before > 20 * S.HOUR) {
   const v = look();
   const n = v.queue.set.length + v.queue.backRoom.length;
