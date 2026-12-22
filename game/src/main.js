@@ -184,13 +184,10 @@ showKeys();
 // of the bold code font is the ^^ of the first lesson. So ask for all now.
 for (const font of ['400 1em "JetBrains Mono"', '700 1em "JetBrains Mono"', '400 1em "Patrick Hand"', '700 1em "Patrick Hand"']) document.fonts?.load(font).catch(() => {});
 
-// The version, in a corner of the screen, in front of everything else.
-{
-  const el = document.createElement('div');
-  el.id = 'version';
-  el.textContent = versionLabel();
-  $('app').append(el);
-}
+// The version, in a corner of the screen beside the link for reporting an
+// issue. A click on that link must not leave it holding the keyboard.
+$('version').textContent = versionLabel();
+$('report').addEventListener('click', () => $('report').blur());
 // The place for the card of a new tool, above Theo on the sheet of its lesson.
 {
   const el = document.createElement('div');

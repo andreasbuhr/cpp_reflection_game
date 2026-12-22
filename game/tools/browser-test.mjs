@@ -128,6 +128,7 @@ if (phone) {
     report.address = await page(`location.href`);
     report.version = await page(`document.getElementById('version')?.textContent`);
     report.screen = await page(`[innerWidth, innerHeight]`);
+    expect('the link for reporting an issue is in front of everything', await page(`(() => { const a = document.getElementById('report'), r = a.getBoundingClientRect(); return a.href === 'https://github.com/andreasbuhr/cpp_reflection_game/issues' && a.target === '_blank' && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === a; })()`) === true);
     await sleep(400);
     await shot('p1-welcome');
     await fits('welcome');
@@ -224,6 +225,7 @@ try {
   report.address = await page(`location.href`);
   report.version = await page(`document.getElementById('version')?.textContent`);
   await shot('1-welcome');
+  expect('the link for reporting an issue is in front of everything', await page(`(() => { const a = document.getElementById('report'), r = a.getBoundingClientRect(); return a.href === 'https://github.com/andreasbuhr/cpp_reflection_game/issues' && a.target === '_blank' && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === a; })()`) === true);
   expect('welcome is shown', await page(`document.querySelector('#slip h1')?.textContent`) === 'You are Theo. This is your workshop.');
 
   // Into the workshop, to the bubble bench.

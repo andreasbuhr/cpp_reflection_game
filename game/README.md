@@ -108,6 +108,12 @@ by hand: when the website is assembled, `spike/scripts/build-site.sh` writes
 [src/version.js](src/version.js) anew, with `0.` and the number of commits.
 A copy straight from the repository shows `dev`.
 
+Beside it stands the link **report an issue**, also at all times. It opens
+the issues of the repository on github.com in a new tab. It is the only link
+in the game itself that leads to another website, and nothing is contacted
+before it is followed. The keyboard does not stop at it, because Enter
+belongs to the game; the about page (key I) has the same link.
+
 ## How it is built
 
 Plain JavaScript modules, HTML, CSS and SVG. There is **no build step**: the
