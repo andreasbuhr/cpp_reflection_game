@@ -76,7 +76,7 @@ do. Lessons and orders take the whole screen.
 |---|---|---|
 | Workshop | A D or ← → | walk |
 | | W, ↑, E, Space or Enter | use the place Theo stands at |
-| | P | practise a tool of this bench (does not move the schedule) |
+| | P | practise a tool of this bench. With several tools a list opens: the arrow keys pick one, Enter or P again starts it (on a phone: tap the tool). The tool practised least is picked first, so P P goes on as before. Practice does not move the schedule, except where an order is waiting: there it counts as that order |
 | | T | the tool wall as a list |
 | | I | the about page: your data, the licence, the source code (also on the welcome page and in the tool wall) |
 | | H, J, K | the test clock: 4 hours, a day, a week later. Hidden until it is switched on: see below |

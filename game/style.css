@@ -185,6 +185,8 @@ kbd {
 #wall .tool.picked { background: var(--note); box-shadow: 0 0 0 .3em var(--note); border-radius: .2em; }
 .touch #wall .tool.picked { background: none; box-shadow: none; }
 #wall .how { margin: 0; font-size: .88em; color: var(--soft); }
+/* The tools of one bench, to choose what to practise: only as high as the list. */
+#wall.bench { bottom: auto; max-height: calc(100% - 3.2em); }
 #wall .progress { display: flex; gap: .3em 1.6em; flex-wrap: wrap; align-items: baseline; border-top: .1em solid var(--line); padding-top: .5em; }
 #wall .progress .danger, .slip footer .danger { color: var(--red); }
 #wall footer { font-size: .82em; color: var(--soft); display: flex; gap: 1.6em; flex-wrap: wrap; align-items: baseline; }
@@ -252,6 +254,7 @@ kbd {
   .details { font-size: 11px; max-height: 9em; }
 
   #wall { position: fixed; inset: 0; border: 0; border-radius: 0; box-shadow: none; overflow-y: auto; padding: .8em .8em 1.2em; gap: 0; }
+  #wall.bench { bottom: 0; max-height: none; }
   #wall > * { flex: none; }
   #wall h1 { margin-bottom: .4em; }
   #wall .top-close { position: fixed; right: .7em; top: .6em; z-index: 1; }

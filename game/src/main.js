@@ -301,9 +301,10 @@ function practise() {
   if (!place || !place.corner) return;
   const mine = PLAYABLE.filter((s) => s.area === place.corner && v.statuses.has(s.id));
   if (!mine.length) return;
-  // The tool that was answered least often comes first.
-  mine.sort((a, b) => (save.asked[a.id] ?? 0) - (save.asked[b.id] ?? 0));
-  openOrder(mine[0].id, 'extra', { rest: [], index: 0, total: 0, firsts: 0 });
+  // With several tools the player chooses. The one that was answered least often is picked first.
+  const least = [...mine].sort((a, b) => (save.asked[a.id] ?? 0) - (save.asked[b.id] ?? 0))[0];
+  if (mine.length === 1) openOrder(least.id, 'extra', { rest: [], index: 0, total: 0, firsts: 0 });
+  else openBench(place, mine, least.id);
 }
 
 /**
@@ -687,8 +688,12 @@ function onward() {
 
 // -------------------------------------------------------------- the tool wall
 let deleteArmed = false;
-/** The tool that is picked in the list of the tool wall. */
+/** The tool that is picked in the list that is open: the tool wall, or the tools of a bench. */
 let picked = '';
+/** The tool that was picked on the tool wall the last time. */
+let wallPick = '';
+/** Whether the list shows the tools of one bench, to choose what to practise, and not the whole tool wall. */
+let benchList = false;
 /** The tools Theo has, in the order of the list. */
 const pickable = () => /** @type {HTMLElement[]} */ ([...$('wall').querySelectorAll('.tool[data-tool]')]);
 
@@ -722,10 +727,50 @@ function movePick(down, right) {
 
 /** Opens the lesson of a tool Theo has. @param {string} [id] */
 function wallLesson(id = picked) {
-  if (mode !== 'wall' || !look().statuses.has(id)) return;
-  picked = id;
+  if (mode !== 'wall' || benchList || !look().statuses.has(id)) return;
+  wallPick = picked = id;
   $('wall').hidden = true;
   openLesson(id, 'wall');
+}
+
+/**
+ * One line of a list of tools.
+ * @param {{ id: string, title: string }} s @param {ReturnType<typeof look>} v
+ */
+function toolRow(s, v) {
+  const st = v.statuses.get(s.id);
+  const when = !st ? 'not learned yet' : st.due <= v.t ? 'an order is waiting' : `next order ${backIn(st.due - v.t)}`;
+  return `<div class="tool${st ? '' : ' none'}"${st ? ` data-tool="${s.id}"` : ''}>${cardSvg(s.id, st?.tier ?? 0, 60)}<span class="name">${esc(s.title)}${st ? ` · ${TIER_WORD[st.tier]}` : ''}</span><span class="when${st && st.due <= v.t ? ' due' : ''}">${when}</span></div>`;
+}
+
+/**
+ * At a bench with several tools of Theo's: the list to choose what to practise.
+ * @param {{ name: string }} place @param {{ id: string, title: string }[]} mine @param {string} first the tool that is picked at the start
+ */
+function openBench(place, mine, first) {
+  endWelcome();
+  mode = 'wall';
+  held.clear();
+  deleteArmed = false;
+  benchList = true;
+  const v = look();
+  $('wall').classList.add('bench');
+  $('wall').innerHTML = `
+    <h1>${esc(place.name)}: what to practise?</h1><span class="touch-only top-close">${K('closeWall', 'Esc', 'close', true)}</span>
+    <p class="how"><span class="keys-only"><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> pick a tool, ${K('benchGo', 'Enter', 'practise it', true)}, ${K('closeWall', 'Esc', 'close')}.</span><span class="touch-only">Tap a tool to practise it.</span> Practice does not move the schedule. Only where an order is waiting, it counts as that order.</p>
+    <div class="scroll" id="wall-scroll"><div class="tools" style="--rows: ${Math.ceil(mine.length / 2)}">${mine.map((s) => toolRow(s, v)).join('')}</div></div>`;
+  $('wall').hidden = false;
+  picked = first;
+  showPick(true);
+}
+
+/** Starts a practice order for a tool of the list of a bench. @param {string} [id] */
+function benchGo(id = picked) {
+  if (mode !== 'wall' || !benchList || !look().statuses.has(id)) return;
+  benchList = false;
+  $('wall').hidden = true;
+  $('wall').classList.remove('bench');
+  openOrder(id, 'extra', { rest: [], index: 0, total: 0, firsts: 0 });
 }
 
 function openWall() {
@@ -733,12 +778,10 @@ function openWall() {
   mode = 'wall';
   held.clear();
   deleteArmed = false;
+  benchList = false;
+  $('wall').classList.remove('bench');
   const v = look();
-  const rows = PLAYABLE.map((s) => {
-    const st = v.statuses.get(s.id);
-    const when = !st ? 'not learned yet' : st.due <= v.t ? 'an order is waiting' : `next order ${backIn(st.due - v.t)}`;
-    return `<div class="tool${st ? '' : ' none'}"${st ? ` data-tool="${s.id}"` : ''}>${cardSvg(s.id, st?.tier ?? 0, 60)}<span class="name">${esc(s.title)}${st ? ` · ${TIER_WORD[st.tier]}` : ''}</span><span class="when${st && st.due <= v.t ? ' due' : ''}">${when}</span></div>`;
-  }).join('');
+  const rows = PLAYABLE.map((s) => toolRow(s, v)).join('');
   const count = (/** @type {number} */ tier) => [...v.statuses.values()].filter((st) => st.tier === tier).length;
   const offline = 'serviceWorker' in navigator && navigator.serviceWorker.controller && compiler.state === 'ready';
   const built = new Set(PLAYABLE.map((s) => s.id));
@@ -773,10 +816,18 @@ function openWall() {
       <span>${K('closeWall', 'Esc', 'close', true)} · ${K('del', 'X', '<span class="danger" id="del">delete all progress</span>')}</span>
     </footer>`;
   $('wall').hidden = false;
-  if (!v.statuses.has(picked)) picked = PLAYABLE.find((s) => v.statuses.has(s.id))?.id ?? '';
+  picked = v.statuses.has(wallPick) ? wallPick : PLAYABLE.find((s) => v.statuses.has(s.id))?.id ?? '';
   showPick(true);
 }
-function closeWall() { mode = 'walk'; $('wall').hidden = true; refresh(); greetIfOwed(); }
+function closeWall() {
+  if (!benchList) wallPick = picked;
+  benchList = false;
+  mode = 'walk';
+  $('wall').hidden = true;
+  $('wall').classList.remove('bench');
+  refresh();
+  greetIfOwed();
+}
 /** Deleting takes two steps. */
 function deleteStep() {
   if (!deleteArmed) { deleteArmed = true; $('del').textContent = touch ? 'tap again to delete everything, anything else to keep it' : 'press X again to delete everything, any other key to keep it'; }
@@ -849,6 +900,16 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (mode === 'wall' && benchList) {
+    // The list of a bench: only choosing. Enter or a second P starts the practice.
+    if (e.key === 'Enter' || e.code === 'KeyP') { e.preventDefault(); if (!e.repeat) benchGo(); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeWall(); }
+    else if (!narrow.matches && ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+      e.preventDefault();
+      movePick(e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0, e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0);
+    }
+    return;
+  }
   if (mode === 'wall') {
     if (e.code === 'KeyX') { if (!e.repeat) deleteStep(); return; }
     keepProgress();
@@ -901,7 +962,7 @@ const ACTS = {
   h4: () => { if (mode === 'walk') later(4 * S.HOUR); },
   day: () => { if (mode === 'walk') later(S.DAY); },
   week: () => { if (mode === 'walk') later(7 * S.DAY); },
-  onward, submit, hint, lesson, tryIt, wallLesson: () => wallLesson(), away: stepAway,
+  onward, submit, hint, lesson, tryIt, wallLesson: () => wallLesson(), benchGo: () => benchGo(), away: stepAway,
   closeWall: () => { if (mode === 'wall') closeWall(); },
   save: saveBackup, load: loadBackup, del: deleteStep,
   about: () => { if (mode !== 'sheet' || sheet?.kind === 'intro') openAbout(); },
@@ -915,6 +976,7 @@ $('app').addEventListener('click', (e) => {
   const b = /** @type {HTMLElement | null} */ (el?.closest('[data-act]'));
   // A tool in the list of the tool wall: its lesson.
   const tool = /** @type {HTMLElement | null} */ (b ? null : el?.closest('#wall .tool[data-tool]'));
+  if (tool && mode === 'wall' && benchList) { benchGo(tool.dataset.tool); return; }
   if (tool && mode === 'wall' && !deleteArmed) { wallLesson(tool.dataset.tool); return; }
   if (mode === 'wall' && b?.dataset.act !== 'del') keepProgress();
   if (b) ACTS[b.dataset.act ?? '']?.();
