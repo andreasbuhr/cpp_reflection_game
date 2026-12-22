@@ -288,7 +288,7 @@ try {
     const regs = await navigator.serviceWorker.getRegistrations();
     const names = await caches.keys();
     const kept = names.length ? (await (await caches.open(names[0])).keys()).map((r) => new URL(r.url).pathname) : [];
-    return { controlled: !!navigator.serviceWorker.controller, registrations: regs.map((r) => r.scope), kept: kept.length, compilerKept: kept.some((p) => p.endsWith('cc1plus.wasm')), startPageKept: kept.some((p) => p.endsWith('/game/') === false && p.endsWith('/')) };
+    return { controlled: !!navigator.serviceWorker.controller, registrations: regs.map((r) => r.scope), kept: kept.length, compilerKept: kept.some((p) => p.endsWith('cc1plus.wasm')), aboutKept: kept.some((p) => p.endsWith('/about.html')), licenceKept: kept.some((p) => p.endsWith('/LICENSE.txt')), startPageKept: kept.some((p) => p.endsWith('/game/') === false && p.endsWith('/')) };
   })()`);
   report.errors = await page(`window.__errors ?? []`);
 } catch (e) {
