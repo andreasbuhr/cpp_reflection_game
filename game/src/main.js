@@ -31,7 +31,7 @@ const narrow = window.matchMedia('(max-width: 700px)');
  * @param {string} act a name in ACTS @param {string} key @param {string} label @param {boolean} [main]
  */
 const K = (act, key, label, main = false) => `<button type="button" tabindex="-1" class="k${main ? ' main' : ''}" data-act="${act}"><kbd>${key}</kbd> ${label}</button>`;
-const WALK = '<span class="keys-only"><kbd>←</kbd> <kbd>→</kbd> walk</span><span class="touch-only">Tap there.</span>';
+const WALK = '<span class="keys-only"><kbd>A</kbd> <kbd>D</kbd> walk</span><span class="touch-only">Tap there.</span>';
 
 // ---------------------------------------------------------------- the save
 const loaded = load(localStorage, Date.now());
@@ -143,7 +143,7 @@ function showStatus() {
   $('status').innerHTML = lines.join('<br>');
 }
 
-$('keys').innerHTML = `<span class="keys-only"><kbd>←</kbd> <kbd>→</kbd> walk · <kbd>Enter</kbd> use · </span>${K('wall', 'T', 'tool wall')}<br>`
+$('keys').innerHTML = `<span class="keys-only"><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> walk · <kbd>W</kbd> or <kbd>Enter</kbd> use · </span>${K('wall', 'T', 'tool wall')}<br>`
   + `<span class="testing">for testing: ${K('h4', 'H', '4 hours')} · ${K('day', 'J', 'a day')} · ${K('week', 'K', 'a week')} later</span>`;
 
 let toastTimer = 0;
@@ -500,8 +500,11 @@ function loadBackup() {
 }
 
 // ---------------------------------------------------------------------- keys
+/** The key that opened a sheet, until it is let go: held down, it must not type into the answer. */
+let opener = '';
 document.addEventListener('keydown', (e) => {
   if (e.isComposing) return;
+  if (e.repeat && e.code === opener) { e.preventDefault(); return; }
   if (mode === 'sheet') {
     if (e.key === 'Escape') { e.preventDefault(); stepAway(); }
     else if (e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'KeyH') { e.preventDefault(); hint(); }
@@ -520,15 +523,17 @@ document.addEventListener('keydown', (e) => {
   }
   if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) { held.add(e.code); e.preventDefault(); return; }
   if (e.repeat) return;
-  if (e.key === 'Enter' || e.code === 'Space' || e.code === 'KeyE') { e.preventDefault(); use(); }
-  else if (e.code === 'KeyP') practise();
+  // W and the arrow up stand for "step up to it", so the left hand can stay
+  // on A and D. These are places on the keyboard, whatever the letters there.
+  if (e.key === 'Enter' || e.code === 'Space' || e.code === 'KeyE' || e.code === 'KeyW' || e.code === 'ArrowUp') { e.preventDefault(); opener = e.code; use(); }
+  else if (e.code === 'KeyP') { opener = e.code; practise(); }
   else if (e.code === 'KeyT') openWall();
   else if (e.code === 'KeyH') later(4 * S.HOUR);
   else if (e.code === 'KeyJ') later(S.DAY);
   else if (e.code === 'KeyK') later(7 * S.DAY);
 });
-document.addEventListener('keyup', (e) => held.delete(e.code));
-window.addEventListener('blur', () => held.clear());
+document.addEventListener('keyup', (e) => { held.delete(e.code); if (e.code === opener) opener = ''; });
+window.addEventListener('blur', () => { held.clear(); opener = ''; });
 $('sheet').addEventListener('mousedown', (e) => {
   // A click never takes the typing place away. On a phone it does not bring
   // the keyboard back either, when the player has put it away to read.

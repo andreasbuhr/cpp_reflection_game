@@ -60,8 +60,8 @@ do. Lessons and orders take the whole screen.
 
 | Where | Key | What it does |
 |---|---|---|
-| Workshop | ← → or A D | walk |
-| | Enter | use the place Theo stands at |
+| Workshop | A D or ← → | walk |
+| | W, ↑, E, Space or Enter | use the place Theo stands at |
 | | P | practise a tool of this bench (does not move the schedule) |
 | | T | the tool wall as a list |
 | | H, J, K | for testing: 4 hours, a day, a week later |
