@@ -177,6 +177,28 @@ does one of three tricks, and then stands again.
 5. **The things are drawn with the frame.** A move can draw before the figure
    (the rope behind Theo) and in front of it (the balls, the book).
 
+## The mouse
+
+Theo is not alone in the workshop. Seldom, a small grey mouse runs through it.
+
+<img src="symbols/figure/mouse.svg" alt="The mouse: running, sitting up to sniff, startled, and its size beside Theo">
+
+1. **Seldom, and not on cue.** Every four to twelve minutes, the time picked
+   at random. It does not wait for a quiet moment as the tricks do; it comes
+   when it comes, if the workshop is to be seen then. If it is not, the mouse
+   tries again a few seconds later.
+2. **A run is short.** In from one side of what is in view, a stop or two to
+   sit up and sniff, and out again: across, or back the way it came. Five to
+   ten seconds. It stops a little away from Theo, not behind him.
+3. **It runs along the foot of the wall**: in front of the benches and the
+   counter, behind Theo.
+4. **Theo sees it.** While he stands, his eyes follow it.
+5. **It is shy.** If Theo walks up to it, it hops and is off, away from him,
+   at twice its speed. Theo standing near does not scare it.
+6. **It means nothing.** No reward, no task, no count of how often it was
+   seen. It is gone at once when an order, a lesson or the tool wall opens.
+7. **Reduced motion.** If the system asks for less motion, there is no mouse.
+
 ## How it is drawn
 
 - **Body:** a drop with a curl on top, wider below the middle. Not round: the
@@ -232,6 +254,7 @@ Everything under `symbols/figure/` is generated.
 |---|---|
 | [tools/figure.mjs](tools/figure.mjs) | Draws the figure from a pose: eyebrows, eyes, mouth, squash, lean, hands, feet |
 | [tools/figure-sheets.mjs](tools/figure-sheets.mjs) | The moves as lists of poses, and the sheets and animations made from them |
+| [tools/mouse.mjs](tools/mouse.mjs) | Draws the mouse: running, sitting up, startled |
 
 The animations are single SVG files that play by themselves, also in the
 GitHub view of this page. They were viewed in Chromium only.

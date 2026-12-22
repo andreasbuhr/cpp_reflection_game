@@ -57,6 +57,7 @@ export class Theo {
     this.x = at.x; this.y = at.y; this.h = at.h;
     this.dir = 0;                 // -1 walking left, 1 walking right, 0 standing
     this.gold = false;            // gold sparkles while dancing
+    this.watch = 0;               // -1 or 1: something to look at on that side while standing
     /** @type {string} */ this.loop = 'idle';
     /** @type {string[]} */ this.queue = [];
     /** @type {(() => void) | null} */ this.onDone = null;
@@ -116,6 +117,7 @@ export class Theo {
       const fr = m.frame(this.frame % m.n);
       const pose = { light: true, ...fr.pose };
       if (move === 'walk' && this.dir) { pose.look = [1.7 * this.dir, 0.3]; pose.lean = (pose.lean ?? 0) + 4 * this.dir; }
+      if (move === 'idle' && this.watch) pose.look = [1.8 * this.watch, 1.6];
       const at = { x: this.x, y: this.y };
       fr.under?.(s, at, this.h / 100);
       const a = drawFigure(s, this.x, this.y, this.h, pose);

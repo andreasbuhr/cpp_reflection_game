@@ -14,6 +14,7 @@ import { versionLabel, versionLine } from './version.js';
 import { Compiler } from './compiler.js';
 import { CodeView, staticCode, esc } from './editor.js';
 import { Theo, danceMoves, TRICKS, pickTrick, trickPause } from './theo.js';
+import { Mouse, mousePause } from './mouse.js';
 import { Welcome } from './welcome.js';
 import { PLACES, FLOOR, W, H, WORLD, MIN_X, MAX_X, placeAt, drawWorkshop, drawWall, drawPointer, cardSvg, cardParts } from './world.js';
 
@@ -115,11 +116,13 @@ function keepStorage() {
 // The layers of the stage: the long workshop with Theo in it, which moves under
 // the view; the tool wall, which stays; signs at the edges. Made here, so that
 // this file does not depend on a page that a browser may still have kept.
-$('stage').innerHTML = '<g id="world"><g id="scene"></g><g id="theo"></g></g><g id="wall-art"></g><g id="pointers"></g>';
+$('stage').innerHTML = '<g id="world"><g id="scene"></g><g id="mouse" pointer-events="none"></g><g id="theo"></g></g><g id="wall-art"></g><g id="pointers"></g>';
 $('board').innerHTML = '<use href="#wall-art"/>';
 const compiler = new Compiler();
 const theo = new Theo($('theo'), { x: 0, y: FLOOR + 10, h: 128 });
 const big = new Theo($('theo-big'), { x: 150, y: 216, h: 112 });
+/** The mouse runs along the foot of the wall: in front of the benches, behind Theo. */
+const mouse = new Mouse($('mouse'), FLOOR + 3);
 /** Where Theo stands when the game opens, and where he comes in from: outside the view, on the left. */
 const START_X = PLACES[1].x - 74, ENTER_X = -64;
 let theoX = START_X;
@@ -959,6 +962,30 @@ function trickDue(t) {
     && document.visibilityState === 'visible' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+// ----------------------------------------------------------------- the mouse
+// Seldom, a mouse runs through the workshop. It does not wait for a quiet
+// moment as the tricks do: it comes when it comes, every four to twelve
+// minutes, if the workshop is to be seen then.
+/** When the mouse runs next, on the clock of performance.now(). */
+let mouseAt = performance.now() + mousePause(Math.random());
+/** The part of the workshop that is in view. */
+function inView() { const from = cam === null || Number.isNaN(cam) ? 0 : cam; return { from, to: from + viewW }; }
+function mouseMay() {
+  return mode === 'walk' && !welcome.running && cam !== null && !Number.isNaN(cam)
+    && document.visibilityState === 'visible' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+/** @param {number} t @param {number} dt @param {number} dir the way Theo walks */
+function mouseStep(t, dt, dir) {
+  if (mode !== 'walk') mouse.stop();
+  if (t >= mouseAt) {
+    if (mouseMay()) { mouse.start(inView(), Math.random, theoX); mouseAt = t + mousePause(Math.random()); }
+    else mouseAt = t + (3 + 9 * Math.random()) * 1000;      // not now: in a moment
+  }
+  if (mouse.running) mouse.tick(dt, inView(), { x: theoX, walking: dir !== 0 });
+  // Theo's eyes follow it.
+  theo.watch = mouse.running && Math.abs(mouse.x - theoX) > 30 ? Math.sign(mouse.x - theoX) : 0;
+}
+
 // ---------------------------------------------------------------------- keys
 document.addEventListener('keydown', (e) => {
   if (e.isComposing) return;
@@ -1112,7 +1139,7 @@ function step() {
   const t = performance.now();
   const dt = Math.min(0.1, (t - last) / 1000);
   last = t;
-  if (mode === 'sheet') { big.tick(dt); return; }
+  if (mode === 'sheet') { mouseStep(t, dt, 0); big.tick(dt); return; }
   let dir = mode === 'walk' ? (held.has('ArrowRight') || held.has('KeyD') ? 1 : 0) - (held.has('ArrowLeft') || held.has('KeyA') ? 1 : 0) : 0;
   let arrived = false;
   if (mode === 'walk') welcome.tick(dt);
@@ -1136,6 +1163,7 @@ function step() {
   if (!dir && !goal && trickDue(t)) startTrick();
   theo.tick(dt);
   placeTheo(dt);
+  mouseStep(t, dt, dir);
   if (arrived) {
     const useIt = goal?.use;
     goal = null;
@@ -1154,6 +1182,8 @@ function speed() { return 340 * (1 + 1.3 * Math.max(0, Math.min(1, (walked - 0.5
 const STAGE_TOP = 294;
 /** Where the view starts in the workshop. @type {number | null} */
 let cam = null;
+/** How wide the view is, in the units of the workshop. */
+let viewW = W;
 let stageRatio = 16 / 9;
 /** @type {{ what: 'new' | 'orders', x: number }[]} */
 let targets = [];
@@ -1174,6 +1204,7 @@ function placeTheo(dt = 0) {
   const h = upright ? H - STAGE_TOP : H, w = upright ? Math.min(W, h * stageRatio) : W;
   const box = upright ? `0 ${STAGE_TOP} ${w.toFixed(1)} ${h}` : `0 0 ${W} ${H}`;
   if ($('stage').getAttribute('viewBox') !== box) { $('stage').setAttribute('viewBox', box); cam = NaN; }
+  viewW = w;
   const want = Math.max(0, Math.min(WORLD - w, theoX - w / 2));
   // Glide after Theo; jump when the view has no place yet or its size changed.
   let at = cam === null || Number.isNaN(cam) ? want : cam + (want - cam) * Math.min(1, dt * 5);
@@ -1284,4 +1315,8 @@ Object.assign(window, { workshop: {
   trick: (name) => startTrick(name),
   /** Lets the next trick start after so many seconds without a key or tap. @param {number} seconds */
   trickIn: (seconds) => { trickAt = performance.now() + seconds * 1000; },
+  /** The mouse of the workshop. */
+  mouse,
+  /** Lets the mouse run after so many seconds, if the workshop is to be seen then. @param {number} [seconds] */
+  mouseIn: (seconds = 0) => { mouseAt = performance.now() + seconds * 1000; },
 } });

@@ -41,6 +41,12 @@ Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
   for less motion. To see one without waiting, type
   `workshop.trick('juggle')`, `workshop.trick('skip')` or
   `workshop.trick('read')` in the browser's console.
+- **A mouse**, seldom: every four to twelve minutes a small mouse runs
+  through the part of the workshop that is in view, sits up to sniff, and
+  leaves. Theo's eyes follow it; if he walks up to it, it is off. It means
+  nothing and gives nothing. Not while an order, a lesson or the tool wall is
+  open, and not when the system asks for less motion. To see it without
+  waiting, type `workshop.mouseIn()` in the browser's console.
 - **Saving** in the browser's localStorage, with a version number and a place
   for migrations. Nothing is sent anywhere. The game can be open in several
   tabs: see [Several tabs](#several-tabs).

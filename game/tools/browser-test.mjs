@@ -304,6 +304,16 @@ try {
   const sitting = await page(`(() => { const v = window.workshop.look(); return { newLeft: v.newLeft, closed: v.closed, sign: !!document.querySelector('[data-sign="closed"]') }; })()`);
   expect('the sitting offers two more new tools', sitting.newLeft === 2 && sitting.closed === false && sitting.sign === false, sitting);
 
+  // Seldom, a mouse runs through the workshop: in, a stop to sniff, and out again.
+  await page(`window.workshop.mouseIn(0)`);
+  await until(`window.workshop.mouse.running`, 'the mouse to come', 5000);
+  await until(`window.workshop.mouse.pose === 'sit'`, 'the mouse to sit up', 8000);
+  await sleep(250);
+  await shot('6a-mouse');
+  expect('the mouse sits up in view', await page(`(() => { const b = document.getElementById('mouse').getBoundingClientRect(); return b.width > 8 && b.left > 0 && b.right < innerWidth; })()`) === true);
+  await until(`!window.workshop.mouse.running`, 'the mouse to leave', 12000);
+  expect('nothing of the mouse stays', await page(`document.getElementById('mouse').innerHTML`) === '');
+
   // Left alone, Theo does a trick. It starts by itself in the quiet workshop,
   // and the next key ends it at once and still does what it always does.
   await page(`window.workshop.trickIn(0.3)`);

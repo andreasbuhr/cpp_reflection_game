@@ -7,6 +7,7 @@
 import { Sketch, PAPER, INK, FONT } from './sketch.mjs';
 import { drawFigure, drawEyebrows, figurePoint, FC } from './figure.mjs';
 import { C, drawToken, bubble } from './glyphs.mjs';
+import { drawMouse } from './mouse.mjs';
 
 const TAU = Math.PI * 2;
 
@@ -355,6 +356,18 @@ export function buildFigure(write) {
     write('symbols/figure/reflect.svg', animatedSvg({ title: 'The ^^ moment', w: 320, h: 240, fps: 8, slots, frames, key: 'r19', still: frameGroup('reflect-tile', 320, 240, (s) => drawToken(s, 'int:3', 52, 188, 19)) }));
   }
 
+  { // the mouse of the workshop: its poses, and its size beside Theo
+    const s = new Sketch('mouse', 640, 160);
+    [['running', 'run', 0], ['', 'run', 1], ['sniffing', 'sit', 0], ['startled', 'hop', 0]].forEach(([label, pose, f], i) => {
+      const x = 70 + i * 112;
+      drawMouse(s, x, 106, 2.3, { pose, f });
+      if (label) s.text(i ? x : x + 56, 136, label, { size: 12.5, rot: 0 });
+    });
+    drawFigure(s, 590, 124, 100, { look: [-1.8, 1.6] });
+    drawMouse(s, 520, 119, 0.94, { pose: 'sit', f: 0 });
+    s.text(556, 146, 'beside Theo', { size: 12.5, rot: 0 });
+    write('symbols/figure/mouse.svg', s.svg({ title: 'The mouse of the workshop', bg: PAPER }));
+  }
   { // anatomy
     const s = new Sketch('figure-anatomy', 760, 330);
     const a = drawFigure(s, 380, 300, 220, { brows: 'up', prop: 'wand', armR: [24, -50], mouth: 'smile' });

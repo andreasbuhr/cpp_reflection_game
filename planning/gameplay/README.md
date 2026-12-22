@@ -78,6 +78,10 @@ trick every two to five minutes. That happens in every quiet workshop, done
 for now or not, and any key or tap ends it at once. It rewards nothing and
 asks for nothing.
 
+And seldom, every four to twelve minutes, a small mouse runs through the
+workshop, sits up to sniff, and is gone. It is shy of Theo when he walks up
+to it. It means nothing either: no task, no reward, nothing to collect.
+
 Progress is saved after every order. Two minutes are a valid sitting.
 
 ## The counter
