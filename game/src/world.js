@@ -20,7 +20,7 @@ export const CARD = {
   'reflect-named': 'eyebrows drawer',
   'reflect-member': 'eyebrows slot',
   'identifier-of': 'nametag',
-  'splice-type': 'info to int',
+  'splice-type': 'intInfo to int',
   'splice-value': 'pop',
   'splice-member': 'info to slot',
   'compile-time-only': 'burst door',
