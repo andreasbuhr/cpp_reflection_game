@@ -88,7 +88,16 @@ function look() {
   const sitting = S.currentSitting(save.sitting, t);
   const queue = S.counterQueue(statuses, sitting, t, S.gentleStart(save.log, sitting));
   const nextId = S.nextNewSkill(PLAYABLE, statuses);
-  return { t, statuses, sitting, queue, next: nextId ? SKILL.get(nextId) ?? null : null };
+  const next = nextId ? SKILL.get(nextId) ?? null : null;
+  // A sitting has an end: so many new tools and no more. `offer` is the tool a bench offers now.
+  const newLeft = next ? S.newToolsLeft(save.log, sitting, queue.set.length) : 0;
+  const offer = newLeft > 0 ? next : null;
+  // Done for now: this sitting has begun, and neither the counter nor a bench has anything left.
+  const closed = sitting === save.sitting && queue.set.length === 0 && !offer;
+  // When there is something again: with the next sitting, or, if every tool is learned, with the next order.
+  const end = sitting.start + S.SITTING_GAP, due = S.nextDue(statuses);
+  const opens = next || queue.backRoom.length || due === null ? end : sitting.served < S.CAP ? due : Math.max(due, end);
+  return { t, statuses, sitting, queue, next, offer, newLeft, closed, opens };
 }
 
 // Safari deletes what a website has stored after seven days of use without a
@@ -133,7 +142,8 @@ function refresh() {
   for (const s of PLAYABLE) if (v.statuses.has(s.id)) earnedAt[s.area] = (earnedAt[s.area] ?? 0) + 1;
   const scene = {
     cards: PLAYABLE.map((s) => ({ id: s.id, tier: v.statuses.get(s.id)?.tier ?? 0 })),
-    newAt: v.next && v.queue.set.length === 0 ? v.next.area : null,
+    newAt: v.offer && v.queue.set.length === 0 ? v.offer.area : null,
+    closed: v.closed,
     orders: v.queue.set.length,
     backRoom: v.queue.backRoom.length,
     earnedAt,
@@ -161,11 +171,13 @@ function showPrompt() {
   let html = '';
   if (!place) {
     if (orders) html = `${orders === 1 ? 'An order waits' : `${orders} orders wait`} at the counter. ${WALK}`;
-    else if (v.next) html = `A new tool waits at ${placeName(v.next.area)}. ${WALK}`;
+    else if (v.offer) html = `A new tool waits at ${placeName(v.offer.area)}. ${WALK}`;
+    else if (v.closed) html = `Done for now. The workshop opens again ${backIn(v.opens - v.t)}.`;
     else html = `All is quiet. You have every tool${PLAYABLE.length < ORDER.length ? ' that is built so far' : ''}. ${WALK}`;
   } else if (place.id === 'counter') {
     if (orders) html = `<b>The counter.</b> ${orders === 1 ? 'One order waits' : `${orders} orders wait`}. ${K('use', 'Enter', 'serve', true)}`;
     else if (back) html = `<b>The counter.</b> This sitting is done. ${back === 1 ? 'One older order waits' : `${back} older orders wait`} in the back room. ${K('use', 'Enter', 'take one')}`;
+    else if (v.closed) html = `<b>The counter.</b> Done for now. The workshop opens again ${backIn(v.opens - v.t)}.`;
     else {
       const due = S.nextDue(v.statuses);
       html = due === null ? '<b>The counter.</b> No orders yet. Learn a tool at a bench, and customers will come.'
@@ -174,10 +186,11 @@ function showPrompt() {
   } else {
     const earned = PLAYABLE.filter((s) => s.area === place.corner && v.statuses.has(s.id)).length;
     const practise = earned ? ` ${K('practise', 'P', 'practise')}` : '';
-    if (v.next && v.next.area === place.corner) {
+    if (v.offer && v.offer.area === place.corner) {
       html = orders ? `<b>${place.name}.</b> A new tool waits here, but first the orders at the counter.${practise}`
-        : `<b>${place.name}.</b> New tool: ${esc(v.next.title)}. ${K('use', 'Enter', 'learn it', true)}${practise}`;
-    } else if (earned) html = `<b>${place.name}.</b> ${earned === 1 ? 'One tool' : `${earned} tools`} of yours. ${K('practise', 'P', 'practise')}`;
+        : `<b>${place.name}.</b> New tool: ${esc(v.offer.title)}. ${K('use', 'Enter', 'learn it', true)}${practise}`;
+    } else if (v.next && v.next.area === place.corner) html = `<b>${place.name}.</b> The next tool here waits for the next sitting.${practise}`;
+    else if (earned) html = `<b>${place.name}.</b> ${earned === 1 ? 'One tool' : `${earned} tools`} of yours. ${K('practise', 'P', 'practise')}`;
     else html = `<b>${place.name}.</b> Nothing to do here yet.`;
   }
   $('prompt').innerHTML = html;
@@ -320,7 +333,7 @@ function use() {
     }
     return;
   }
-  if (v.next && v.next.area === place.corner && v.queue.set.length === 0) openLesson(v.next.id);
+  if (v.offer && v.offer.area === place.corner && v.queue.set.length === 0) openLesson(v.offer.id);
 }
 
 /** P at a bench: one more order for a tool of this corner, outside the schedule. */
@@ -617,9 +630,10 @@ function solved(o) {
   save.log.push(entry);
   delete save.looked[o.skill];
   pretended = 0;
-  if (o.why === 'order') {
+  // An order served or a tool learned belongs to a sitting, and begins one if none is running.
+  if (o.why === 'order' || o.why === 'learn') {
     const sitting = S.currentSitting(save.sitting, t);
-    save.sitting = { start: sitting.start, served: sitting.served + 1 };
+    save.sitting = { start: sitting.start, served: sitting.served + (o.why === 'order' ? 1 : 0) };
   }
   save.asked[o.skill] = (save.asked[o.skill] ?? 0) + 1;
   save.recent[o.skill] = o.order.key;
@@ -698,12 +712,16 @@ function onward() {
   closeSheet();
   owedAway = 0;                                  // Theo has just celebrated: that is welcome enough
   const v = look();
+  // The last thing of the sitting: the workshop closes, and says so.
+  const closing = v.closed && (why === 'learn' || (why === 'order' && run.total > 0));
   if (why === 'order' && run.total > 0) {
-    const more = v.queue.backRoom.length ? ` ${v.queue.backRoom.length} older ${v.queue.backRoom.length === 1 ? 'order waits' : 'orders wait'} in the back room, if you like.` : v.next ? ` A new tool waits at ${placeName(v.next.area)}.` : '';
-    toast(`${run.total === 1 ? 'The order is done.' : `The set is done: ${run.firsts} of ${run.total} at the first try.`}${more}`, 4200);
-    theo.play(['jump']);
+    const more = v.queue.backRoom.length ? ` ${v.queue.backRoom.length} older ${v.queue.backRoom.length === 1 ? 'order waits' : 'orders wait'} in the back room, if you like.` : v.offer ? ` A new tool waits at ${placeName(v.offer.area)}.` : '';
+    if (closing) closeUp(v);
+    else {
+      toast(`${run.total === 1 ? 'The order is done.' : `The set is done: ${run.firsts} of ${run.total} at the first try.`}${more}`, 4200);
+      theo.play(['jump']);
+    }
   } else if (why === 'learn') {
-    const learnedToday = save.log.filter((e) => e.kind === 'learn' && v.t - e.t < 16 * S.HOUR).length;
     keepStorage();
     if (safari && !asApp && save.log.length === 1) toast('Safari forgets a website after seven days without a visit. The tool wall shows how to keep your progress.', 6000);
     else if (!v.next) {
@@ -711,8 +729,20 @@ function onward() {
         ? `That was the last tool: all ${ORDER.length} are on your wall now. The orders will keep them fresh.`
         : `That was the last tool of this early version: ${PLAYABLE.length} of ${ORDER.length} planned. The tool wall lists what is still to come. The orders will keep yours fresh.`, 7000);
     }
-    else if (learnedToday === 2) toast('Two new tools today. That is a good day; more if you like.', 3200);
+    else if (closing) closeUp(v);
   }
+}
+
+/**
+ * The end of a sitting: what was done, and when there is something again.
+ * @param {ReturnType<typeof look>} v
+ */
+function closeUp(v) {
+  const orders = v.sitting.served;
+  const tools = save.log.filter((e) => e.kind === 'learn' && e.t >= v.sitting.start).length;
+  const done = [orders ? `${orders} ${orders === 1 ? 'order' : 'orders'}` : '', tools ? `${tools} new ${tools === 1 ? 'tool' : 'tools'}` : ''].filter(Boolean).join(' and ');
+  toast(`Done for now${done ? `: ${done}` : ''}. The workshop opens again ${backIn(v.opens - v.t)}.`, 5600);
+  theo.play(['wiggle', 'browWave']);
 }
 
 // -------------------------------------------------------------- the tool wall

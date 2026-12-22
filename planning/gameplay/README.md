@@ -29,6 +29,7 @@ proposal that follows from them.
 |---|---|
 | A day is ten minutes, in two sittings of five | Five minutes after arriving at the desk, five after lunch. |
 | It must be possible to spend an hour | For days when the player wants to stay. |
+| Every sitting has an end | The player must be able to reach "nothing more to do". A game that always has one more tool is never finished. |
 | Repetition comes to the counter; new tools have a place | Walking to every repetition would be boring. Walking is kept short. |
 | Rare tools are collected, not drilled | Of the 252 functions, well over a hundred repeat one idea under different names. |
 | The game should be a little addictive | A learning game that bores is not played. |
@@ -53,6 +54,23 @@ was learned.
 
 **With an hour to spare.** The counter is done, and the workshop is open. See
 [The hour](#the-hour).
+
+### Done for now
+
+A sitting is about five things, and then it is over. The orders at the counter
+come first, at most five. If fewer than five wait, new tools fill the rest: at
+least one, so that every sitting brings something new, and at most three,
+since every new tool makes the days after longer. On the first day that is
+three tools; with a full counter it is one.
+
+When the orders are served and these tools are learned, the workshop closes.
+A sign hangs in the window of the door, no bench offers anything, and a note
+says what was done and when the workshop opens again: three hours after the
+sitting began. The next tool waits for the next sitting, and no key gets it
+earlier.
+
+What stays possible is practising at a bench, reading lessons on the tool
+wall and the back room. None of it is offered as something that waits.
 
 Progress is saved after every order. Two minutes are a valid sitting.
 
@@ -148,16 +166,18 @@ A tier says how long a gap the player has bridged from memory.
   A skill can be learned when the skills it builds on are earned.
 - **The game proposes the next skill.** The order aims at an early first
   program and then at breadth, so it moves between the corners.
-- **One new tool per sitting** is offered after the orders. More are allowed,
-  with a plain note that they join the queue for the counter.
+- **One to three new tools per sitting** are offered after the orders: as
+  many as bring the sitting to about five things. More are not allowed. See
+  [Done for now](#done-for-now).
 - **Rare tools are collected.** A family such as the twins of the type traits
   is one scheduled skill. Each card of the family is earned by using that
   function once, anywhere, and carries the tier of the family skill.
 
 ## The hour
 
-Everything here is optional. None of it makes tomorrow's ten minutes longer,
-except learning more new tools.
+Everything here is optional, and none of it makes tomorrow's ten minutes
+longer. More new tools are not part of the hour: they are what a sitting
+limits.
 
 | What | Description |
 |---|---|
@@ -165,7 +185,6 @@ except learning more new tools.
 | The free bench | Type and compile anything. A tool used here for the first time is earned as a card. |
 | Collecting | The tool wall shows all 252 cards from the start, the missing ones as grey outlines. |
 | The back room | Orders that are due but did not fit under the cap. |
-| More new tools | See above. |
 | Browsing | Every card on the wall shows its signature and an example. |
 
 ## What pulls the player back
@@ -250,10 +269,10 @@ Estimates, not measurements.
 | Question | Estimate | From |
 |---|---|---|
 | Orders per sitting | about 5 | 40 seconds each, plus a minute for a new tool |
-| New skills per day | 2 | one per sitting |
+| New skills per day | 2 to 6 | one to three per sitting: three while few orders wait, one with a full counter |
 | Repeats per day while learning | about 10 | each new skill is repeated about five times in its first four weeks |
-| Days until every skill was met | 38 | 76 skills at two a day |
-| First real program | day 8 | skill 16 turns an enumerator into its name |
+| Days until every skill was met | 13 to 38 | 76 skills at six a day at most, at two a day at least |
+| First real program | day 3 to 8 | skill 16 turns an enumerator into its name |
 | First silver | day 11 | the gap of 7 days is the fourth on the ladder |
 | First gold | about day 62 | the gap of 35 days is the sixth |
 

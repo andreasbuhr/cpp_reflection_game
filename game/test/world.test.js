@@ -69,3 +69,11 @@ test('the sign of the counter can be told from the other signs', () => {
   const html = drawWorkshop({ cards: [], newAt: null, orders: 0, backRoom: 0, earnedAt: {} });
   assert.equal(html.split('data-sign="counter"').length, 2);
 });
+
+test('a sign in the window of the door says when the sitting is done, and only then', () => {
+  const draw = (closed) => drawWorkshop({ cards: [], newAt: null, closed, orders: 0, backRoom: 0, earnedAt: {} });
+  assert.match(draw(true), /data-sign="closed"/);
+  assert.match(draw(true), />done</);
+  assert.doesNotMatch(draw(false), /data-sign="closed"/);
+  assert.doesNotMatch(drawWorkshop({ cards: [], newAt: null, orders: 0, backRoom: 0, earnedAt: {} }), /data-sign="closed"/);
+});

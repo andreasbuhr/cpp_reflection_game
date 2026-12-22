@@ -300,6 +300,9 @@ try {
   await press('Enter');
   expect('back in the workshop', await page(`document.getElementById('sheet').hidden`) === true);
   expect('the answer is saved', (await page(`JSON.parse(localStorage.getItem('cpp-reflection-game.save')).log.length`)) === 1);
+  // A sitting has an end: after the first tool it offers two more, and is not done yet.
+  const sitting = await page(`(() => { const v = window.workshop.look(); return { newLeft: v.newLeft, closed: v.closed, sign: !!document.querySelector('[data-sign="closed"]') }; })()`);
+  expect('the sitting offers two more new tools', sitting.newLeft === 2 && sitting.closed === false && sitting.sign === false, sitting);
 
   // P practises at the bench. The key itself must not land in the answer.
   await press('p');

@@ -20,7 +20,8 @@ Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
 - **The schedule** from [the gameplay note](../planning/gameplay/README.md):
   the ladder of gaps (4 hours, 1 day, 3, 7, 16, 35 days), tiers (bronze, silver
   after a week, gold after a month), at most five orders per sitting with a
-  back room for the rest, three steps of hints, the lesson to look up when an order
+  back room for the rest, one to three new tools per sitting and then a
+  workshop that is done for now, three steps of hints, the lesson to look up when an order
   went wrong or from the tool wall, and the dance that grows with
   a run of first tries.
 - **The card of a new tool, explained**: the sheet of a lesson shows the

@@ -18,6 +18,9 @@ export const GOLD_GAP = 30 * DAY;
 /** Orders shown per sitting, and how long until the counter opens again. */
 export const CAP = 5;
 export const SITTING_GAP = 3 * HOUR;
+/** New tools per sitting: at least and at most. */
+export const NEW_MIN = 1;
+export const NEW_MAX = 3;
 
 export const TIER_NAMES = ['none', 'bronze', 'silver', 'gold'];
 
@@ -122,7 +125,8 @@ export function nextDue(statuses) {
 }
 
 /**
- * A sitting is one visit to the counter. A new one starts when the old one is some hours old.
+ * A sitting is one visit to the workshop: it begins with the first order served or the first tool learned.
+ * A new one starts when the old one is some hours old.
  * @typedef {{ start: number, served: number }} Sitting
  * @param {Sitting | null} sitting
  * @param {number} now
@@ -131,6 +135,22 @@ export function nextDue(statuses) {
 export function currentSitting(sitting, now) {
   if (!sitting || now - sitting.start >= SITTING_GAP || now < sitting.start) return { start: now, served: 0 };
   return sitting;
+}
+
+/**
+ * How many new tools this sitting still offers. A sitting is about CAP
+ * things. The orders come first, and new tools fill what is left: at least
+ * NEW_MIN, so that every sitting brings something new, and at most NEW_MAX,
+ * since every new tool makes the days after longer. When they are learned,
+ * the sitting is done, and the next tool waits for the next sitting.
+ * @param {Entry[]} log
+ * @param {Sitting} sitting
+ * @param {number} [waiting] orders that still wait at the counter in this sitting
+ */
+export function newToolsLeft(log, sitting, waiting = 0) {
+  const learned = log.filter((e) => e.kind === 'learn' && e.t >= sitting.start).length;
+  const allowed = Math.min(NEW_MAX, Math.max(NEW_MIN, CAP - sitting.served - waiting));
+  return Math.max(0, allowed - learned);
 }
 
 /**

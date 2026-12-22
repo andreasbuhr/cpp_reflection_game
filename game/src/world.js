@@ -179,6 +179,7 @@ export function drawCard(s, tokens, tier, ox, oy, k) {
  * @typedef {object} Scene
  * @property {{ id: string, tier: number }[]} cards     the skills on the wall, in teaching order
  * @property {string | null} newAt                      id of the place where a new tool waits
+ * @property {boolean} [closed]                         the sitting is done: a sign hangs in the window of the door
  * @property {number} orders                            orders on the counter now
  * @property {number} backRoom                          older orders in the back room
  * @property {Record<string, number>} earnedAt          earned skills per place id
@@ -243,6 +244,16 @@ export function drawWorkshop(scene) {
         s.raw(`<g class="slip-wait" style="animation-delay:${-i * 0.23}s">`);
         s.rect(sx, sy, 15, 21, { fill: C.note, single: true, width: 1.3 });
         s.line(sx + 3, sy + 7, sx + 12, sy + 7, { single: true, width: 1 }); s.line(sx + 3, sy + 12, sx + 10, sy + 12, { single: true, width: 1 });
+        s.raw('</g>');
+      }
+      // The sitting is done: a small sign hangs in the window, on a string from a nail.
+      if (scene.closed) {
+        s.raw('<g data-sign="closed">');
+        s.line(x, 371, x - 20, 388, { single: true, width: 1 }); s.line(x, 371, x + 20, 388, { single: true, width: 1 });
+        s.circle(x, 370, 1.8, { fill: INK, single: true });
+        s.rrect(x - 27, 387, 54, 30, 4, { fill: '#fffdf6', single: true, width: 1.4 });
+        s.text(x, 397, 'done', { size: 12.5, weight: 700, rot: -2 });
+        s.text(x, 409, 'for now', { size: 12.5, weight: 700, rot: -2 });
         s.raw('</g>');
       }
       // No number here: how much waits is not Theo's worry, and a pile is no welcome.

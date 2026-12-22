@@ -164,3 +164,28 @@ test('a gentle sitting starts with the two tools most likely still known, then t
   // With a single order there is nothing to reorder.
   assert.deepEqual(S.counterQueue(new Map([['a', statuses.get('h')]]), { start: now, served: 0 }, now, true).set, ['a']);
 });
+
+test('a sitting offers new tools until it is about five things, at least one and at most three', () => {
+  const sitting = (served) => ({ start: 1000, served });
+  const learn = (t) => e(`s${t}`, t, 'first', 'learn');
+  // Nothing at the counter: three new tools, then the sitting is done.
+  assert.equal(S.newToolsLeft([], sitting(0)), 3);
+  assert.equal(S.newToolsLeft([learn(1000)], sitting(0)), 2);
+  assert.equal(S.newToolsLeft([learn(1000), learn(1100), learn(1200)], sitting(0)), 0);
+  assert.equal(S.newToolsLeft([learn(1000), learn(1100), learn(1200), learn(1300)], sitting(0)), 0);
+  // Orders come first and take their part of the five.
+  assert.equal(S.newToolsLeft([], sitting(3)), 2);
+  assert.equal(S.newToolsLeft([], sitting(1), 2), 2, 'orders that still wait count like orders served');
+  assert.equal(S.newToolsLeft([], sitting(4)), 1);
+  // A full counter still leaves one new tool, and the back room does not take it away.
+  assert.equal(S.newToolsLeft([], sitting(5)), 1);
+  assert.equal(S.newToolsLeft([], sitting(9)), 1);
+  assert.equal(S.newToolsLeft([learn(1500)], sitting(5)), 0);
+  // What was learned before this sitting does not count, and other answers never do.
+  assert.equal(S.newToolsLeft([learn(10), learn(20), learn(999), e('a', 1500), e('a', 1600, 'first', 'extra')], sitting(0)), 3);
+  // The next sitting offers new tools again.
+  const log = [learn(1000), learn(1100), learn(1200)];
+  const old = sitting(0);
+  assert.equal(S.newToolsLeft(log, S.currentSitting(old, 1000 + S.SITTING_GAP - 1)), 0);
+  assert.equal(S.newToolsLeft(log, S.currentSitting(old, 1000 + S.SITTING_GAP)), 3);
+});
