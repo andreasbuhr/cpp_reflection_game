@@ -151,6 +151,53 @@ const OPTS = [
 const odecl = (o) => `struct ${o.name} { ${o.aT} ${o.a} = ${o.aD}; ${o.bT} ${o.b} = ${o.bD}; };`;
 const SPECS = [['int', 'width'], ['double', 'weight'], ['bool', 'sealed'], ['char', 'grade']];
 
+/** Named constants. */
+const CONSTS = [{ n: 'limit', v: '5' }, { n: 'width', v: '40' }, { n: 'teeth', v: '12' }];
+/** Two constants and a function that hands back the bubble of one of them. */
+const PICKS = [
+  { a: 'low', av: '1', b: 'high', bv: '9' },
+  { a: 'small', av: '2', b: 'large', bv: '80' },
+  { a: 'thin', av: '3', b: 'thick', bv: '30' },
+];
+/** @param {typeof PICKS[number]} p */
+const pdecl = (p) => `constexpr int ${p.a} = ${p.av};\nconstexpr int ${p.b} = ${p.bv};\n`
+  + `consteval std::meta::info pick(bool one) { return one ? ^^${p.a} : ^^${p.b}; }`;
+/** Values to put into a bubble, with their types. */
+const VALS = [{ lit: '42', t: 'int' }, { lit: '7', t: 'int' }, { lit: "'x'", t: 'char' }, { lit: '2.5', t: 'double' }, { lit: 'true', t: 'bool' }];
+/** The member descriptions of a struct, one line each. @param {typeof STRUCTS[number]} s @param {number} [from] @param {number} [to] */
+const specLines = (s, from = 0, to = s.fields.length) => s.fields.slice(from, to).map(([t, n]) => `    data_member_spec(^^${t}, {.name = "${n}"}),`).join('\n');
+/** The use of a built struct: an object and a check of its last member. @param {typeof STRUCTS[number]} s */
+const builtUse = (s) => `constexpr ${s.name} made{${s.values.join(', ')}};\nstatic_assert(made.${s.fields[s.fields.length - 1][1]} == ${s.values[s.values.length - 1]});`;
+/** A function that throws for numbers it cannot divide, and one that catches. */
+const DIVS = [{ d: 2, word: 'half' }, { d: 3, word: 'third' }, { d: 5, word: 'fifth' }];
+/** @param {typeof DIVS[number]} v */
+const thrower = (v) => `consteval int checked_${v.word}(int n) {\n  if (n % ${v.d} != 0) throw n;\n  return n / ${v.d};\n}`;
+/** @param {typeof DIVS[number]} v */
+const catcher = (v) => `consteval int ${v.word}_or_zero(int n) {\n  try { return checked_${v.word}(n); } catch (int) { return 0; }\n}`;
+/** A marker type, a type with data, and a class whose members carry them. */
+const MARKS = [
+  { mark: 'Hidden', data: 'Scale', field: 'factor', cls: 'Sensor', m1: 'raw', m2: 'height', val: '100' },
+  { mark: 'Skip', data: 'Column', field: 'index', cls: 'Record', m1: 'cache', m2: 'price', val: '3' },
+  { mark: 'Secret', data: 'Limit', field: 'max', cls: 'Account', m1: 'pin', m2: 'balance', val: '500' },
+];
+/** @param {typeof MARKS[number]} k */
+const kdecl = (k) => `struct ${k.mark} {};\nstruct ${k.data} { int ${k.field}; };\n`
+  + `struct ${k.cls} { [[=${k.mark}{}]] int ${k.m1}; [[=${k.data}{${k.val}}]] double ${k.m2}; int plain; };`;
+/** Annotated members: a struct, the member, the value pinned on it. */
+const NOTED = [
+  { s: 'Field', m: 'width', v: '3' },
+  { s: 'Column', m: 'price', v: '2' },
+  { s: 'Knob', m: 'level', v: '11' },
+];
+/** A tool that refuses, the thing it refuses, and what to ask first. */
+const REFUSALS = [
+  { tool: 'identifier_of', bad: '^^int', why: 'int has no name of its own' },
+  { tool: 'parent_of', bad: '^^::', why: 'the global namespace has no parent' },
+  { tool: 'template_arguments_of', bad: '^^Point', why: 'Point was not cut with a stencil' },
+  { tool: 'type_of', bad: '^^int', why: 'a type has no type' },
+];
+const TWICE = 'template <class T> constexpr T twice(T v) { return v + v; }';
+
 // ---- lessons ---------------------------------------------------------------
 /** @type {Record<string, string[]>} */
 export const LESSONS = {
@@ -346,6 +393,65 @@ export const LESSONS = {
     'A class can be built at compile time. The first step is a description of each member it shall have.',
     'data_member_spec(^^int, {.name = "width"}) writes such a description: the type as a bubble, then options that are given by name.',
     'The result is a bubble that holds a description, not a member. is_data_member_spec says yes to it. type_of and identifier_of read it.',
+  ],  'consteval-block': [
+    'A consteval block is written consteval { ... }. It stands where a declaration can stand: in a file, in a namespace, in a class.',
+    'Its statements run once, at compile time, when the compiler reaches that place. Nothing of it is left in the program.',
+    'An exception that leaves the block stops the compilation, so a block can guard things. The tools that add something to the program work only inside one.',
+  ],
+  'define-aggregate': [
+    'define_aggregate completes a class that was only declared. It takes the bubble of the class and a list of member descriptions.',
+    'It adds something to the program, so it may only be called inside a consteval block.',
+    'After the block the class is complete. It is used like a class written by hand, and reflection sees its members.',
+  ],
+  'reflect-limits': [
+    '^^ takes a name: of a type, a variable, a function, a namespace, a template, a member. It does not take a value or an expression. ^^5 and ^^(a + b) are errors.',
+    'A named constant is fine. ^^limit holds the variable limit, not the value 5: another constant with the same value gives another bubble.',
+    '^^ also refuses a name that stands for several functions. With two functions called area, ^^area does not say which one is meant.',
+  ],
+  'reflect-constant': [
+    'std::meta::reflect_constant(42) puts a value into a bubble. Write std::meta:: in front: the argument is a plain value, so the compiler does not find the tool through it.',
+    'Spliced, the bubble gives the value back: [:v:] is 42. Two bubbles that hold equal values of the same type are equal.',
+    'type_of tells the type of the value. Values in bubbles are what the list of template arguments holds for a number, such as the 3 of std::array<int, 3>.',
+  ],
+  'splice-needs-constant': [
+    'A splice is resolved while the compiler reads the code. So the bubble in it must be a constant at that place: a constexpr variable, or a call that can be worked out right there.',
+    'A function parameter is never a constant inside the function. Not even in a consteval function: its body is compiled once, before any call.',
+    'So a function hands the bubble back, and the splice stands outside, where the result is a constant. Inside the function the tools do the work: they take a parameter gladly.',
+  ],
+  'extract': [
+    'extract<T>(r) takes the value out of a bubble and hands it back as a T. It is a function call, not a splice, so it works on a parameter inside a consteval function.',
+    'T must be the type of the value. extract<int> from a bubble that holds a double is refused.',
+    'It reads a constant variable as well: extract<int>(^^limit) is 5.',
+  ],
+  'annotations': [
+    'An annotation pins a value on a declaration: [[=3]] int width; The = makes it an annotation. Without it the brackets would hold an attribute.',
+    'annotations_of lists the annotations of a thing, one bubble each. extract takes the value out.',
+    'The value can be a number, an enumerator, or a small struct of your own. The compiler does nothing with it: it is there for your own code to read.',
+  ],
+  'annotations-typed': [
+    'Plain numbers as annotations collide: is 3 a width or a priority? Give every kind of annotation a type of its own, often an empty struct: struct Hidden {};',
+    'annotations_of_with_type(m, ^^Hidden) lists only the annotations of that type. If the list is not empty, the member carries the mark.',
+    'A type with members carries data: [[=Scale{100}]]. extract<Scale> hands the whole value back.',
+  ],
+  'constexpr-exceptions': [
+    'Since C++26 throw, try and catch work during a constant evaluation.',
+    'An exception that is caught inside the evaluation is ordinary control flow. One that leaves it is a compile error, and the compiler says what was thrown.',
+    'This is how the tools of reflection refuse a question: they throw.',
+  ],
+  'has-identifier': [
+    'Not everything has a name of its own. identifier_of refuses a thing without one, and the refusal stops the compilation.',
+    'has_identifier asks first. int has none: it is a keyword, not an identifier. Box<int> has none: only the template Box carries the name.',
+    'A parameter that was left unnamed has none, and neither has the global namespace.',
+  ],
+  'meta-exception': [
+    'When a tool of reflection cannot answer, it throws a std::meta::exception. Left alone, that stops the compilation.',
+    'Caught inside a consteval function, it can be read: what() gives the reason as text, from() the tool that refused, as a bubble.',
+    'Better than catching is asking first: has_identifier before identifier_of, has_parent before parent_of, has_template_arguments before template_arguments_of.',
+  ],
+  'splice-template': [
+    'A bubble that holds a template can be spliced too, and then filled by hand: typename [:t:]<int> is Box<int>.',
+    'For a function template the word in front is template: template [:t:]<int>(4) calls twice<int>(4).',
+    'The word tells the compiler what the < behind the splice means. At the start of a declaration at file level only a type can stand, so typename may be left out there. Inside an expression it is needed.',
   ],
 };
 
@@ -2116,6 +2222,623 @@ export const TEMPLATES = {
         after: `static_assert(identifier_of(slip) == "${n}");`,
         answer: `constexpr std::meta::info slip = data_member_spec(^^${t}, {.name = "${n}"});`,
         hints: ['The second argument is a struct of options, filled by name.', '{.name = "..."}'],
+      }),
+    },
+  ],
+  'consteval-block': [
+    {
+      form: 'fill', vary: CONSTS, make: (c) => ({
+        ask: 'These statements shall run at compile time, right here in the file. Which keyword opens the block?',
+        before: `constexpr int ${c.n} = ${c.v};`,
+        pre: '', post: ' {',
+        after: `  if (${c.n} > 99) throw "${c.n} is too large";\n}`,
+        answer: 'consteval',
+        hints: ['The same word that makes a function compile-time only.', 'consteval'],
+      }),
+    },
+    {
+      form: 'predict', vary: STRUCTS, make: (s) => ({
+        ask: `The block guards the number of members of ${s.name}. Which number lets the compilation pass?`,
+        before: `${decl(s)}\n${KEY}\nconsteval {`,
+        pre: `  if (nonstatic_data_members_of(^^${s.name}, key).size() != `, post: `) throw "${s.name} has changed";`,
+        after: '}',
+        answer: String(s.fields.length),
+        hints: ['The block throws unless the number is the number of data members.', String(s.fields.length)],
+      }),
+    },
+    {
+      form: 'predict', vary: [[3, 6], [4, 10], [5, 15]], make: ([n, sum]) => ({
+        ask: 'An exception that leaves the block stops the compilation. Which number lets it pass?',
+        before: 'consteval {\n  int sum = 0;\n' + `  for (int i = 1; i <= ${n}; ++i) sum += i;`,
+        pre: '  if (sum != ', post: ') throw "the compiler cannot add";',
+        after: '}',
+        answer: String(sum),
+        hints: ['Loops and variables work in the block as in any function.', String(sum)],
+      }),
+    },
+    {
+      form: 'fix', vary: STRUCTS.slice(0, 3), make: (s) => ({
+        ask: 'constexpr cannot open a block. Use the word that means: at compile time only.',
+        before: decl(s),
+        start: 'constexpr {',
+        after: `  if (sizeof(${s.name}) > 64) throw "${s.name} has grown";\n}`,
+        answer: 'consteval {',
+        hints: ['The block is written with the same word as a compile-time-only function.', 'consteval'],
+      }),
+    },
+  ],
+
+  'define-aggregate': [
+    {
+      form: 'fill', vary: STRUCTS, make: (s) => ({
+        ask: `${s.name} is only declared. Which tool completes it from the descriptions?`,
+        before: `struct ${s.name};\nconsteval {`,
+        pre: '  ', post: `(^^${s.name}, {`,
+        after: `${specLines(s)}\n  });\n}\n${builtUse(s)}`,
+        answer: 'define_aggregate',
+        hints: ['The class becomes an aggregate, and the tool defines it.', 'define_aggregate'],
+      }),
+    },
+    {
+      form: 'write', vary: STRUCTS, make: (s) => {
+        const [t, n] = s.fields[s.fields.length - 1];
+        return {
+          ask: `The last member is missing: ${n}, of type ${t}. Write its description.`,
+          before: `struct ${s.name};\nconsteval {\n  define_aggregate(^^${s.name}, {\n${specLines(s, 0, s.fields.length - 1)}`,
+          pre: '    ', post: ',',
+          after: `  });\n}\n${builtUse(s)}`,
+          answer: `data_member_spec(^^${t}, {.name = "${n}"})`,
+          hints: ['Like the lines above it: the type as a bubble, then the name as an option.', 'data_member_spec'],
+        };
+      },
+    },
+    {
+      form: 'write', vary: STRUCTS, make: (s) => ({
+        ask: 'Which class shall be completed? Hand the tool its bubble.',
+        before: `struct ${s.name};\nconsteval {`,
+        pre: '  define_aggregate(', post: ', {',
+        after: `${specLines(s)}\n  });\n}\n${builtUse(s)}`,
+        answer: `^^${s.name}`,
+        hints: ['The class is declared in the first line. A declared class can be reflected.', '^^ and the name of the class'],
+      }),
+    },
+    {
+      form: 'predict', vary: STRUCTS, make: (s) => ({
+        ask: `The class was built in the block. How many data members does reflection see in ${s.name}?`,
+        before: `struct ${s.name};\nconsteval {\n  define_aggregate(^^${s.name}, {\n${specLines(s)}\n  });\n}\n${KEY}`,
+        pre: `static_assert(nonstatic_data_members_of(^^${s.name}, key).size() == `, post: ');',
+        answer: String(s.fields.length),
+        hints: ['One member for each description.', String(s.fields.length)],
+      }),
+    },
+    {
+      form: 'fix', vary: STRUCTS, make: (s) => ({
+        ask: 'A class that is complete already cannot be completed again. Leave it only declared.',
+        start: `struct ${s.name} {};`,
+        after: `consteval {\n  define_aggregate(^^${s.name}, {\n${specLines(s)}\n  });\n}\n${builtUse(s)}`,
+        answer: `struct ${s.name};`,
+        hints: ['A declaration without a body: the name and a semicolon.', `struct ${s.name};`],
+      }),
+    },
+  ],
+
+  'reflect-limits': [
+    {
+      form: 'fix', vary: CONSTS, make: (c) => ({
+        ask: '^^ takes a name, not a value. The constant above has a name.',
+        before: `constexpr int ${c.n} = ${c.v};`,
+        start: `constexpr std::meta::info r = ^^${c.v};`,
+        after: `static_assert([:r:] == ${c.v});`,
+        answer: `constexpr std::meta::info r = ^^${c.n};`,
+        hints: ['Reflect the variable that holds the value.', `^^${c.n}`],
+      }),
+    },
+    {
+      form: 'fix', vary: PICKS, make: (p) => ({
+        ask: '^^ does not take an expression. Give the result a name, and reflect the name: it is there already.',
+        before: `constexpr int ${p.a} = ${p.av};\nconstexpr int ${p.b} = ${p.bv};\nconstexpr int sum = ${p.a} + ${p.b};`,
+        start: `constexpr std::meta::info r = ^^(${p.a} + ${p.b});`,
+        after: `static_assert([:r:] == ${Number(p.av) + Number(p.bv)});`,
+        answer: 'constexpr std::meta::info r = ^^sum;',
+        hints: ['The third constant holds the result of that expression.', '^^sum'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: CONSTS.flatMap((c) => [
+        { c, expr: `^^${c.n} == ^^same`, yes: false, hint: 'The bubble holds the variable, not its value.' },
+        { c, expr: `is_variable(^^${c.n})`, yes: true, hint: 'The bubble holds the variable, not its value.' },
+      ]),
+      make: ({ c, expr, yes, hint }) => ({
+        ask: 'Two constants with the same value. Does this hold? Answer true or false.',
+        before: `constexpr int ${c.n} = ${c.v};\nconstexpr int same = ${c.v};`,
+        pre: `static_assert((${expr}) == `, post: ');',
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'write',
+      vary: [{ twice: 'area', once: 'volume' }, { twice: 'cut', once: 'glue' }, { twice: 'weight', once: 'price' }],
+      make: ({ twice, once }) => ({
+        ask: `Two functions are called ${twice}, so ^^${twice} is refused. Put the function that is alone with its name in a bubble.`,
+        before: `constexpr int ${twice}(int a, int b) { return a * b; }\nconstexpr double ${twice}(double a) { return 3 * a; }\n`
+          + `constexpr int ${once}(int a, int b, int c) { return a * b * c; }`,
+        pre: 'constexpr std::meta::info r = ', post: ';',
+        after: 'static_assert(is_function(r));',
+        answer: `^^${once}`,
+        hints: ['A name that stands for one function only can be reflected.', `^^${once}`],
+      }),
+    },
+  ],
+
+  'reflect-constant': [
+    {
+      form: 'write', vary: VALS, make: ({ lit, t }) => ({
+        ask: `Put the value ${lit} into a bubble.`,
+        pre: 'constexpr std::meta::info v = ', post: ';',
+        after: `static_assert([:v:] == ${lit});\nstatic_assert(type_of(v) == ^^${t});`,
+        answer: `std::meta::reflect_constant(${lit})`,
+        hints: ['^^ takes only names. A tool puts a value into a bubble; write std::meta:: in front of it.', 'std::meta::reflect_constant'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: [
+        { a: '42', b: '42', yes: true, hint: 'Equal values of the same type: equal bubbles.' },
+        { a: '42', b: '43', yes: false, hint: 'Two different values.' },
+        { a: '1', b: '1L', yes: false, hint: 'The same number, but an int and a long.' },
+        { a: '7', b: '7', yes: true, hint: 'Equal values of the same type: equal bubbles.' },
+        { a: "'x'", b: "'y'", yes: false, hint: 'Two different values.' },
+        { a: '2', b: '2.0', yes: false, hint: 'The same number, but an int and a double.' },
+      ],
+      make: ({ a, b, yes, hint }) => ({
+        ask: 'Are the two bubbles equal? Answer true or false.',
+        pre: `static_assert((std::meta::reflect_constant(${a}) == std::meta::reflect_constant(${b})) == `, post: ');',
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'write', vary: VALS, make: ({ lit, t }) => ({
+        ask: 'Take the value out of the bubble again.',
+        before: `constexpr std::meta::info v = std::meta::reflect_constant(${lit});`,
+        pre: `constexpr ${t} back = `, post: ';',
+        after: `static_assert(back == ${lit});`,
+        answer: '[:v:]',
+        uses: ['v'],
+        hints: ['v is a constant, so the splice works on it.', 'The splice [: :]'],
+      }),
+    },
+    {
+      form: 'fix', vary: VALS.slice(0, 4), make: ({ lit }) => ({
+        ask: `^^ takes a name, and ${lit} is a value. Use the tool that puts a value into a bubble.`,
+        start: `constexpr std::meta::info v = ^^${lit};`,
+        after: `static_assert([:v:] == ${lit});`,
+        answer: `constexpr std::meta::info v = std::meta::reflect_constant(${lit});`,
+        hints: ['The tool is called with the value as its argument.', 'std::meta::reflect_constant'],
+      }),
+    },
+    {
+      form: 'fix', vary: VALS.slice(0, 4), make: ({ lit }) => ({
+        ask: 'The compiler does not find the tool: its argument is a plain value and says nothing about std::meta. Say where the tool lives.',
+        start: `constexpr std::meta::info v = reflect_constant(${lit});`,
+        after: `static_assert([:v:] == ${lit});`,
+        answer: `constexpr std::meta::info v = std::meta::reflect_constant(${lit});`,
+        hints: ['Write the namespace in front of the tool.', 'std::meta::'],
+      }),
+    },
+    {
+      form: 'predict', vary: [['int', 3], ['char', 8], ['double', 2], ['bool', 16]], make: ([t, n]) => ({
+        ask: 'The second template argument is a value in a bubble. Which value?',
+        includes: ['<array>'],
+        before: `constexpr std::meta::info second = template_arguments_of(^^std::array<${t}, ${n}>)[1];`,
+        pre: 'static_assert(second == std::meta::reflect_constant(std::size_t{', post: '}));',
+        answer: String(n),
+        hints: ['The number between < and >.', String(n)],
+      }),
+    },
+  ],
+
+  'splice-needs-constant': [
+    {
+      form: 'fix', vary: CONSTS, make: (c) => ({
+        ask: 'Inside the function r is an ordinary variable, and a splice needs a constant. Make r one.',
+        before: `constexpr int ${c.n} = ${c.v};\nconsteval int value() {`,
+        start: `  std::meta::info r = ^^${c.n};`,
+        after: `  return [:r:];\n}\nstatic_assert(value() == ${c.v});`,
+        answer: `  constexpr std::meta::info r = ^^${c.n};`,
+        hints: ['One word in front of the declaration makes it a constant.', 'constexpr'],
+      }),
+    },
+    {
+      form: 'write',
+      vary: PICKS.flatMap((p) => [{ p, arg: 'true', val: p.av }, { p, arg: 'false', val: p.bv }]),
+      make: ({ p, arg, val }) => ({
+        ask: `pick hands back a bubble. Splice the result of pick(${arg}) out here, where it is a constant.`,
+        before: pdecl(p),
+        pre: 'constexpr int n = ', post: ';',
+        after: `static_assert(n == ${val});`,
+        answer: `[:pick(${arg}):]`,
+        uses: ['pick'],
+        hints: ['Out here the call can be worked out at once, so it may stand inside a splice.', '[: pick( ... ) :]'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: PICKS.flatMap((p) => [{ p, arg: 'true', val: p.av }, { p, arg: 'false', val: p.bv }]),
+      make: ({ p, arg, val }) => ({
+        ask: 'The call is a constant here, so it can be spliced. Which value comes out?',
+        before: pdecl(p),
+        pre: `static_assert([:pick(${arg}):] == `, post: ');',
+        answer: val,
+        hints: ['pick hands back the bubble of one of the two constants.', val],
+      }),
+    },
+    {
+      form: 'fix', vary: CONSTS, make: (c) => ({
+        ask: `A parameter is never a constant, so it cannot be spliced. Drop the parameter and splice ^^${c.n} itself.`,
+        before: `constexpr int ${c.n} = ${c.v};`,
+        start: 'consteval int value(std::meta::info r) { return [:r:]; }',
+        after: `static_assert(value() == ${c.v});`,
+        answer: `consteval int value() { return [:^^${c.n}:]; }`,
+        hints: ['^^ and a name is a constant everywhere.', `[:^^${c.n}:]`],
+      }),
+    },
+  ],
+
+  'extract': [
+    {
+      form: 'write',
+      vary: [{ t: 'int', lit: '21', out: '42' }, { t: 'long', lit: '21L', out: '42L' }, { t: 'double', lit: '1.5', out: '3.0' }],
+      make: ({ t, lit, out }) => ({
+        ask: 'The bubble arrives as a parameter, so it cannot be spliced. Take the value out with a tool.',
+        before: `consteval ${t} doubled(std::meta::info r) {`,
+        pre: '  return 2 * ', post: ';',
+        after: `}\nstatic_assert(doubled(std::meta::reflect_constant(${lit})) == ${out});`,
+        answer: `extract<${t}>(r)`,
+        hints: ['The tool is told the type of the value between < and >.', 'extract'],
+      }),
+    },
+    {
+      form: 'fix',
+      vary: [{ t: 'int', lit: '21', out: '42' }, { t: 'long', lit: '21L', out: '42L' }, { t: 'double', lit: '1.5', out: '3.0' }],
+      make: ({ t, lit, out }) => ({
+        ask: 'A parameter cannot be spliced. Take the value out with the tool that works on a parameter.',
+        start: `consteval ${t} doubled(std::meta::info r) { return 2 * [:r:]; }`,
+        after: `static_assert(doubled(std::meta::reflect_constant(${lit})) == ${out});`,
+        answer: `consteval ${t} doubled(std::meta::info r) { return 2 * extract<${t}>(r); }`,
+        hints: ['A function call instead of the splice: it is told the type and given the bubble.', `extract<${t}>(r)`],
+      }),
+    },
+    {
+      form: 'predict', vary: CONSTS, make: (c) => ({
+        ask: 'extract reads a constant variable too. Which value comes out?',
+        before: `constexpr int ${c.n} = ${c.v};`,
+        pre: `static_assert(extract<int>(^^${c.n}) == `, post: ');',
+        answer: c.v,
+        hints: ['The value of the constant.', c.v],
+      }),
+    },
+    {
+      form: 'fill',
+      vary: [{ lit: '2.5', t: 'double' }, { lit: "'x'", t: 'char' }, { lit: 'true', t: 'bool' }, { lit: '7L', t: 'long' }, { lit: '42', t: 'int' }],
+      make: ({ lit, t }) => ({
+        ask: `extract must be told the type of the value in the bubble. Which type holds ${lit}?`,
+        pre: 'static_assert(extract<', post: `>(std::meta::reflect_constant(${lit})) == ${lit});`,
+        answer: t,
+        hints: ['The exact type of the literal. A type that only converts is refused.', t],
+      }),
+    },
+  ],
+
+  'annotations': [
+    {
+      form: 'write', vary: NOTED, make: ({ s, m, v }) => ({
+        ask: `Pin the value ${v} on the member ${m}.`,
+        before: `struct ${s} {`,
+        pre: '  ', post: ` int ${m};`,
+        after: `  int plain;\n};\nstatic_assert(annotations_of(^^${s}::${m}).size() == 1);\nstatic_assert(extract<int>(annotations_of(^^${s}::${m})[0]) == ${v});`,
+        answer: `[[=${v}]]`,
+        hints: ['Double brackets as for an attribute, and an = in front of the value.', '[[= ]]'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: NOTED.flatMap(({ s, m, v }) => [
+        { s, m, v, of: m, n: 1 }, { s, m, v, of: 'plain', n: 0 }, { s, m, v, of: 'both', n: 2 },
+      ]),
+      make: ({ s, m, v, of, n }) => ({
+        ask: `How many annotations does the list hold for ${of}?`,
+        before: `struct ${s} { [[=${v}]] int ${m}; int plain; [[=${v}, =${Number(v) + 1}]] int both; };`,
+        pre: `static_assert(annotations_of(^^${s}::${of}).size() == `, post: ');',
+        answer: String(n),
+        hints: ['Count the values that are pinned on this member with =.', String(n)],
+      }),
+    },
+    {
+      form: 'write', vary: NOTED, make: ({ s, m, v }) => ({
+        ask: `Read the value that is pinned on ${m}: take the first annotation from the list.`,
+        before: `struct ${s} { [[=${v}]] int ${m}; int plain; };`,
+        pre: 'static_assert(extract<int>(', post: `) == ${v});`,
+        answer: `annotations_of(^^${s}::${m})[0]`,
+        hints: ['One tool lists the annotations of a thing. The first is at [0].', 'annotations_of'],
+      }),
+    },
+    {
+      form: 'fix', vary: NOTED, make: ({ s, m, v }) => ({
+        ask: 'Without the = this is an attribute, and a number is no attribute. Make it an annotation.',
+        before: `struct ${s} {`,
+        start: `  [[${v}]] int ${m};`,
+        after: `  int plain;\n};\nstatic_assert(extract<int>(annotations_of(^^${s}::${m})[0]) == ${v});`,
+        answer: `  [[=${v}]] int ${m};`,
+        hints: ['One character in front of the value.', '[[= ]]'],
+      }),
+    },
+  ],
+
+  'annotations-typed': [
+    {
+      form: 'write', vary: MARKS, make: (k) => ({
+        ask: `Does the member carry the mark ${k.mark}? Write the test.`,
+        before: `${kdecl(k)}\nconsteval bool marked(std::meta::info m) {`,
+        pre: '  return ', post: ';',
+        after: `}\nstatic_assert(marked(^^${k.cls}::${k.m1}));\nstatic_assert(!marked(^^${k.cls}::${k.m2}));`,
+        answer: `!annotations_of_with_type(m, ^^${k.mark}).empty()`,
+        hints: ['One tool lists only the annotations of one type. The member is marked if that list is not empty.', 'annotations_of_with_type'],
+      }),
+    },
+    {
+      form: 'write', vary: MARKS, make: (k) => ({
+        ask: `Put the mark ${k.mark} on the member ${k.m1}.`,
+        before: `struct ${k.mark} {};\nstruct ${k.cls} {`,
+        pre: '  ', post: ` int ${k.m1};`,
+        after: `  int plain;\n};\nstatic_assert(annotations_of_with_type(^^${k.cls}::${k.m1}, ^^${k.mark}).size() == 1);`,
+        answer: `[[=${k.mark}{}]]`,
+        hints: ['The annotation is a value: an object of the marker type.', `[[=${k.mark}{}]]`],
+      }),
+    },
+    {
+      form: 'predict', vary: MARKS, make: (k) => ({
+        ask: `The annotation on ${k.m2} carries data. Which number comes out?`,
+        before: `${kdecl(k)}\nconstexpr std::meta::info note = annotations_of_with_type(^^${k.cls}::${k.m2}, ^^${k.data})[0];`,
+        pre: `static_assert(extract<${k.data}>(note).${k.field} == `, post: ');',
+        answer: k.val,
+        hints: ['extract hands back the whole value that was pinned on the member.', k.val],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: MARKS.flatMap((k) => [
+        { k, m: k.m1, type: k.data, n: 0 }, { k, m: k.m2, type: k.data, n: 1 }, { k, m: 'plain', type: k.mark, n: 0 },
+      ]),
+      make: ({ k, m, type, n }) => ({
+        ask: `How many annotations of the type ${type} does ${m} carry?`,
+        before: kdecl(k),
+        pre: `static_assert(annotations_of_with_type(^^${k.cls}::${m}, ^^${type}).size() == `, post: ');',
+        answer: String(n),
+        hints: ['Only annotations of exactly this type are listed.', String(n)],
+      }),
+    },
+    {
+      form: 'fix', vary: MARKS, make: (k) => ({
+        ask: 'The tool asks for the type as a bubble. Repair the line.',
+        before: `${kdecl(k)}\nconsteval bool marked(std::meta::info m) {`,
+        start: `  return !annotations_of_with_type(m, ${k.mark}).empty();`,
+        after: `}\nstatic_assert(marked(^^${k.cls}::${k.m1}));`,
+        answer: `  return !annotations_of_with_type(m, ^^${k.mark}).empty();`,
+        hints: ['A type goes into a bubble with ^^.', `^^${k.mark}`],
+      }),
+    },
+  ],
+
+  'constexpr-exceptions': [
+    {
+      form: 'predict',
+      vary: DIVS.flatMap((v) => [{ v, n: v.d * 4, out: 4 }, { v, n: v.d * 4 + 1, out: 0 }]),
+      make: ({ v, n, out }) => ({
+        ask: 'All of this runs at compile time. Which value comes out?',
+        before: `${thrower(v)}\n${catcher(v)}`,
+        pre: `static_assert(${v.word}_or_zero(${n}) == `, post: ');',
+        answer: String(out),
+        hints: [out ? 'Nothing is thrown for this number.' : 'The exception is thrown, and caught one function further out.', String(out)],
+      }),
+    },
+    {
+      form: 'write', vary: DIVS, make: (v) => ({
+        ask: 'Catch the int that is thrown, and hand back 0 then.',
+        before: `${thrower(v)}\nconsteval int ${v.word}_or_zero(int n) {`,
+        pre: `  try { return checked_${v.word}(n); } `, post: '',
+        after: `}\nstatic_assert(${v.word}_or_zero(${v.d * 4}) == 4);\nstatic_assert(${v.word}_or_zero(${v.d * 4 + 1}) == 0);`,
+        answer: 'catch (int) { return 0; }',
+        hints: ['A handler as at run time: the word, the type in parentheses, a block.', 'catch (int) { ... }'],
+      }),
+    },
+    {
+      form: 'write', vary: DIVS, make: (v) => ({
+        ask: `The function shall refuse a number that ${v.d} does not divide. Throw the number.`,
+        before: `consteval int checked_${v.word}(int n) {`,
+        pre: `  if (n % ${v.d} != 0) `, post: ';',
+        after: `  return n / ${v.d};\n}\n${catcher(v)}\nstatic_assert(${v.word}_or_zero(${v.d * 4 + 1}) == 0);`,
+        answer: 'throw n',
+        uses: ['throw'],
+        hints: ['As at run time: one word and the value.', 'throw'],
+      }),
+    },
+    {
+      form: 'fix', vary: DIVS, make: (v) => ({
+        ask: 'Nothing catches the exception here, so it stops the compilation. Call the function that catches it.',
+        before: `${thrower(v)}\n${catcher(v)}`,
+        start: `static_assert(checked_${v.word}(${v.d * 4 + 1}) == 0);`,
+        answer: `static_assert(${v.word}_or_zero(${v.d * 4 + 1}) == 0);`,
+        hints: ['One of the two functions has a try and a catch.', `${v.word}_or_zero`],
+      }),
+    },
+  ],
+
+  'has-identifier': [
+    {
+      form: 'predict',
+      vary: [
+        { before: decl(STRUCTS[0]), thing: 'Point', yes: true, hint: 'A class has the name it was declared with.' },
+        { before: decl(STRUCTS[0]), thing: 'Point::x', yes: true, hint: 'A member has the name it was declared with.' },
+        { before: '', thing: 'int', yes: false, hint: 'int is a keyword, not a name somebody gave.' },
+        { before: '', thing: 'double', yes: false, hint: 'double is a keyword, not a name somebody gave.' },
+        { before: '', thing: '::', yes: false, hint: 'The global namespace has no name.' },
+        ...TPLS.flatMap((t) => [
+          { before: tdecl(t), thing: `${t.name}<${t.arg}>`, yes: false, hint: 'Only the template carries the name.' },
+          { before: tdecl(t), thing: t.name, yes: true, hint: 'The template carries the name.' },
+        ]),
+      ],
+      make: ({ before, thing, yes, hint }) => ({
+        ask: 'Does this thing have a name of its own? Answer true or false.',
+        before,
+        pre: `static_assert(has_identifier(^^${thing}) == `, post: ');',
+        answer: String(yes),
+        hints: [hint, String(yes)],
+      }),
+    },
+    {
+      form: 'write', vary: STRUCTS, make: (s) => ({
+        ask: 'identifier_of refuses a thing without a name. Ask first.',
+        includes: ['<string_view>'],
+        before: `${decl(s)}\nconsteval std::string_view name_or_dash(std::meta::info r) {`,
+        pre: '  return ', post: ' ? identifier_of(r) : "-";',
+        after: `}\nstatic_assert(name_or_dash(^^int) == "-");\nstatic_assert(name_or_dash(^^${s.name}) == "${s.name}");`,
+        answer: 'has_identifier(r)',
+        hints: ['One tool tells whether a thing has a name.', 'has_identifier'],
+      }),
+    },
+    {
+      form: 'fix', vary: TPLS, make: (t) => ({
+        ask: `${t.name}<${t.arg}> has no name of its own, so this is refused. Ask its template for the name.`,
+        before: tdecl(t),
+        start: `static_assert(identifier_of(^^${t.name}<${t.arg}>) == "${t.name}");`,
+        answer: `static_assert(identifier_of(template_of(^^${t.name}<${t.arg}>)) == "${t.name}");`,
+        hints: ['One tool gets from a specialization to its template.', 'template_of'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: FUNCS.slice(0, 2).flatMap((fn) => [0, 1].map((i) => ({ fn, i }))),
+      make: ({ fn, i }) => ({
+        ask: `Does the ${ORDINAL[i]} parameter have a name? Answer true or false.`,
+        before: `${fn.ret} ${fn.f}(${fn.params[0][0]} ${fn.params[0][1]}, ${fn.params[1][0]});`,
+        pre: `static_assert(has_identifier(parameters_of(^^${fn.f})[${i}]) == `, post: ');',
+        answer: String(i === 0),
+        hints: ['Look at the declaration: one parameter was left without a name.', String(i === 0)],
+      }),
+    },
+  ],
+
+  'meta-exception': [
+    {
+      form: 'write', vary: STRUCTS.slice(0, 3), make: (s) => ({
+        ask: 'A tool that refuses throws. Name the type of the exception, so that the handler catches it.',
+        before: `${decl(s)}\nconsteval bool refuses(std::meta::info r) {\n  try { (void)identifier_of(r); }`,
+        pre: '  catch (', post: ') { return true; }',
+        after: `  return false;\n}\nstatic_assert(refuses(^^int));\nstatic_assert(!refuses(^^${s.name}));`,
+        answer: 'const std::meta::exception&',
+        uses: ['std::meta::exception'],
+        hints: ['The tools of reflection all throw one type, which lives in std::meta.', 'std::meta::exception'],
+      }),
+    },
+    {
+      form: 'fill', vary: REFUSALS, make: ({ tool, bad }) => ({
+        ask: 'from() names the tool that refused, as a bubble. Which tool was it?',
+        before: `struct Point { int x; int y; };\nconsteval std::meta::info who() {\n  try { (void)${tool}(${bad}); }\n`
+          + '  catch (const std::meta::exception& e) { return e.from(); }\n  return {};\n}',
+        pre: 'static_assert(who() == ^^std::meta::', post: ');',
+        answer: tool,
+        hints: ['Only one tool is called inside the try.', tool],
+      }),
+    },
+    {
+      form: 'fix',
+      vary: [
+        { before: 'struct Point { int x; int y; };\nconsteval std::meta::info outer(std::meta::info r) {', start: '  return parent_of(r);',
+          answer: '  return has_parent(r) ? parent_of(r) : r;', after: '}\nstatic_assert(outer(^^Point::x) == ^^Point);\nstatic_assert(outer(^^::) == ^^::);',
+          ask: 'The global namespace has no parent, and the tool refuses. Ask first, and hand back r itself then.', tool: 'has_parent' },
+        { before: `${tdecl(TPLS[0])}\nstruct Point { int x; int y; };\nconsteval std::size_t holes(std::meta::info r) {`, start: '  return template_arguments_of(r).size();',
+          answer: '  return has_template_arguments(r) ? template_arguments_of(r).size() : 0;',
+          after: '}\nstatic_assert(holes(^^Box<int>) == 1);\nstatic_assert(holes(^^Point) == 0);',
+          ask: 'A plain class has no template arguments, and the tool refuses. Ask first, and hand back 0 then.', tool: 'has_template_arguments' },
+        { before: 'struct Point { int x; int y; };\nconsteval std::size_t name_length(std::meta::info r) {', start: '  return identifier_of(r).size();',
+          answer: '  return has_identifier(r) ? identifier_of(r).size() : 0;',
+          after: '}\nstatic_assert(name_length(^^Point) == 5);\nstatic_assert(name_length(^^int) == 0);',
+          ask: 'int has no name, and the tool refuses. Ask first, and hand back 0 then.', tool: 'has_identifier' },
+      ],
+      make: ({ before, start, answer, after, ask, tool }) => ({
+        ask, before, start, after, answer,
+        hints: ['Every tool that can refuse has a partner that asks first: has_ and what is wanted.', tool],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: STRUCTS.slice(0, 3).flatMap((s) => [{ s, thing: 'int', out: 2 }, { s, thing: s.name, out: 1 }]),
+      make: ({ s, thing, out }) => ({
+        ask: 'Which value comes out?',
+        before: `${decl(s)}\nconsteval int tries(std::meta::info r) {\n  try { (void)identifier_of(r); return 1; }\n`
+          + '  catch (const std::meta::exception&) { return 2; }\n}',
+        pre: `static_assert(tries(^^${thing}) == `, post: ');',
+        answer: String(out),
+        hints: [out === 2 ? 'int has no name, so the tool throws.' : 'The class has a name, so nothing is thrown.', String(out)],
+      }),
+    },
+  ],
+
+  'splice-template': [
+    {
+      form: 'write', vary: TPLS, make: (t) => ({
+        ask: `t holds the template ${t.name}. Splice it, fill it with ${t.arg}, and an object of that class is made.`,
+        before: `${tdecl(t)}\nconstexpr std::meta::info t = ^^${t.name};`,
+        pre: 'constexpr ', post: ` made{${SAMPLE[/** @type {keyof typeof SAMPLE} */ (t.arg)]}};`,
+        after: `static_assert(made.value == ${SAMPLE[/** @type {keyof typeof SAMPLE} */ (t.arg)]});`,
+        answer: `typename [:t:]<${t.arg}>`,
+        uses: ['[:t:]'],
+        hints: ['The splice of the template, then the argument between < and >, and one word in front that announces a type.', 'typename [:t:]< >'],
+      }),
+    },
+    {
+      form: 'write',
+      vary: [{ t: 'int', arg: '4', out: '8' }, { t: 'double', arg: '1.5', out: '3.0' }, { t: 'long', arg: '21L', out: '42L' }],
+      make: ({ t, arg, out }) => ({
+        ask: `t holds the function template twice. Splice it and fill it with ${t}, so that it can be called.`,
+        before: `${TWICE}\nconstexpr std::meta::info t = ^^twice;`,
+        pre: 'static_assert(', post: `(${arg}) == ${out});`,
+        answer: `template [:t:]<${t}>`,
+        uses: ['[:t:]'],
+        hints: ['The splice, then the argument between < and >, and in front the word that announces a template.', 'template [:t:]< >'],
+      }),
+    },
+    {
+      form: 'fix', vary: TPLS, make: (t) => ({
+        ask: 'Inside an expression the compiler does not expect a type. Announce that one comes out of the splice.',
+        before: `${tdecl(t)}\nconstexpr std::meta::info t = ^^${t.name};`,
+        start: `static_assert(sizeof([:t:]<${t.arg}>) == sizeof(${t.arg}));`,
+        answer: `static_assert(sizeof(typename [:t:]<${t.arg}>) == sizeof(${t.arg}));`,
+        hints: ['One word in front of the splice says: this is a type.', 'typename'],
+      }),
+    },
+    {
+      form: 'write', vary: TPLS, make: (t) => ({
+        ask: `Make an object of ${t.name}<${t.arg}> right inside the expression, from the bubble t.`,
+        before: `${tdecl(t)}\nconstexpr std::meta::info t = ^^${t.name};`,
+        pre: 'static_assert(', post: `{${SAMPLE[/** @type {keyof typeof SAMPLE} */ (t.arg)]}}.value == ${SAMPLE[/** @type {keyof typeof SAMPLE} */ (t.arg)]});`,
+        answer: `typename [:t:]<${t.arg}>`,
+        uses: ['[:t:]'],
+        hints: ['Inside an expression the word that announces a type must stand in front of the splice.', 'typename [:t:]< >'],
+      }),
+    },
+    {
+      form: 'predict',
+      vary: [{ t: 'int', arg: '4', out: '8' }, { t: 'int', arg: '21', out: '42' }, { t: 'long', arg: '5L', out: '10' }],
+      make: ({ t, arg, out }) => ({
+        ask: 'The spliced template is filled and called. Which value comes out?',
+        before: `${TWICE}\nconstexpr std::meta::info t = ^^twice;`,
+        pre: `static_assert(template [:t:]<${t}>(${arg}) == `, post: ');',
+        answer: out,
+        hints: ['twice adds its argument to itself.', out],
       }),
     },
   ],

@@ -4,7 +4,7 @@ A browser game for learning C++26 reflection. You walk around a small 2D world
 and solve puzzles by typing real C++ code, which a real compiler checks inside
 your browser.
 
-**Status:** a first playable prototype exists, with 40 of the 76
+**Status:** a first playable prototype exists, with 52 of the 76
 skills. Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>. It
 is made for a desktop browser with a keyboard, and it also works on a phone
 held upright, with taps. It was played through by script in Chromium and

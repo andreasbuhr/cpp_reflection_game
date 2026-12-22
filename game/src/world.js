@@ -55,6 +55,18 @@ export const CARD = {
   'members-to-tuple': 'slots to tray',
   'designated-init': 'crateOpen slotInit',
   'data-member-spec': 'slip',
+  'consteval-block': 'bench here',
+  'define-aggregate': 'slip press crate',
+  'reflect-limits': 'eyebrows value lampOff',
+  'reflect-constant': 'value to info',
+  'splice-needs-constant': 'pop nail',
+  'extract': 'info to value',
+  'annotations': 'crateNoted',
+  'annotations-typed': 'noteT',
+  'constexpr-exceptions': 'bench redTag',
+  'has-identifier': 'nametag lampOn',
+  'meta-exception': 'redTag megaphone',
+  'splice-template': 'info to stencil',
 };
 
 /**
