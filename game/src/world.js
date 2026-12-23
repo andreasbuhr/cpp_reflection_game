@@ -316,12 +316,12 @@ function drawPassage(s, x, lit) {
 
 /**
  * A sign at the edge of the view that points to something out of sight.
- * @param {'new' | 'orders' | 'room' | 'shop' | 'stand'} what @param {-1 | 1} side @param {number} x @param {number} y
+ * @param {'new' | 'orders' | 'shop' | 'stand'} what @param {-1 | 1} side @param {number} x @param {number} y
  */
 export function drawPointer(what, side, x, y) {
   const s = /** @type {any} */ (new Sketch(`pointer:${what}:${side}`, 120, 60));
-  const label = { new: 'new tool', orders: 'orders', room: 'projects', shop: 'workshop', stand: 'project' }[what];
-  const w = { new: 86, orders: 78, room: 92, shop: 100, stand: 86 }[what];
+  const label = { new: 'new tool', orders: 'orders', shop: 'workshop', stand: 'project' }[what];
+  const w = { new: 86, orders: 78, shop: 100, stand: 86 }[what];
   s.rrect(-w / 2, -15, w, 30, 10, { fill: what === 'new' ? '#fff8dc' : what === 'orders' ? C.note : '#fffdf6', width: 1.8 });
   s.text(0, 1, side < 0 ? `\u2190 ${label}` : `${label} \u2192`, { size: 15, weight: 700, rot: 0 });
   return `<g transform="translate(${x} ${y})" data-go="${what}" style="cursor:pointer"><g class="bounce">${inked(s.out.join(''))}</g></g>`;

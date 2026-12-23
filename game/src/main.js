@@ -263,7 +263,7 @@ function refresh() {
   if (scene.orders) targets.push({ what: 'orders', x: PLACES[0].x });
   const newPlace = PLACES.find((p) => p.id === scene.newAt);
   if (newPlace) targets.push({ what: 'new', x: newPlace.x });
-  if (scene.project) targets.push({ what: 'room', x: PASSAGE_X });
+  // No sign points to the project room: it is for spare time, not part of a day's ten minutes.
   pointersShown = '';
   placeTheo();
   showPrompt();
@@ -1509,7 +1509,7 @@ $('stage').addEventListener('pointerdown', (e) => {
   // A tap on a sign at the edge: Theo goes to what it points to.
   const sign = e.target instanceof Element ? e.target.closest('[data-go]') : null;
   const far = sign && targets.find((t) => t.what === sign.getAttribute('data-go'));
-  if (far) { if (far.what === 'room' || far.what === 'shop') leave(); else goal = { x: far.x, use: far.what !== 'stand' }; return; }
+  if (far) { if (far.what === 'shop') leave(); else goal = { x: far.x, use: far.what !== 'stand' }; return; }
   // A tap on the sign of the counter: Theo goes there, and the taps are counted.
   if (e.target instanceof Element && e.target.closest('[data-sign="counter"]')) { signTap(); goal = { x: PLACES[0].x, use: false }; return; }
   const stage = /** @type {SVGSVGElement} */ (/** @type {unknown} */ ($('stage')));
@@ -1619,7 +1619,7 @@ let cam = null;
 /** How wide the view is, in the units of the workshop. */
 let viewW = W;
 let stageRatio = 16 / 9;
-/** @type {{ what: 'new' | 'orders' | 'room' | 'shop' | 'stand', x: number }[]} */
+/** @type {{ what: 'new' | 'orders' | 'shop' | 'stand', x: number }[]} */
 let targets = [];
 let pointersShown = '';
 new ResizeObserver(([entry]) => {
@@ -1652,7 +1652,7 @@ function placeTheo(dt = 0) {
     pointersShown = key;
     $('pointers').innerHTML = signs.map((sg, i) => {
       const left = sg.endsWith('<');
-      return drawPointer(/** @type {'new' | 'orders' | 'room' | 'shop' | 'stand'} */ (sg.slice(0, -1)), left ? -1 : 1, left ? 56 : w - 56, 318 + 36 * signs.slice(0, i).filter((o) => o.endsWith(sg.slice(-1))).length);
+      return drawPointer(/** @type {'new' | 'orders' | 'shop' | 'stand'} */ (sg.slice(0, -1)), left ? -1 : 1, left ? 56 : w - 56, 318 + 36 * signs.slice(0, i).filter((o) => o.endsWith(sg.slice(-1))).length);
     }).join('');
   }
 }

@@ -250,6 +250,11 @@ of the kind a programmer meets in everyday work:
 
 Rules:
 
+- In the workshop no sign at the edge of the view points to the project
+  room, also when a project waits (there was one until 2026-12-23). The room
+  is for procrastination; in the five minutes of a sitting nobody goes there,
+  and a sign in the corner would be the only one that leads to the left end.
+  The lamp in the passage is lit when a project is open and not finished.
 - No project can be written without reflection: the function takes a
   reflection, or works on any class or namespace it is given. A first version
   of the first project, validation messages for one class with the names from

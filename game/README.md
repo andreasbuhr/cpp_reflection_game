@@ -15,6 +15,8 @@ Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
   he learns a new tool: a short lesson, then a first order. At the counter he
   serves the orders that are due.
 - **The project room**, to the left of the counter, through a dark passage.
+  No sign at the edge of the view points to it: it is for spare time, not
+  part of a day's ten minutes, and is found by walking to the left end.
   Theo walks on to the left and the scene changes: a darker room, a little
   untidy, without the tool wall, the dog and the mouse. Six projects stand
   there, each a function of up to 20 lines to write, and none that could be
