@@ -265,7 +265,12 @@ export const G = {
   wand: ['the bubble wand: makes a bubble', (s, x, y, u) => { s.circle(x + u * 0.2, y - u * 0.35, u * 0.45, { width: 2.2 }); s.line(x - u * 0.1, y - u * 0.02, x - u * 0.7, y + u * 0.85, { width: 2.6 }); }],
   press: ['a press that builds a crate from slips', (s, x, y, u) => { R(s, x, y - u * 0.7, u * 1.6, u * 0.3, { fill: C.metal }); s.line(x, y - u * 0.55, x, y - u * 0.15, { width: 3 }); G.slip[1](s, x, y + u * 0.05, u * 0.32); crateAt(s, x, y + u * 0.6, u * 0.45); }],
   plaque: ['a brass plaque that may leave the workshop: static storage', (s, x, y, u, p) => { R(s, x, y, u * 1.8, u * 1.1, { fill: C.brass }); for (const [a, b] of [[-0.75, -0.4], [0.75, -0.4], [-0.75, 0.4], [0.75, 0.4]]) s.circle(x + a * u, y + b * u, u * 0.06, { fill: INK, single: true }); if (p) s.text(x, y, p, { size: fit(u, p, 0.5) }); }],
-  plaqueText: ['the text engraved on a brass plaque: it may leave the workshop', (s, x, y, u) => { G.plaque[1](s, x, y, u); s.text(x, y, '"ab"', { size: u * 0.58, mono: true }); }],
+  // A plaque shows what was put on it: the same thing as on the left of the arrow, in small.
+  // Such a plaque is a little larger than a blank one, so that its rivets stay clear of what it shows.
+  plaqueText: ['the text engraved on a brass plaque: it may leave the workshop', (s, x, y, u) => { G.plaque[1](s, x, y, u * 1.16); s.text(x, y, '"ab"', { size: u * 0.62, mono: true }); }],
+  plaqueTray: ['the tray, engraved on a brass plaque: it may leave the workshop', (s, x, y, u) => { G.plaque[1](s, x, y, u * 1.16); G.tray[1](s, x, y, u * 0.6); }],
+  plaqueObj: ['the value, engraved on a brass plaque: it may leave the workshop', (s, x, y, u) => { G.plaque[1](s, x, y, u * 1.16); G.value[1](s, x, y, u * 0.5, '7'); }],
+  plaqueNames: ['their names, engraved on a brass plaque: a table for run time', (s, x, y, u) => { G.plaque[1](s, x, y, u * 1.16); s.text(x, y - u * 0.3, '"x"', { size: u * 0.52, mono: true }); s.text(x, y + u * 0.3, '"y"', { size: u * 0.52, mono: true }); }],
   pop: ['a pin that takes the value out of the bubble', (s, x, y, u) => { s.circle(x - u * 0.2, y + u * 0.1, u * 0.6, { fill: C.bubble, fillOpacity: 0.5 }); G.value[1](s, x - u * 0.2, y + u * 0.1, u * 0.3, '7'); s.line(x + u * 0.9, y - u * 0.9, x + u * 0.3, y - u * 0.3, { width: 2.2 }); }],
   fits: ['do these pieces fit the stencil?', (s, x, y, u) => { G.stencil[1](s, x - u * 0.1, y - u * 0.1, u * 0.8); tileAt(s, x + u * 0.5, y + u * 0.5, u * 0.36); }],
   cut: ['pieces pressed through the stencil', (s, x, y, u) => { G.stencil[1](s, x, y - u * 0.3, u * 0.7); s.arrow(x, y + u * 0.2, x, y + u * 0.85, { width: 2.2 }); }],

@@ -177,9 +177,9 @@ export const GROUPS = [
       ['reflect_constant_string', 'quote wand', 'Blows a bubble around a constant character array with the given text.'],
       ['reflect_constant_array', 'tray wand', 'Blows a bubble around a constant array with the given elements.'],
       ['extract', 'pop', 'Takes the value of type T out of a bubble. Fails if the bubble holds something else.'],
-      ['define_static_string', 'quote to plaque', 'Engraves text on a plaque that survives into the running program; you get a pointer to it.'],
-      ['define_static_array', 'tray to plaque', 'Engraves a range of values on a plaque that survives into the running program; you get a span over it.'],
-      ['define_static_object', 'drawerObj to plaque', 'Engraves one value on a plaque that survives into the running program; you get a pointer to it.'],
+      ['define_static_string', 'quote to plaqueText', 'Engraves text on a plaque that survives into the running program; you get a pointer to it.'],
+      ['define_static_array', 'tray to plaqueTray', 'Engraves a range of values on a plaque that survives into the running program; you get a span over it.'],
+      ['define_static_object', 'drawerObj to plaqueObj', 'Engraves one value on a plaque that survives into the running program; you get a pointer to it.'],
     ],
   },
   {

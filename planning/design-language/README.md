@@ -137,6 +137,11 @@ A card always answers the same three questions in the same three places.
 | Paper strip with `< = >` | `strong_ordering` | 1 |
 | White value tile | the `T` that `extract<T>` takes out | 1 |
 
+A brass plaque in the middle of a card is static storage, and it shows what
+was put on it: the thing to the left of the arrow, in small. A tray leads to a
+plaque with that tray on it, text to a plaque with that text. A blank plaque
+stands only where nothing particular is meant, as in a corner or on a sign.
+
 This is why `is_const` and `add_const` are easy to tell apart: same nail,
 but one hands back a lamp and the other a bubble.
 
