@@ -38,7 +38,7 @@ new wing.
 | `consteval` blocks | C++26 |
 | Exceptions at compile time | C++26 |
 
-`template for` (C++26) is taught in the assembly line, where it is used.
+`template for` (C++26) is taught at the conveyor belt, where it is used.
 
 ## What a skill is
 
@@ -123,7 +123,7 @@ tools while others span several groups.
 | Pathfinders | 5 | from one bubble to a related one |
 | Crate openers and key ring | 9 | members, bases, enumerators, access |
 | Bubble wands and pins | 5 | values in bubbles; carrying results out |
-| The assembly line | 7 | the loop over members, and the patterns built on it |
+| The conveyor belt | 7 | the loop over members, and the patterns built on it |
 | Machine inspectors | 5 | how a function was declared |
 | Floor plan and measuring tools | 3 | lifetime, linkage, sizes, positions |
 | Stencils and presses | 6 | making specializations, classes, annotations |

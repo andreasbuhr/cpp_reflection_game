@@ -315,6 +315,18 @@ export const G = {
   lampOff: ['a red lamp: false', (s, x, y, u) => { s.circle(x, y - u * 0.15, u * 0.62, { fill: C.red }); R(s, x, y + u * 0.62, u * 0.6, u * 0.36, { fill: C.metal }); s.line(x - u * 0.25, y - u * 0.4, x + u * 0.25, y + u * 0.1, { width: 2.4, single: true }); s.line(x + u * 0.25, y - u * 0.4, x - u * 0.25, y + u * 0.1, { width: 2.4, single: true }); }],
   crateNoted: ['a crate with a sticky note pinned on it', (s, x, y, u) => { crateAt(s, x, y, u); G.note[1](s, x + u * 0.5, y - u * 0.35, u * 0.45, '1'); }],
   burst: ['a burst bubble', (s, x, y, u) => { for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.3; s.line(x + Math.cos(a) * u * 0.45, y + Math.sin(a) * u * 0.45, x + Math.cos(a) * u * 0.9, y + Math.sin(a) * u * 0.9, { color: '#3a7fc0', width: 2 }); } }],
+  belt: ['a conveyor belt: each piece comes by in turn, and the same work is done to it', (s, x, y, u) => {
+    // the belt on its rollers
+    s.rrect(x - u * 1.25, y + u * 0.42, u * 2.5, u * 0.46, u * 0.23, { fill: C.metal, width: 2.2 });
+    for (const k of [-0.95, 0, 0.95]) s.circle(x + k * u, y + u * 0.65, u * 0.11, { fill: INK, single: true });
+    // three pieces, each of its own kind, as in a mixed tray
+    tileAt(s, x - u * 0.8, y + u * 0.19, u * 0.3);
+    tileAt(s, x, y + u * 0.19, u * 0.3, '', C.tileB);
+    tileAt(s, x + u * 0.8, y + u * 0.19, u * 0.3, '', C.sticker);
+    // the station: it comes down on the piece below it
+    s.line(x, y - u * 1.2, x, y - u * 0.62, { width: 2.6 });
+    R(s, x, y - u * 0.5, u * 0.74, u * 0.26, { fill: C.red });
+  }],
   stamp: ['one stamped copy of the loop body', (s, x, y, u, p) => { R(s, x, y, u * 1.5, u * 1.3, { fill: C.paper }); s.text(x, y, '{ ' + (p ?? '') + ' }', { size: u * 0.42, mono: true, rot: 0 }); }],
   bench: ['a workbench inside the workshop: a consteval block', (s, x, y, u) => { R(s, x, y - u * 0.1, u * 1.9, u * 0.3, { fill: C.wood }); s.line(x - u * 0.75, y + u * 0.05, x - u * 0.75, y + u * 0.85, { width: 2.6 }); s.line(x + u * 0.75, y + u * 0.05, x + u * 0.75, y + u * 0.85, { width: 2.6 }); G.hammer[1](s, x, y - u * 0.65, u * 0.4); }],
 };

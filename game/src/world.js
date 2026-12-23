@@ -123,7 +123,7 @@ export const PLACES = [
   { id: 'splice', corner: 'splice', name: 'The splice frame', short: 'Splice frame', emblem: 'pop' },
   { id: 'modern', corner: 'modern', name: 'The new wing', short: 'New wing', emblem: 'stamp:new' },
   { id: 'crates', corner: 'crates', name: 'The crate openers', short: 'Crates', emblem: 'crate' },
-  { id: 'line', corner: 'line', name: 'The assembly line', short: 'Assembly line', emblem: 'gearStd' },
+  { id: 'line', corner: 'line', name: 'The conveyor belt', short: 'Conveyor belt', emblem: 'belt' },
   { id: 'values', corner: 'values', name: 'Wands and pins', short: 'Wands & pins', emblem: 'plaque' },
   { id: 'kinds', corner: 'kinds', name: 'The sorting trays', short: 'Sorting trays', emblem: 'tray' },
   { id: 'related', corner: 'related', name: 'The pathfinders', short: 'Pathfinders', emblem: 'up' },

@@ -62,7 +62,7 @@ export const AREAS = [
   { id: 'related', title: 'Pathfinders', blurb: 'Getting from one bubble to a related one.' },
   { id: 'crates', title: 'Crate openers and key ring', blurb: 'Looking inside classes and enums, and what access allows.' },
   { id: 'values', title: 'Bubble wands and pins', blurb: 'Values in bubbles, and carrying results out of the workshop.' },
-  { id: 'line', title: 'The assembly line', blurb: 'Doing something for every member: the patterns reflection is used for.' },
+  { id: 'line', title: 'The conveyor belt', blurb: 'Doing the same for every member, one after the other: the patterns reflection is used for.' },
   { id: 'machines', title: 'Machine inspectors', blurb: 'Asking how a function was declared.' },
   { id: 'measure', title: 'Floor plan and measuring tools', blurb: 'Lifetime, linkage, sizes and positions.' },
   { id: 'build', title: 'Stencils and presses', blurb: 'Making new things: specializations, classes, annotations.' },
