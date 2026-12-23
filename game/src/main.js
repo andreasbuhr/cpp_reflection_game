@@ -13,6 +13,25 @@ import { KEY, Keeper, fromBackup, replaceWith, startOver } from './save.js';
 import { versionLabel, versionLine } from './version.js';
 import { Compiler } from './compiler.js';
 import { CodeView, staticCode, esc } from './editor.js';
+
+/**
+ * The row of keys below the code on a phone: the signs that are hard to reach
+ * on its keyboard, and undo and redo, which it has no keys for at all.
+ */
+const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5 4 9.5 8.5 14"/><path d="M4.5 9.5h9.5a5.2 5.2 0 0 1 0 10.4h-3.5"/></svg>';
+const SIGNS = `<div class="symbols" id="symbols">${[...'^[]:()<>{}_=;*&'].map((c) => `<button type="button" tabindex="-1" data-ch="${esc(c)}">${esc(c)}</button>`).join('')}<span class="edits">${
+  ['undo', 'redo'].map((what) => `<button type="button" tabindex="-1" class="off ${what}" data-edit="${what}" aria-label="${what}" aria-disabled="true">${ARROW}</button>`).join('')}</span></div>`;
+/** The undo and redo keys are pale while there is nothing to take back or to make again. */
+function showEdits() {
+  if (sheet?.kind !== 'order' && sheet?.kind !== 'project') return;
+  const h = sheet.view.history;
+  for (const [what, can] of /** @type {const} */ ([['undo', h.past.length > 1], ['redo', h.future.length > 0]])) {
+    const b = document.querySelector(`#symbols [data-edit=${what}]`);
+    b?.classList.toggle('off', !can);
+    b?.setAttribute('aria-disabled', String(!can));
+  }
+}
+document.addEventListener('edits', showEdits);
 import { Theo, danceMoves, TRICKS, pickTrick, trickPause } from './theo.js';
 import { Mouse, mousePause } from './mouse.js';
 import { Dog, dogPause, dogFirstPause, pickOuting, DOG_RANGE } from './dog.js';
@@ -624,7 +643,7 @@ function openOrder(id, why, run) {
     <header><span class="form f-${order.form}">${FORM_WORD[order.form]}</span><span class="what">${esc(skill.title)}</span><span class="count">${count}</span></header>
     <p class="ask">${esc(order.ask)}</p>
     <div class="code" id="code"></div>
-    <div class="symbols" id="symbols">${[...'^[]:()<>{}_=;*&'].map((c) => `<button type="button" tabindex="-1" data-ch="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    ${SIGNS}
     <div class="verdict" id="verdict"></div>
     <pre class="details" id="details" hidden></pre>
     <div class="hints" id="hints"></div>
@@ -947,7 +966,7 @@ function openProject(id) {
     <h1>${esc(p.title)}</h1>
     <div class="task">${taskHtml(p.task)}</div>
     <div class="code" id="code"></div>
-    <div class="symbols" id="symbols">${[...'^[]:()<>{}_=;*&'].map((c) => `<button type="button" tabindex="-1" data-ch="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    ${SIGNS}
     <div class="verdict" id="verdict"></div>
     <ul class="tests" id="tests" hidden></ul>
     <pre class="details" id="details" hidden></pre>
@@ -1481,7 +1500,7 @@ const ACTS = {
   about: () => { if (mode !== 'sheet' || sheet?.kind === 'intro') openAbout(); },
 };
 // A button never takes the typing place: the keys keep working after a click.
-$('app').addEventListener('mousedown', (e) => { if (e.target instanceof Element && e.target.closest('.k, [data-ch]')) e.preventDefault(); });
+$('app').addEventListener('mousedown', (e) => { if (e.target instanceof Element && e.target.closest('.k, [data-ch], [data-edit]')) e.preventDefault(); });
 // A tap in the workshop can open a sheet at once, under the finger. The click
 // that ends this tap then arrives on a button of that sheet, which nobody
 // meant to press. So a press that began in the workshop presses no button.
@@ -1493,6 +1512,11 @@ $('app').addEventListener('click', (e) => {
   const el = e.target instanceof Element ? e.target : null;
   const ch = /** @type {HTMLElement | null} */ (el?.closest('[data-ch]'));
   if (ch) { if ((sheet?.kind === 'order' || sheet?.kind === 'project') && sheet.state === 'typing') sheet.view.insert(ch.dataset.ch ?? ''); return; }
+  const edit = /** @type {HTMLElement | null} */ (el?.closest('[data-edit]'));
+  if (edit) {
+    if ((sheet?.kind === 'order' || sheet?.kind === 'project') && sheet.state === 'typing') { if (edit.dataset.edit === 'undo') sheet.view.undo(); else sheet.view.redo(); }
+    return;
+  }
   const b = /** @type {HTMLElement | null} */ (el?.closest('[data-act]'));
   // A tool in the list of the tool wall: its lesson.
   const tool = /** @type {HTMLElement | null} */ (b ? null : el?.closest('#wall .tool[data-tool]'));

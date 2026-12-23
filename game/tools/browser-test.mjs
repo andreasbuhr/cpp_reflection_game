@@ -286,9 +286,26 @@ if (phone) {
     await fits('project');
     await tap('.gap textarea');
     await page(`(() => { const a = document.querySelector('.gap textarea'); a.setSelectionRange(a.value.length, a.value.length); return true; })()`);
+    const untouched = await page(`document.querySelector('.gap textarea').value`);
+    expect('nothing to undo yet: both keys are pale', await page(`[...document.querySelectorAll('#symbols [data-edit]')].map((b) => b.getAttribute('aria-disabled')).join()`) === 'true,true');
     await type(' // mine');
     await sleep(600);
     const mine = await page(`document.querySelector('.gap textarea').value`);
+    // Undo and redo, which the keyboard of a phone has no keys for.
+    expect('over a sheet with code the link in the corner takes no taps: a key beneath it gets them', await page(`getComputedStyle(document.getElementById('report')).pointerEvents`) === 'none');
+    expect('there is something to undo, and nothing to redo', await page(`[...document.querySelectorAll('#symbols [data-edit]')].map((b) => b.getAttribute('aria-disabled')).join()`) === 'false,true');
+    await tap('#symbols [data-edit=undo]');
+    const once = await page(`document.querySelector('.gap textarea').value`);
+    expect('the undo key takes back the word that was typed last', once.length < mine.length && once.length >= untouched.length && mine.startsWith(once), once);
+    let taps = 1;
+    while (taps < 12 && await page(`!document.querySelector('#symbols [data-edit=undo]').classList.contains('off')`)) { await tap('#symbols [data-edit=undo]'); taps++; }
+    expect('and tapped again, all that was typed, and no more than that', await page(`document.querySelector('.gap textarea').value`) === untouched && taps > 1 && taps < 9, `${taps} taps`);
+    await tap('#symbols [data-edit=undo]');
+    expect('a pale key does nothing', await page(`document.querySelector('.gap textarea').value`) === untouched);
+    expect('the keyboard stays as it was', await page(`document.activeElement === document.querySelector('.gap textarea')`) === true);
+    for (let i = 0; i < taps; i++) await tap('#symbols [data-edit=redo]');
+    expect('the redo key makes it again', await page(`document.querySelector('.gap textarea').value`) === mine && await page(`document.querySelector('#symbols [data-edit=redo]').classList.contains('off')`) === true);
+    await sleep(600);
     expect('what is typed is kept at once', /\/\/ mine$/.test(mine) && await page(`JSON.parse(localStorage.getItem('cpp-reflection-game.save')).projects['label-maker'].code`) === mine, mine);
     await tap('.k', 'compile and test');
     await until(`!document.getElementById('tests').hidden`, 'the tests of the project to be run', 40000);

@@ -244,7 +244,10 @@ nothing else. The editor helps only with what carries no knowledge of C++26:
 - **Undo and redo**: ⌘ Z or Ctrl Z, and with Shift or as Ctrl Y. The editor
   keeps its own history, because the browser's does not know the changes
   that the indentation makes. Letters typed in one go are one step. On a
-  phone the system's own undo gesture arrives at the same history.
+  phone, whose keyboard has no keys for it, an undo key and a redo key stand
+  at the end of the row of signs below the code; each is pale while there
+  is nothing for it to do. The system's own undo gesture arrives at the
+  same history.
 
 On a phone the same holds for the on-screen keyboard, and the line of the
 caret is kept above the keyboard.

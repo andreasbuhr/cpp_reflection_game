@@ -143,7 +143,7 @@ do. Lessons and orders take the whole screen.
 | Project | ⌘ Enter or Ctrl Enter | compile and run the tests |
 | Project, in the code | Enter | a new line, as far in as the line before, one step further after an opening brace. A closing brace at the start of a line goes back out by itself, and Backspace in the indentation takes one step |
 | Project, in the code | Tab, Shift Tab | two spaces; with lines selected, the lines go one step in, with Shift one step out |
-| Any code | ⌘ Z or Ctrl Z | undo; with Shift, or Ctrl Y: redo |
+| Any code | ⌘ Z or Ctrl Z | undo; with Shift, or Ctrl Y: redo. On a phone: the two arrow keys at the end of the row of signs below the code |
 | | Ctrl S | once the project is finished: show or hide a sample solution |
 | | Esc | back to the room. The code stays as it is |
 | Tool wall | ← → ↑ ↓, Enter | pick a tool Theo has and read its lesson (on a phone: tap the tool). From the lesson, Enter leads back and P starts a practice order. If an order for the tool is waiting, the look counts: that order then comes back tomorrow |
@@ -178,6 +178,8 @@ the issues of the repository on github.com in a new tab. It is the only link
 in the game itself that leads to another website, and nothing is contacted
 before it is followed. The keyboard does not stop at it, because Enter
 belongs to the game; the about page (key I) has the same link.
+On a phone, while an order or a project is open, the link is still shown but
+takes no taps: the keys below the code scroll beneath it.
 
 ## How it is built
 

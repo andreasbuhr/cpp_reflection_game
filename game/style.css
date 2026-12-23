@@ -47,6 +47,12 @@ kbd {
   border: 1px solid var(--ink); border-bottom-width: .2em; border-radius: .45em; -webkit-tap-highlight-color: transparent;
 }
 .symbols button:active { background: var(--note); }
+/* Undo and redo: a pair of their own at the end of the row, pale while there is nothing to do. */
+.symbols .edits { display: inline-flex; gap: .3em; margin-left: auto; }
+.symbols .edits svg { display: inline-block; vertical-align: middle; width: 1.15em; height: 1.15em; margin-top: -.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.symbols .edits .redo svg { transform: scaleX(-1); }
+.symbols .edits .off { opacity: .32; }
+.symbols .edits .off:active { background: #fff; }
 
 #title { position: absolute; left: 1em; top: .9em; font-size: 1.05em; font-weight: 700; line-height: 1.15; transform: rotate(-3deg); }
 #title small { display: block; font-size: .6em; font-weight: 400; color: var(--soft); margin-top: .2em; }
@@ -250,6 +256,9 @@ kbd {
   #title small { display: inline; margin-left: .6em; font-size: .68em; }
   #corner { position: fixed; right: .5em; bottom: auto; top: calc(var(--vvt, 0px) + var(--vvh, 100dvh) - 1.5em); font-size: 9px; }
   #report { font-size: 11px; padding: .9em .5em; }
+  /* Over a sheet with code the link in the corner is still to be read, but a tap goes to what lies
+     beneath it: a key below the code that has scrolled there must not open another page. */
+  #sheet:not([hidden]):has(#symbols) ~ #corner #report { pointer-events: none; }
   #status { right: .7em; top: .7em; width: auto; max-width: 45vw; font-size: .72em; }
   #status br { display: none; }
   #board { display: block; order: 2; width: 100%; height: auto; flex: none; }

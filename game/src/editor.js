@@ -241,10 +241,10 @@ export class CodeView {
         const letter = input.inputType === 'insertText' && typeof input.data === 'string' && input.data.length === 1 && /\S/.test(input.data);
         this.history.record(this.area.value, this.area.selectionStart, this.area.selectionEnd, letter, Date.now());
       }
-      this.render(); this.clearMarks(); this.on.onChange();
+      this.render(); this.clearMarks(); this.on.onChange(); this.told();
     });
     // What was put together from several keys, an accent or a sign of another script, is one step.
-    this.area.addEventListener('compositionend', () => this.history.record(this.area.value, this.area.selectionStart, this.area.selectionEnd, false, Date.now()));
+    this.area.addEventListener('compositionend', () => { this.history.record(this.area.value, this.area.selectionStart, this.area.selectionEnd, false, Date.now()); this.told(); });
     this.area.addEventListener('keydown', (e) => this.key(e));
     // The field is never scrolled inside itself: the caret would no longer be where the letters are.
     this.area.addEventListener('scroll', () => { if (this.area.scrollTop || this.area.scrollLeft) this.area.scrollTo(0, 0); });
@@ -348,8 +348,11 @@ export class CodeView {
     this.render();
     this.clearMarks();
     this.on.onChange();
+    this.told();
     if (this.code.multiline) this.reveal();
   }
+  /** Tells the page that the history has changed: its undo and redo keys show whether there is something to do. */
+  told() { this.host.dispatchEvent(new CustomEvent('edits', { bubbles: true })); }
   undo() { if (!this.locked) this.restore(this.history.undo()); }
   redo() { if (!this.locked) this.restore(this.history.redo()); }
 
