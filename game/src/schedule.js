@@ -22,6 +22,13 @@ export const MAX_GROWTH = 8;
 /** A recall after at least this long without the skill raises the tier. */
 export const SILVER_GAP = 7 * DAY;
 export const GOLD_GAP = 30 * DAY;
+/**
+ * One recall raises the tier by one level at most: a single right answer after
+ * a month may have been luck, so it gives silver first and gold the next time.
+ * Answers from before this rule keep what they earned (tiers never drop), so
+ * the rule holds for answers from this moment on.
+ */
+export const ONE_LEVEL_SINCE = Date.UTC(2026, 11, 24);
 
 /** Orders shown per sitting, and how long until the counter opens again. */
 export const CAP = 5;
@@ -93,7 +100,8 @@ export function apply(st, e) {
   while (step < LADDER.length - 1 && LADDER[step] <= gap && LADDER[step + 1] <= MAX_GROWTH * planned) step++;
   next.step = Math.min(step, LADDER.length - 1);
   next.due = e.t + LADDER[next.step];
-  const tier = gap >= GOLD_GAP ? 3 : gap >= SILVER_GAP ? 2 : 1;
+  const proven = gap >= GOLD_GAP ? 3 : gap >= SILVER_GAP ? 2 : 1;
+  const tier = e.t >= ONE_LEVEL_SINCE ? Math.min(proven, st.tier + 1) : proven;
   next.tier = Math.max(st.tier, tier);
   return { status: next, counted: true, tierUp: next.tier > st.tier };
 }

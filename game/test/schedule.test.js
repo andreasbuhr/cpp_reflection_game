@@ -62,6 +62,32 @@ test('silver needs a recall after a week, gold after a month', () => {
   assert.ok(t / DAY > 61 && t / DAY < 63, 'first gold at about day 62');
 });
 
+test('one recall raises the tier by one level at most', () => {
+  const t0 = S.ONE_LEVEL_SINCE;
+  // Learned, then right after 40 days: silver, not gold. Gold needs a second recall after a month.
+  let log = [e('a', t0, 'first', 'learn'), e('a', t0 + 40 * DAY)];
+  assert.equal(S.derive(log).get('a').tier, 2);
+  assert.equal(S.apply(S.derive(log.slice(0, 1)).get('a'), log[1]).tierUp, true);
+  log.push(e('a', t0 + 41 * DAY));
+  assert.equal(S.derive(log).get('a').tier, 2, 'a day later proves nothing more');
+  log.push(e('a', t0 + 80 * DAY));
+  assert.equal(S.derive(log).get('a').tier, 3);
+  // Played regularly, nothing changes: silver at the gap of a week, gold at the gap of 35 days.
+  log = [e('a', t0, 'first', 'learn')];
+  let t = t0;
+  const tiers = [];
+  for (const gap of [4 * HOUR, DAY, 3 * DAY, 7 * DAY, 16 * DAY, 35 * DAY]) { t += gap; log.push(e('a', t)); tiers.push(S.derive(log).get('a').tier); }
+  assert.deepEqual(tiers, [1, 1, 1, 2, 2, 3]);
+});
+
+test('an award earned before the one-level rule is kept', () => {
+  const t0 = S.ONE_LEVEL_SINCE - 50 * DAY;
+  const log = [e('a', t0, 'first', 'learn'), e('a', t0 + 40 * DAY)];
+  assert.equal(S.derive(log).get('a').tier, 3);
+  log.push(e('a', S.ONE_LEVEL_SINCE + 60 * DAY, 'shown'));
+  assert.equal(S.derive(log).get('a').tier, 3, 'and tiers never drop');
+});
+
 test('practice long before the due time is recorded but does not move the ladder', () => {
   const base = [e('a', 0, 'first', 'learn'), e('a', 4 * HOUR), e('a', 4 * HOUR + DAY)];
   const before = S.derive(base).get('a');

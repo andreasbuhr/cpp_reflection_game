@@ -169,6 +169,11 @@ A tier says how long a gap the player has bridged from memory.
   none by a tool that was only just learned. Planned 4 hours gives 1 day at
   most; 1 day gives 7 days; 3 days give 16; 7 days give 35; 16 days give 77.
   If it was luck, the tool is back soon and the mistake costs little.
+- **One level at a time.** One recall raises the tier by one level at most. A
+  tool with bronze that is remembered after two months gets silver; gold comes
+  with the next recall after a month or more. One right answer may have been
+  luck, two hardly. Awards earned before this rule (24 December 2026) are
+  kept as they are.
 - **Tiers never drop.** A tool that was forgotten comes round more often for a
   while and keeps its tier.
 - **An hour cannot buy gold.** A use shortly after the last one is recorded
