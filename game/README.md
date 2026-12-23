@@ -115,6 +115,7 @@ do. Lessons and orders take the whole screen.
 | | Ctrl H | a hint: a nudge, then the name of the tool, then the solution |
 | | Ctrl L | the lesson of the tool, once the order went wrong or a hint was taken. Enter or Esc leads back; what was typed stays. The order then counts as forgotten and comes back tomorrow (not on the first try with a new tool, where the key is there from the start) |
 | | Esc | step away |
+| | E | after the order is solved: change the line and compile again, as often as wanted, to see what else the compiler takes (on a phone: the button "try another answer"). What is tried then counts for nothing; hints and the lesson are not offered. Esc leads on |
 | Tool wall | ← → ↑ ↓, Enter | pick a tool Theo has and read its lesson (on a phone: tap the tool). From the lesson, Enter leads back and P starts a practice order. If an order for the tool is waiting, the look counts: that order then comes back tomorrow |
 | | S, L | save the progress to a file, load it from a file |
 | Welcome page | L | load the progress from a file |

@@ -207,6 +207,17 @@ if (phone) {
     await shot('p6-solved');
     await fits('solved');
     await sleep(1500);
+    // A solved order can be tried further, by taps too: nothing is counted.
+    const logBefore = await page(`JSON.stringify(window.workshop.save.log)`);
+    await tap('.k', 'try another answer');
+    await sleep(300);
+    expect('the line is open again, with the symbol buttons', await page(`window.workshop.sheet.state + ' ' + !document.getElementById('symbols').hidden + ' ' + document.activeElement?.tagName`) === 'typing true TEXTAREA');
+    await type('x');
+    await tap('.k', 'compile again');
+    await until(`document.getElementById('verdict').className === 'verdict bad'`, 'the compiler to refuse the changed answer', 30000);
+    await shot('p6-again');
+    await fits('trying again');
+    expect('trying further records nothing', await page(`JSON.stringify(window.workshop.save.log)`) === logBefore);
     await tap('.k', 'back to the workshop');
     expect('back in the workshop', await page(`document.getElementById('sheet').hidden`) === true);
 
@@ -332,8 +343,25 @@ try {
   await shot('5-solved');
   await sleep(1600);
   await shot('6-dance');
-  await sleep(1200);
+  // A solved order can be tried further: E, change the line, compile again. It counts for nothing.
+  const logBefore = await page(`JSON.stringify(window.workshop.save.log)`);
+  const countsBefore = await page(`(() => { const o = window.workshop.sheet; return [o.attempts, o.hints, o.shown, o.lesson].join(' '); })()`);
+  expect('a solved order offers to try another answer', /try another answer/.test(await page(`document.getElementById('foot').textContent`)));
+  await press('e');
+  expect('E opens the line again, and types nothing', await page(`window.workshop.sheet.state + ' ' + document.querySelector('.gap textarea').value + ' ' + document.activeElement?.tagName`) === `typing ${answer} TEXTAREA`);
+  await type('x');
   await press('Enter');
+  await until(`document.getElementById('verdict').className === 'verdict bad'`, 'the compiler to refuse the changed answer', 30000);
+  await shot('6-again-wrong');
+  await press('Backspace');
+  for (const combo of ['h', 'l']) await chord('Control', combo);
+  await press('Enter');
+  await until(`/compiles too/.test(document.getElementById('verdict').textContent)`, 'the compiler to take the answer again', 30000);
+  expect('trying further counts for nothing: no answer recorded, no hint, no lesson', await page(`JSON.stringify(window.workshop.save.log)`) === logBefore
+    && await page(`(() => { const o = window.workshop.sheet; return [o.attempts, o.hints, o.shown, o.lesson, o.state, !!document.querySelector('.reading')].join(' '); })()`) === `${countsBefore} typing false`);
+  expect('Esc then leads on', /Esc\s*back to the workshop/.test(await page(`document.getElementById('foot').textContent`)));
+  await press('Escape');
+  await sleep(300);
   expect('back in the workshop', await page(`document.getElementById('sheet').hidden`) === true);
   expect('the answer is saved', (await page(`JSON.parse(localStorage.getItem('cpp-reflection-game.save')).log.length`)) === 1);
   // A sitting has an end: after the first tool it offers two more, and is not done yet.

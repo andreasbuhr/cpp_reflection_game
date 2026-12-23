@@ -138,6 +138,14 @@ not punished.
 
 A wrong answer costs nothing else. There are no lives and no points to lose.
 
+**After the order is solved, the line can be tried further.** A solved order
+offers "try another answer": the line opens again and can be changed and
+compiled as often as wanted, to find out whether another way would have
+compiled as well. The compiler answers as always. Nothing of it is counted:
+the order is done, the result stands, and no hint or lesson can be taken by
+mistake. This is where a professional learns most: by asking the compiler
+"and this?".
+
 ### Hints
 
 Three steps, each on a key press: a nudge, then the name of the tool, then the

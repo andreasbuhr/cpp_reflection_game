@@ -400,8 +400,9 @@ function later(ms) {
  * @typedef {{ kind: 'lesson', skill: string, from: 'bench' | 'wall' } | { kind: 'intro' } | {
  *   kind: 'order', skill: string, why: 'learn' | 'order' | 'extra', order: import('./orders.js').Order, view: CodeView,
  *   attempts: number, hints: number, shown: boolean, lesson: boolean, state: 'typing' | 'compiling' | 'reading' | 'done',
- *   doneAt: number, run: Run }} Sheet
+ *   doneAt: number, run: Run, solved: boolean }} Sheet
  * lesson: the lesson was looked up during this order. state 'reading': it is in view right now.
+ * solved: the order is done and counted. If it is in state 'typing' all the same, other answers are being tried: they count for nothing.
  */
 /** @type {Sheet | null} */
 let sheet = null;
@@ -512,7 +513,7 @@ function openOrder(id, why, run) {
     <div class="hints" id="hints"></div>
     <footer id="foot"></footer>`);
   const view = new CodeView($('code'), order, { onSubmit: submit, onChange: () => {} });
-  sheet = { kind: 'order', skill: id, why, order, view, attempts: 0, hints: 0, shown: false, lesson: why !== 'learn' && id in save.looked, state: 'typing', doneAt: 0, run };
+  sheet = { kind: 'order', skill: id, why, order, view, attempts: 0, hints: 0, shown: false, lesson: why !== 'learn' && id in save.looked, state: 'typing', doneAt: 0, run, solved: false };
   foot();
   view.focus();
 }
@@ -520,15 +521,22 @@ function openOrder(id, why, run) {
 function foot() {
   if (!sheet || sheet.kind !== 'order') return;
   const o = sheet;
+  const mac = /Mac/.test(navigator.platform);
+  const compileKey = o.order.multiline ? (mac ? '⌘ Enter' : 'Ctrl Enter') : 'Enter';
+  const onwards = o.run.rest.length ? 'next order' : 'back to the workshop';
   if (o.state === 'done') {
-    $('foot').innerHTML = K('onward', 'Enter', o.run.rest.length ? 'next order' : 'back to the workshop', true);
+    $('foot').innerHTML = K('onward', 'Enter', onwards, true) + K('again', 'E', 'try another answer');
+    return;
+  }
+  // Solved, and trying what else would compile: nothing but compiling and going on.
+  if (o.solved) {
+    $('foot').innerHTML = K('submit', compileKey, 'compile again', true) + K('onward', 'Esc', onwards);
     return;
   }
   const next = o.hints < o.order.hints.length ? ['a nudge', 'the name of the tool'][o.hints] ?? 'a hint' : o.shown ? null : 'the solution';
-  const mac = /Mac/.test(navigator.platform);
   // What the look into the lesson costs is said before it is taken.
   const price = lessonCosts(o) && !o.lesson && !o.shown ? ' <span class="price">(the order then comes back tomorrow)</span>' : '';
-  $('foot').innerHTML = K('submit', o.order.multiline ? (mac ? '⌘ Enter' : 'Ctrl Enter') : 'Enter', 'compile', true)
+  $('foot').innerHTML = K('submit', compileKey, 'compile', true)
     + (next ? K('hint', 'Ctrl H', next) : '') + (lessonOffered(o) ? K('lesson', 'Ctrl L', `the lesson${price}`) : '') + K('away', 'Esc', 'step away');
 }
 
@@ -560,7 +568,7 @@ function lesson() {
     o.view.focus();
     return;
   }
-  if (o.state !== 'typing' || !lessonOffered(o)) return;
+  if (o.state !== 'typing' || o.solved || !lessonOffered(o)) return;
   const skill = /** @type {NonNullable<ReturnType<typeof SKILL.get>>} */ (SKILL.get(o.skill));
   if (!slip.querySelector('.reread')) {
     const given = givenFor(skill.code);
@@ -620,6 +628,14 @@ async function submit() {
   }
   const sum = summarize(parse(r.output, hidden), r.exitCode);
   const missing = r.exitCode === 0 ? missingUses(o.order, typed) : [];
+  if (o.solved) {
+    // Another answer to an order that is done: the compiler says what it thinks, and nothing is counted.
+    o.view.clearMarks();
+    if (r.exitCode !== 0) { verdict(sum.headline, 'bad', sum.details.slice(0, 8)); o.view.mark(sum.line); }
+    else if (missing.length) verdict(`This compiles, but it goes around the task: the order asks you to use ${missing.join(' and ')}.`, 'bad');
+    else verdict('This compiles too, and passes the same check.', 'good');
+    return back();
+  }
   if (r.exitCode === 0 && missing.length === 0) return solved(o);
   o.attempts++;
   if (r.exitCode === 0) verdict(`It compiles, but it goes around the task. The order asks you to use ${missing.join(' and ')}.`, 'bad');
@@ -664,6 +680,7 @@ function solved(o) {
   verdict(line, 'good');
   $('caption').innerHTML = `${result === 'shown' ? 'Done.' : ['Yes!', 'There it is!', 'It holds!', 'Clean!'][danced % 4]}${run >= 2 ? `<span class="run">${run} in a row at the first try</span>` : ''}`;
   o.state = 'done';
+  o.solved = true;
   o.doneAt = performance.now();
   o.view.lock(true);
   o.view.clearMarks();
@@ -678,8 +695,29 @@ function solved(o) {
   big.play(first ? ['reflect', ...moves] : moves);
 }
 
+/**
+ * After an order is solved: the line can be changed and compiled again, as
+ * often as one likes, to see what else the compiler takes. The order is done
+ * and counted; what is tried now changes nothing.
+ */
+function again() {
+  if (!sheet || sheet.kind !== 'order' || sheet.state !== 'done' || performance.now() - sheet.doneAt < 500) return;
+  const o = sheet;
+  o.state = 'typing';
+  for (const code of down) stale.add(code);      // the key that led here types nothing
+  $('sheet').classList.remove('done');
+  $('symbols').hidden = false;
+  $('caption').textContent = '';
+  big.gold = false;
+  big.play([]);
+  verdict('Solved, and counted. Change the line and compile again as often as you like: what you try now counts for nothing.', '');
+  o.view.lock(false);
+  foot();
+  o.view.focus();
+}
+
 function hint() {
-  if (!sheet || sheet.kind !== 'order' || sheet.state !== 'typing') return;
+  if (!sheet || sheet.kind !== 'order' || sheet.state !== 'typing' || sheet.solved) return;
   const o = sheet;
   if (o.hints < o.order.hints.length) o.hints++;
   else o.shown = true;
@@ -703,7 +741,7 @@ function tryIt() {
 
 function stepAway() {
   if (sheet?.kind === 'lesson' && sheet.from === 'wall') { backToWall(); return; }
-  const wasOrder = sheet?.kind === 'order' && sheet.state !== 'done';
+  const wasOrder = sheet?.kind === 'order' && !sheet.solved;
   const why = sheet?.kind === 'order' ? sheet.why : null;
   closeSheet();
   if (greetIfOwed()) return;
@@ -716,7 +754,8 @@ function onward() {
   if (sheet.kind === 'intro') { closeSheet(); return; }
   if (sheet.kind === 'lesson' && sheet.from === 'wall') { backToWall(); return; }
   if (sheet.kind === 'lesson') { openOrder(sheet.skill, 'learn', { rest: [], index: 0, total: 0, firsts: 0 }); return; }
-  if (sheet.state !== 'done' || performance.now() - sheet.doneAt < 500) return;
+  // Done, or done and trying other answers: on to what comes next.
+  if (!sheet.solved || sheet.state === 'reading' || (sheet.state === 'done' && performance.now() - sheet.doneAt < 500)) return;
   const { run, why } = sheet;
   if (run.rest.length) { openOrder(run.rest[0], 'order', { ...run, rest: run.rest.slice(1), index: run.index + 1 }); return; }
   closeSheet();
@@ -1049,7 +1088,9 @@ document.addEventListener('keydown', (e) => {
   down.add(e.code);
   if (mode === 'sheet') {
     const reading = sheet?.kind === 'order' && sheet.state === 'reading';
-    if (e.key === 'Escape') { e.preventDefault(); if (reading) lesson(); else stepAway(); }
+    const trying = sheet?.kind === 'order' && sheet.solved && sheet.state !== 'done';
+    if (e.key === 'Escape') { e.preventDefault(); if (reading) lesson(); else if (trying) onward(); else stepAway(); }
+    else if (sheet?.kind === 'order' && sheet.state === 'done' && e.code === 'KeyE' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); again(); }
     else if (e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'KeyH') { e.preventDefault(); hint(); }
     else if (sheet?.kind === 'order' && e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'KeyL') { e.preventDefault(); if (!e.repeat) lesson(); }
     else if (reading && e.key === 'Enter') { e.preventDefault(); if (!e.repeat) lesson(); }
@@ -1131,7 +1172,7 @@ const ACTS = {
   day: () => { if (mode === 'walk') later(S.DAY); },
   week: () => { if (mode === 'walk') later(7 * S.DAY); },
   ball: throwBall, dog: tryDog,
-  onward, submit, hint, lesson, tryIt, wallLesson: () => wallLesson(), benchGo: () => benchGo(), away: stepAway,
+  onward, submit, hint, lesson, again, tryIt, wallLesson: () => wallLesson(), benchGo: () => benchGo(), away: stepAway,
   closeWall: () => { if (mode === 'wall') closeWall(); },
   save: saveBackup, load: loadBackup, del: deleteStep,
   about: () => { if (mode !== 'sheet' || sheet?.kind === 'intro') openAbout(); },
