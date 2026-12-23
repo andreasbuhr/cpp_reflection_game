@@ -236,6 +236,14 @@ if (phone) {
     expect('trying further records nothing', await page(`JSON.stringify(window.workshop.save.log)`) === logBefore);
     await tap('.k', 'back to the workshop');
     expect('back in the workshop', await page(`document.getElementById('sheet').hidden`) === true);
+    // The tool Theo has now stands on its bench as a small card. The next new tool waits at the same bench.
+    const bench = await page(`(() => {
+    const lit = [...document.querySelectorAll('#scene .glow.on')].map((g) => g.dataset.at);
+    const tiles = [...document.querySelectorAll('#scene .tile')].map((t) => t.dataset.tool + ':' + t.dataset.tier);
+    const tile = document.querySelector('#scene .tile')?.getBoundingClientRect();
+    return { lit, tiles, w: Math.round(tile?.width ?? 0) };
+  })()`);
+    expect('the earned tool stands on the bench, the next new one beside it in outline, and the bench glows', bench.lit.join() === 'bubbles' && bench.tiles.join() === 'reflect-type:1,info-compare:0' && bench.w >= 12, bench);
 
     // The test clock is hidden: its buttons appear after 15 taps on the sign of the counter.
     expect('no test clock before the taps', await page(`!document.querySelector('[data-act=h4]')`) === true);
@@ -397,6 +405,13 @@ try {
   expect('Theo walks', x0 !== x1, { x0, x1 });
   const prompt = await page(`document.getElementById('prompt').textContent`);
   expect('Theo reaches the bubble bench', /bubble bench.*New tool/.test(prompt), prompt);
+  // What is in reach glows: here the new tool, which lies on the bench in outline. Nothing else is lit.
+  const reach = await page(`(() => {
+    const lit = [...document.querySelectorAll('#scene .glow.on')];
+    const tiles = [...document.querySelectorAll('#scene .tile')].map((t) => t.dataset.tool + ':' + t.dataset.tier);
+    return { lit: lit.map((g) => g.dataset.at), seen: lit.length ? Number(getComputedStyle(lit[0]).opacity) : 0, w: lit[0]?.getBoundingClientRect().width ?? 0, tiles };
+  })()`);
+  expect('the bench in reach glows, with the new tool on it', reach.lit.join() === 'bubbles' && reach.seen > 0.5 && reach.w > 40 && reach.tiles.join() === 'reflect-type:0', reach);
   await shot('2-workshop');
   // The old dog lies in his bed beside the counter, where Theo comes in: in view from the start, on a phone too.
   expect('the dog lies asleep in his bed, in view, his ball beside him', await page(`(() => {
@@ -472,6 +487,14 @@ try {
   await press('Escape');
   await sleep(300);
   expect('back in the workshop', await page(`document.getElementById('sheet').hidden`) === true);
+  // The tool Theo has now stands on its bench as a small card. The next new tool waits at the same bench.
+  const bench = await page(`(() => {
+    const lit = [...document.querySelectorAll('#scene .glow.on')].map((g) => g.dataset.at);
+    const tiles = [...document.querySelectorAll('#scene .tile')].map((t) => t.dataset.tool + ':' + t.dataset.tier);
+    const tile = document.querySelector('#scene .tile')?.getBoundingClientRect();
+    return { lit, tiles, w: Math.round(tile?.width ?? 0) };
+  })()`);
+  expect('the earned tool stands on the bench, the next new one beside it in outline, and the bench glows', bench.lit.join() === 'bubbles' && bench.tiles.join() === 'reflect-type:1,info-compare:0' && bench.w >= 12, bench);
   expect('the answer is saved', (await page(`JSON.parse(localStorage.getItem('cpp-reflection-game.save')).log.length`)) === 1);
   // A sitting has an end: after the first tool it offers two more, and is not done yet.
   const sitting = await page(`(() => { const v = window.workshop.look(); return { newLeft: v.newLeft, closed: v.closed, sign: !!document.querySelector('[data-sign="closed"]') }; })()`);

@@ -183,6 +183,55 @@ export function drawCard(s, tokens, tier, ox, oy, k) {
   s.raw('</g>');
 }
 
+/** A tool on a bench: its card in small, 106 x 102 units times this. Five stand side by side on a bench. */
+const TILE = 0.235;
+/** From one tile on a bench to the next. */
+const TILE_STEP = 25.6;
+/** How many tiles stand side by side on a bench. Further ones are stacked on top, like bricks. */
+export const TILE_ROW = 5;
+
+/**
+ * Where the tiles of a bench stand: side by side from the left, each tool at
+ * its own place for good; from the sixth on they are stacked like bricks,
+ * each on two of the row below, so every row is one shorter.
+ * @param {number} x the middle of the bench @param {number} n number of tiles (a bench holds 15)
+ * @returns {{ cx: number, bottom: number }[]} the middle and the lower edge of each tile
+ */
+export function tilePlaces(x, n) {
+  const h = 102 * TILE;
+  return Array.from({ length: n }, (_, i) => {
+    let layer = 0, j = i;
+    while (layer < TILE_ROW - 1 && j >= TILE_ROW - layer) { j -= TILE_ROW - layer; layer++; }
+    return { cx: x + (j - (TILE_ROW - 1 - layer) / 2) * TILE_STEP, bottom: 547.5 - layer * (h + 0.6) };
+  });
+}
+
+/**
+ * One tool as a small tile on a bench: the card of the wall without its hooks
+ * and stars. The rim tells the tier; tier 0 is a tool that waits to be learned.
+ * @param {any} s @param {string} id @param {number} tier @param {number} cx its middle @param {number} bottom its lower edge
+ */
+function drawTile(s, id, tier, cx, bottom) {
+  const t = TIER[tier], k = TILE, w = 106 * k, h = 102 * k, fresh = tier === 0;
+  s.raw(`<g class="tile" data-tool="${id}" data-tier="${tier}">`);
+  s.rrect(cx - w / 2, bottom - h, w, h, 3.2, { fill: t.card ?? '#fffdf6', color: t.rim, width: fresh ? 1.3 : 2.1, dash: fresh ? '2.6 2.2' : undefined, single: true });
+  // The glyphs of the card, in small. Their lines are set by the style sheet (.tile-glyphs), or they would be too thin to see.
+  s.raw(`<g class="tile-glyphs" transform="translate(${(cx - 60 * k).toFixed(2)} ${(bottom - h - 12 * k).toFixed(2)}) scale(${k})"${fresh ? ' opacity="0.45"' : ''}>`);
+  const list = (CARD[id] ?? 'info').split(' '), n = list.length, u = [0, 34, 23, 17][n];
+  const step = n === 1 ? 0 : n === 2 ? 46 : 33;
+  list.forEach((tok, i) => drawToken(s, tok, 60 + (i - (n - 1) / 2) * step, 63, u));
+  s.raw('</g></g>');
+}
+
+/**
+ * The light of what is in reach: it lies behind the tools of a bench, or the
+ * orders on the counter, and is lit by the game while Theo stands there (.glow.on).
+ * @param {any} s @param {string} id of the place @param {number} cx @param {number} cy @param {number} rx @param {number} ry
+ */
+function drawGlow(s, id, cx, cy, rx, ry) {
+  s.raw(`<ellipse class="glow" data-at="${id}" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#reach-light)" stroke="none"/>`);
+}
+
 /**
  * @typedef {object} Scene
  * @property {{ id: string, tier: number }[]} cards     the skills on the wall, in teaching order
@@ -190,7 +239,8 @@ export function drawCard(s, tokens, tier, ox, oy, k) {
  * @property {boolean} [closed]                         the sitting is done: a sign hangs in the window of the door
  * @property {number} orders                            orders on the counter now
  * @property {number} backRoom                          older orders in the back room
- * @property {Record<string, number>} earnedAt          earned skills per place id
+ * @property {Record<string, { id: string, tier: number }[]>} toolsAt  the tools Theo has, per place id, in teaching order
+ * @property {string | null} [newTool]                  id of the new tool that waits at newAt: it lies on that bench
  * @property {boolean} [project]                        a project of the project room is open and not finished: its lamp is on
  */
 
@@ -233,6 +283,9 @@ export function drawWorkshop(scene) {
   s.line(0, FLOOR - 6, WORLD, FLOOR - 6, { width: 2.2 });
   for (let x = 40; x < WORLD; x += 172) s.line(x, FLOOR + 14 + (x % 3) * 9, x + 70, FLOOR + 14 + (x % 3) * 9, { single: true, opacity: 0.25 });
 
+  // The light of what is in reach (drawGlow): warm in the middle, gone at the rim.
+  s.raw('<defs><radialGradient id="reach-light"><stop offset="0" stop-color="#ffc928" stop-opacity="1"/><stop offset="0.5" stop-color="#ffd040" stop-opacity="0.86"/><stop offset="0.78" stop-color="#ffdc66" stop-opacity="0.4"/><stop offset="1" stop-color="#ffe98f" stop-opacity="0"/></radialGradient></defs>');
+
   drawPassage(s, PASSAGE_X, !!scene.project);
   for (const p of PLACES) {
     const x = p.x;
@@ -242,6 +295,8 @@ export function drawWorkshop(scene) {
       s.rect(x - 30, 362, 60, 70, { fill: C.blue, single: true });
       s.line(x, 362, x, 432, { single: true }); s.line(x - 30, 397, x + 30, 397, { single: true });
       s.circle(x + 30, 500, 4.5, { fill: C.brass, single: true });
+      // Orders that can be taken are in reach when Theo stands here.
+      if (scene.orders > 0 || scene.backRoom > 0) drawGlow(s, p.id, x - 10, 520, 100, 54);
       s.rect(x - 66, 548, 132, FLOOR - 6 - 548, { fill: C.wood, width: 2.2 });
       s.rect(x - 74, 536, 148, 14, { fill: C.woodLight, width: 2.2 });
       // the bell
@@ -269,12 +324,17 @@ export function drawWorkshop(scene) {
       // No number here: how much waits is not Theo's worry, and a pile is no welcome.
       if (scene.backRoom > 0) s.text(x, 470, 'more in the back', { size: 13, rot: -2 });
     } else {
-      // a workbench
-      s.rect(x - 56, 548, 112, 13, { fill: C.woodLight, width: 2.2 });
-      s.line(x - 46, 561, x - 50, FLOOR - 6, { width: 3 }); s.line(x + 46, 561, x + 50, FLOOR - 6, { width: 3 });
-      s.line(x - 47, 590, x + 47, 590, { single: true });
-      const done = scene.earnedAt[p.id] ?? 0;
-      for (let i = 0; i < Math.min(done, 5); i++) s.rect(x - 44 + i * 18, 533, 13, 14, { fill: [C.tile, C.sticker, C.stencil, C.machine, C.green][i], single: true, width: 1.3 });
+      // a workbench, and on it the tools of this corner that Theo has, each as its card in small.
+      // A new tool that waits here lies with them, still in outline.
+      const tools = [...(scene.toolsAt[p.id] ?? []), ...(scene.newAt === p.id && scene.newTool ? [{ id: scene.newTool, tier: 0 }] : [])];
+      const places = tilePlaces(x, tools.length);
+      // The light reaches as high as the tiles are stacked.
+      const high = tools.length ? 548 - Math.min(...places.map((q) => q.bottom)) + 102 * TILE : 0;
+      if (tools.length) drawGlow(s, p.id, x, 548 - high / 2, 112, 42 + high / 2);
+      s.rect(x - 66, 548, 132, 13, { fill: C.woodLight, width: 2.2 });
+      s.line(x - 55, 561, x - 59, FLOOR - 6, { width: 3 }); s.line(x + 55, 561, x + 59, FLOOR - 6, { width: 3 });
+      s.line(x - 56, 590, x + 56, 590, { single: true });
+      tools.forEach((tool, i) => drawTile(s, tool.id, tool.tier, places[i].cx, places[i].bottom));
     }
     // the sign: an emblem on a round board, and the name
     s.line(x - 18, 300, x - 16, 336, { single: true }); s.line(x + 18, 300, x + 16, 336, { single: true });

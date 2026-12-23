@@ -316,16 +316,17 @@ function showRoomPrompt() {
 function refresh() {
   if (inRoom()) { refreshRoom(); return; }
   const v = look();
-  /** @type {Record<string, number>} */
-  const earnedAt = {};
-  for (const s of PLAYABLE) if (v.statuses.has(s.id)) earnedAt[s.area] = (earnedAt[s.area] ?? 0) + 1;
+  /** @type {Record<string, { id: string, tier: number }[]>} */
+  const toolsAt = {};
+  for (const s of PLAYABLE) { const st = v.statuses.get(s.id); if (st) (toolsAt[s.area] ??= []).push({ id: s.id, tier: st.tier }); }
   const scene = {
     cards: PLAYABLE.map((s) => ({ id: s.id, tier: v.statuses.get(s.id)?.tier ?? 0 })),
     newAt: v.offer && v.queue.set.length === 0 ? v.offer.area : null,
+    newTool: v.offer && v.queue.set.length === 0 ? v.offer.id : null,
     closed: v.closed,
     orders: v.queue.set.length,
     backRoom: v.queue.backRoom.length,
-    earnedAt,
+    toolsAt,
     project: Object.values(projectStates()).some((st) => st === 'new' || st === 'begun'),
   };
   $('scene').innerHTML = drawWorkshop(scene);
@@ -345,7 +346,17 @@ function refresh() {
 /** How often "back in ..." reads. @param {number} ms */
 const backIn = (ms) => (ms <= 0 ? 'now' : `in ${S.inWords(ms)}`);
 
+/**
+ * What is in reach glows: the tools of the bench Theo stands at, the orders at the counter.
+ * Somebody who walks past sees where a key would do something, before reading the line at the bottom.
+ */
+function showReach() {
+  const here = inRoom() ? null : placeAt(theoX)?.id ?? null;
+  for (const g of $('scene').querySelectorAll('.glow')) g.classList.toggle('on', /** @type {SVGElement} */ (g).dataset.at === here);
+}
+
 function showPrompt() {
+  showReach();
   if (inRoom()) { showRoomPrompt(); return; }
   // The dog waits with his ball: that comes first, it does not take long.
   if (dog.wants) { $('prompt').innerHTML = `The dog has brought you his ball. ${K('ball', 'B', 'throw it', true)}`; return; }

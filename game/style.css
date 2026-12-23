@@ -91,6 +91,12 @@ kbd {
 .bounce { animation: bounce 1s ease-in-out infinite; }
 @keyframes bounce { 50% { transform: translateY(-9px); } }
 .slip-wait { animation: wait 1.6s ease-in-out infinite; }
+/* The tools on a bench are the cards of the wall in small: their lines get one width that can still be seen. */
+.tile-glyphs * { stroke-width: 3.6px; }
+/* What is in reach glows: a light behind the tools of the bench Theo stands at, or behind the orders at the counter. */
+.glow { opacity: 0; transition: opacity .2s ease-out; pointer-events: none; }
+.glow.on { opacity: 1; animation: glow 1.7s ease-in-out .2s infinite; }
+@keyframes glow { 50% { opacity: .62; } }
 @keyframes wait { 50% { transform: translateY(-2.5px); } }
 
 /* ---- the sheet: Theo on the left, the order or lesson on the right ---- */
@@ -254,7 +260,7 @@ kbd {
 #sheet.project .slip [hidden] { display: none; }
 #sheet.project .verdict, #sheet.project .tests, #sheet.project .details, #sheet.project #words, #sheet.project #sample { scroll-margin-bottom: 4em; }
 
-@media (prefers-reduced-motion: reduce) { .bounce, .slip-wait, #toast { animation: none; } #stage, #board, #title { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .bounce, .slip-wait, #toast, .glow.on { animation: none; } #stage, #board, #title { transition: none; } }
 
 /* ---- a phone, held upright: the tool wall, below it the part of the workshop
    around Theo, below that what he can do. The sheet takes the whole screen. ---- */

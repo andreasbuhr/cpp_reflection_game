@@ -11,7 +11,9 @@ Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
 - **The workshop**, seen from the front. It is one long room, about twice as
   wide as the screen: the view follows Theo, and the tool wall stays in
   place. A sign at the edge points to a new tool or to waiting orders that
-  are out of sight. Theo walks left and right, and gets faster on a long way. At a bench
+  are out of sight. Theo walks left and right, and gets faster on a long way. The tools
+  he has stand on their benches as small cards, stacked from the sixth on, and
+  the bench or counter in reach glows when there is something to do there. At a bench
   he learns a new tool: a short lesson, then a first order. At the counter he
   serves the orders that are due.
 - **The project room**, to the left of the counter, through a dark passage.

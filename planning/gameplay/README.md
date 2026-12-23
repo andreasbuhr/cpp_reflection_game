@@ -256,6 +256,16 @@ A tier says how long a gap the player has bridged from memory.
   They are listed in the [curriculum](../curriculum/README.md).
 - **Each skill has a place.** The workshop has 14 corners, one per subject.
   A skill can be learned when the skills it builds on are earned.
+- **The tools Theo has stand on their bench.** Each is its card from the wall
+  in small, with the rim of its tier. Five stand side by side; further ones
+  are stacked on them like bricks. A new tool that waits lies with them, in
+  outline. So a bench shows what can be practised there.
+- **What is in reach glows.** While Theo stands at a bench where a key does
+  something (a new tool to learn, tools to practise), a warm light lies behind
+  its tools. The same at the counter while orders can be taken. Where nothing
+  can be done, nothing glows. Somebody who walks past sees the place before
+  reading the line at the bottom. This came from a first play test: the
+  player walked past the bench before finding the Enter prompt.
 - **The game proposes the next skill.** The order aims at an early first
   program and then at breadth, so it moves between the corners.
 - **One to three new tools per sitting** are offered after the orders: as
