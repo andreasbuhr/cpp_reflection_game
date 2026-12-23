@@ -40,72 +40,93 @@ const CTX = 'constexpr auto ctx = std::meta::access_context::unchecked();';
 /** @type {Project[]} */
 export const PROJECTS = [
   {
-    id: 'order-check', after: 10, title: 'The order check', short: 'Order check', job: 'Validation messages', thing: 'stamp',
+    id: 'label-maker', after: 10, title: 'The label maker', short: 'Label maker', job: 'Command line options', thing: 'labels',
     task: [
-      'Customers send orders, and some of them are nonsense. Write `check`: it returns a message about the first thing that is wrong with an order, and an empty text if the order is fine.',
-      'The rules, in this order:',
-      '- `quantity` must be positive: `quantity must be positive`',
-      '- `width_mm` must be positive: `width_mm must be positive`',
-      '- `length_mm` must not be less than `width_mm`: `length_mm must not be less than width_mm`',
-      '- `wood` must not be `Wood::unknown`: `wood must not be unknown`',
-      'Take every name in a message from the code itself, with `identifier_of`, and not from a text that you type. Then a field that is renamed one day can never leave a message behind that still names the old one.',
+      'The saw is started from the command line, and its options are the members of `Settings`. Write `flag`: it takes the reflection of a member and returns the name of its option. Then an option can never be called something else than its member, whoever renames one or adds one.',
+      'The rules:',
+      '- Two hyphens, then the name of the member: `depth` gives `--depth`',
+      '- An underscore becomes a hyphen: `max_retries` gives `--max-retries`',
+      '- An underscore at the end is left out: `default_` gives `--default`',
+      '- Two options also have a short form, which comes first: `Settings::verbose` gives `-v, --verbose`, and `Settings::help` gives `-h, --help`. Only these two members: a member of another class that happens to be called `verbose` has no short form.',
+      '`flag` works for the members of any class, not only for those of `Settings`.',
     ],
     includes: ['<string>', '<string_view>'],
-    given: String.raw`enum class Wood { unknown, oak, pine, beech };
-struct Order {
-  int quantity;
-  int width_mm;
-  int length_mm;
-  Wood wood;
+    given: String.raw`struct Settings {
+  bool verbose = false;
+  bool help = false;
+  bool dry_run = false;
+  int max_retries = 3;
+  std::string log_file;
 };
 `,
     behind: '',
-    start: String.raw`constexpr std::string check(const Order& order) {
-  return "";
+    start: String.raw`consteval std::string flag(std::meta::info member) {
+  return "--";
 }
 `,
-    shown: String.raw`static_assert(check({2, 300, 200, Wood::oak}) == "length_mm must not be less than width_mm");`,
+    shown: String.raw`static_assert(flag(^^Settings::max_retries) == "--max-retries");`,
     tests: [
-      { name: 'an order that is fine', code: String.raw`static_assert(check({2, 300, 1200, Wood::oak}) == "");
-static_assert(check({1, 1, 2, Wood::beech}) == "");` },
-      { name: 'a quantity of zero', code: String.raw`static_assert(check({0, 300, 1200, Wood::oak}) == "quantity must be positive");` },
-      { name: 'a negative width', code: String.raw`static_assert(check({3, -5, 1200, Wood::pine}) == "width_mm must be positive");` },
-      { name: 'a length equal to the width', code: String.raw`static_assert(check({3, 400, 400, Wood::pine}) == "");` },
-      { name: 'wood that is unknown', code: String.raw`static_assert(check({2, 300, 1200, Wood::unknown}) == "wood must not be unknown");` },
-      { name: 'two things wrong: the first rule wins', code: String.raw`static_assert(check({0, 300, 200, Wood::unknown}) == "quantity must be positive");
-static_assert(check({1, 0, -4, Wood::unknown}) == "width_mm must be positive");
-static_assert(check({1, 9, 4, Wood::unknown}) == "length_mm must not be less than width_mm");` },
+      { name: 'a name of one word', code: String.raw`namespace t1 { struct Cut { int depth; }; }
+static_assert(flag(^^t1::Cut::depth) == "--depth");` },
+      { name: 'several underscores', code: String.raw`namespace t2 { struct Job { int max_retry_count; }; }
+static_assert(flag(^^t2::Job::max_retry_count) == "--max-retry-count");
+static_assert(flag(^^Settings::log_file) == "--log-file");
+static_assert(flag(^^Settings::dry_run) == "--dry-run");` },
+      { name: 'a digit in the name', code: String.raw`namespace t3 { struct Text { bool utf8_mode; int level2; }; }
+static_assert(flag(^^t3::Text::utf8_mode) == "--utf8-mode");
+static_assert(flag(^^t3::Text::level2) == "--level2");` },
+      { name: 'an underscore at the end', code: String.raw`namespace t4 { struct Print { int default_; bool class_name_; }; }
+static_assert(flag(^^t4::Print::default_) == "--default");
+static_assert(flag(^^t4::Print::class_name_) == "--class-name");` },
+      { name: 'the two short forms', code: String.raw`static_assert(flag(^^Settings::verbose) == "-v, --verbose");
+static_assert(flag(^^Settings::help) == "-h, --help");` },
+      { name: 'a member called verbose in another class', code: String.raw`namespace t6 { struct Other { bool verbose; bool help; }; }
+static_assert(flag(^^t6::Other::verbose) == "--verbose");
+static_assert(flag(^^t6::Other::help) == "--help");` },
     ],
     uses: ['identifier_of'],
-    solution: String.raw`constexpr std::string name(std::string_view text) { return std::string(text); }
-
-constexpr std::string check(const Order& order) {
-  if (order.quantity <= 0) return name(identifier_of(^^Order::quantity)) + " must be positive";
-  if (order.width_mm <= 0) return name(identifier_of(^^Order::width_mm)) + " must be positive";
-  if (order.length_mm < order.width_mm)
-    return name(identifier_of(^^Order::length_mm)) + " must not be less than " + name(identifier_of(^^Order::width_mm));
-  if (order.wood == Wood::unknown)
-    return name(identifier_of(^^Order::wood)) + " must not be " + name(identifier_of(^^Wood::unknown));
-  return "";
+    solution: String.raw`consteval std::string flag(std::meta::info member) {
+  std::string_view name = identifier_of(member);
+  while (name.ends_with('_')) name.remove_suffix(1);
+  std::string out = "--";
+  for (char c : name) out += c == '_' ? '-' : c;
+  if (member == ^^Settings::verbose) return "-v, " + out;
+  if (member == ^^Settings::help) return "-h, " + out;
+  return out;
 }
 `,
     wrong: [
-      { why: 'the rules in another order', fails: ['two things wrong: the first rule wins'], code: String.raw`constexpr std::string name(std::string_view text) { return std::string(text); }
-constexpr std::string check(const Order& order) {
-  if (order.wood == Wood::unknown) return name(identifier_of(^^Order::wood)) + " must not be " + name(identifier_of(^^Wood::unknown));
-  if (order.length_mm < order.width_mm) return name(identifier_of(^^Order::length_mm)) + " must not be less than " + name(identifier_of(^^Order::width_mm));
-  if (order.quantity <= 0) return name(identifier_of(^^Order::quantity)) + " must be positive";
-  if (order.width_mm <= 0) return name(identifier_of(^^Order::width_mm)) + " must be positive";
-  return "";
+      { why: 'the underscores stay', fails: ['the test you can see', 'several underscores', 'a digit in the name', 'an underscore at the end'], code: String.raw`consteval std::string flag(std::meta::info member) {
+  std::string out = "--" + std::string(identifier_of(member));
+  if (member == ^^Settings::verbose) return "-v, " + out;
+  if (member == ^^Settings::help) return "-h, " + out;
+  return out;
 }
 ` },
-      { why: 'length must be greater, not only not less', fails: ['a length equal to the width'], code: String.raw`constexpr std::string name(std::string_view text) { return std::string(text); }
-constexpr std::string check(const Order& order) {
-  if (order.quantity <= 0) return name(identifier_of(^^Order::quantity)) + " must be positive";
-  if (order.width_mm <= 0) return name(identifier_of(^^Order::width_mm)) + " must be positive";
-  if (order.length_mm <= order.width_mm) return name(identifier_of(^^Order::length_mm)) + " must not be less than " + name(identifier_of(^^Order::width_mm));
-  if (order.wood == Wood::unknown) return name(identifier_of(^^Order::wood)) + " must not be " + name(identifier_of(^^Wood::unknown));
-  return "";
+      { why: 'the underscore at the end becomes a hyphen', fails: ['an underscore at the end'], code: String.raw`consteval std::string flag(std::meta::info member) {
+  std::string out = "--";
+  for (char c : identifier_of(member)) out += c == '_' ? '-' : c;
+  if (member == ^^Settings::verbose) return "-v, " + out;
+  if (member == ^^Settings::help) return "-h, " + out;
+  return out;
+}
+` },
+      { why: 'the short form by the name, not by the member', fails: ['a member called verbose in another class'], code: String.raw`consteval std::string flag(std::meta::info member) {
+  std::string_view name = identifier_of(member);
+  while (name.ends_with('_')) name.remove_suffix(1);
+  std::string out = "--";
+  for (char c : name) out += c == '_' ? '-' : c;
+  if (name == "verbose") return "-v, " + out;
+  if (name == "help") return "-h, " + out;
+  return out;
+}
+` },
+      { why: 'no short forms', fails: ['the two short forms'], code: String.raw`consteval std::string flag(std::meta::info member) {
+  std::string_view name = identifier_of(member);
+  while (name.ends_with('_')) name.remove_suffix(1);
+  std::string out = "--";
+  for (char c : name) out += c == '_' ? '-' : c;
+  return out;
 }
 ` },
     ],

@@ -40,7 +40,7 @@ Each project stands on a trestle, under a sign.
 
 | Project | The thing |
 |---|---|
-| Validation messages | a clipboard with three lines and a rubber stamp; finished, the lines are ticked |
+| Command line options | a label maker: a small machine with a roll of tape and a strip of labels coming out; finished, the strip is printed and a label lies beside it |
 | A log line for any class | an open book on a slanted stand, and a pen |
 | Serialization and deserialization | a crate with its lid open, things in it, a label |
 | A command dispatcher | a panel with six sockets, a lever and two lamps; finished, two cables are plugged |

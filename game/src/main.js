@@ -180,9 +180,11 @@ function go(to) {
     scene = to;
     switching = false;
     $('app').classList.toggle('room', to === 'room');
+    document.documentElement.classList.toggle('room', to === 'room');   // on a phone the page shows around the game
     $('app').classList.remove('fading');
     $('title').innerHTML = TITLES[to];
     $('stage').setAttribute('aria-label', to === 'room' ? 'The project room' : 'The workshop');
+    $('board').setAttribute('aria-label', to === 'room' ? 'The wall of the project room' : 'Your tool wall');
     // The dog and the mouse live in the workshop.
     for (const id of ['dog-layers', 'mouse']) $(id).style.display = to === 'room' ? 'none' : '';
     mouse.stop();
@@ -223,11 +225,11 @@ function showRoomPrompt() {
   const tools = look().statuses.size;
   const stand = standAt(theoX);
   const p = stand ? PROJECT.get(stand.id) : undefined;
-  const have = `You have ${tools === 1 ? 'one tool' : `${tools} tools`}.`;
+  const have = tools ? `You have ${tools === 1 ? 'one tool' : `${tools} tools`}.` : 'You have none yet.';
   let html;
   if (!p) {
     if (theoX >= DOORWAY) html = `<b>The doorway.</b> The workshop is to the right. ${K('leave', 'D', 'go back', true)}`;
-    else if (tools < PROJECTS[0].after) html = `<b>The project room.</b> The first project opens when you have ${PROJECTS[0].after} tools. ${have} ${WALK}`;
+    else if (tools < PROJECTS[0].after) html = `<b>The project room.</b> The first project opens when you have ${PROJECTS[0].after} tools. ${have} <span class="keys-only"><kbd>A</kbd> <kbd>D</kbd> walk</span>`;
     else html = `<b>The project room.</b> What you write here stays exactly as you leave it, and counts for nothing in the workshop. ${WALK.replace('Tap there.', 'Tap a project.')}`;
   } else {
     const state = stateOf(p, tools, save.projects[p.id]);
@@ -957,7 +959,8 @@ function openProject(id) {
   sheet = { kind: 'project', project: p, view, state: 'typing', sample: false, finished: false };
   verdict(kept?.done ? 'Finished. You can still change it and test it again: finished stays finished.' : '', '');
   foot();
-  view.focus();
+  // On a phone the keyboard would cover the task before it is read: there it comes when the code is tapped.
+  if (!touch) view.focus();
 }
 
 /** Set while a change waits to be written to the browser's storage. */
@@ -1018,7 +1021,7 @@ async function submitProject() {
   if (r.failed || r.exitCode < 0) {
     showTests(null);
     verdict(/took too long/.test(r.output) ? r.output.trim() : 'The compiler could not be loaded. Check the connection, then compile again.', 'bad', /took too long/.test(r.output) ? [] : [r.output.trim()]);
-    o.view.focus();
+    if (!touch) o.view.focus();
     showResult();
     return;
   }
@@ -1036,7 +1039,7 @@ async function submitProject() {
   }
   $('caption').textContent = 'Not yet.';
   big.play(['notYet'], () => { if (sheet === o && o.state === 'typing') $('caption').textContent = ''; });
-  o.view.focus();
+  if (!touch) o.view.focus();
   showResult();
 }
 
@@ -1062,7 +1065,7 @@ function projectPassed(o, tests) {
   big.play(danceMoves(first ? 'gold' : 'move', danced++));
   // On a phone the keyboard goes away the first time, and Theo gets the room to dance.
   if (first && touch) { $('sheet').classList.add('done'); o.view.area.blur(); $('sheet').scrollTo({ top: 0, behavior: 'smooth' }); }
-  else o.view.focus();
+  else if (!touch) o.view.focus();
 }
 
 /** After a project is finished: one way to do it, to compare with one's own. */

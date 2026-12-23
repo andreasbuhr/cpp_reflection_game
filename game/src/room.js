@@ -46,19 +46,23 @@ const look = (state) => (fill, more = {}) => (state === 'new' ? { color: PLAN, d
  * @type {Record<string, (s: any, x: number, st: ReturnType<typeof look>, state: string) => void>}
  */
 const THINGS = {
-  // The order check: a clipboard with ticked lines, and a rubber stamp.
-  stamp(s, x, st, state) {
-    s.rect(x - 46, 468, 54, 76, st(C.paper, { width: 2 }));
-    s.rect(x - 30, 461, 22, 11, st(C.metal));
-    for (let i = 0; i < 3; i++) {
-      const y = 490 + i * 17;
-      s.line(x - 26, y, x - 2, y, { ...st(''), fill: undefined, single: true, width: 1.2 });
-      if (state === 'done') { s.line(x - 40, y - 1, x - 36, y + 4, { color: '#2f7d3b', width: 2.2, single: true }); s.line(x - 36, y + 4, x - 30, y - 6, { color: '#2f7d3b', width: 2.2, single: true }); }
-      else s.rect(x - 40, y - 4, 8, 8, { ...st(''), fill: undefined, single: true, width: 1.1 });
+  // The label maker: a small machine with a roll of tape, and a strip of labels coming out of it.
+  labels(s, x, st, state) {
+    s.circle(x - 16, 482, 17, st(C.woodLight, { width: 2 }));
+    s.circle(x - 16, 482, 5, st(C.paper, { single: true }));
+    s.rrect(x - 48, 496, 64, 48, 7, st(C.machine, { width: 2 }));
+    s.rect(x - 39, 504, 34, 13, st(C.paper, { single: true }));
+    for (let i = 0; i < 3; i++) s.circle(x - 33 + i * 14, 531, 3.8, st([C.red, C.gold, C.green][i], { single: true }));
+    s.poly([[x + 16, 514], [x + 60, 501], [x + 63, 516], [x + 16, 530]], st(C.note, { width: 1.8 }));
+    if (state === 'done') s.text(x + 39, 516, '--cut', { size: 11, rot: -16 });
+    else if (state === 'begun') s.line(x + 26, 520, x + 50, 513, { single: true, width: 1, opacity: 0.35 });
+    if (state === 'done') {
+      // labels that are already made
+      s.raw(`<g transform="rotate(-9 ${x + 40} ${TOP - 8})">`);
+      s.rect(x + 22, TOP - 15, 38, 12, { fill: C.note, single: true, width: 1.2 });
+      s.line(x + 27, TOP - 9, x + 54, TOP - 9, { single: true, width: 1, opacity: 0.6 });
+      s.raw('</g>');
     }
-    s.rect(x + 14, 528, 38, 16, st(C.wood, { width: 2 }));
-    s.rect(x + 26, 506, 14, 22, st(C.woodLight));
-    s.circle(x + 33, 498, 11, st(C.red));
   },
   // The log book: an open book on a slanted stand, and a pen.
   book(s, x, st, state) {

@@ -44,6 +44,18 @@ test('every project is a function to write, a test to see and tests that are not
   }
 });
 
+test('no project can be written without reflection', () => {
+  // The function to write takes a reflection, or is a template over any class or namespace:
+  // then there is no way to it that goes around the tools.
+  for (const p of PROJECTS) {
+    assert.match(p.start, /std::meta::info|template\s*</, `${p.id}: the function works on what it is given, whatever that is`);
+    assert.match(p.solution, /\^\^|_of\(/, `${p.id}: the sample solution reflects`);
+  }
+  // The first project: its tests give it members of classes that it has never seen.
+  assert.match(first.start, /^consteval std::string flag\(std::meta::info member\)/);
+  assert.ok(first.tests.filter((t) => /namespace t\d/.test(t.code)).length >= 4);
+});
+
 test('a project opens with enough tools, and what is finished stays finished', () => {
   for (const p of PROJECTS) {
     assert.equal(isOpen(p, p.after - 1), false);
@@ -102,9 +114,9 @@ test('a test that fails is named; of one that is not shown, nothing more is told
   const out = [
     'puzzle.cpp: At global scope:',
     error(shown, 'static assertion failed'),
-    "  \u2022 the comparison reduces to '(\"\" == \"length_mm must not be less than width_mm\")'",
+    "  \u2022 the comparison reduces to '(\"--\" == \"--max-retries\")'",
     error(TEST_BASE + 2 * TEST_STEP, 'static assertion failed'),
-    "  \u2022 the comparison reduces to '(\"\" == \"width_mm must be positive\")'",
+    "  \u2022 the comparison reduces to '(\"--\" == \"--utf8-mode\")'",
     error(TEST_BASE + 5 * TEST_STEP + 1, 'static assertion failed'),
   ].join('\n');
   const j = judge(p, p.start, out, 1);
@@ -121,7 +133,7 @@ test('a test that fails is named; of one that is not shown, nothing more is told
 test('code that does not compile by itself is reported with its line, not as failed tests', () => {
   const p = first, given = lineCount(p.given);
   const out = [
-    "puzzle.cpp: In function 'constexpr std::string check(const Order&)':",
+    "puzzle.cpp: In function 'consteval std::string flag(std::meta::info)':",
     error(given + 2, "'tru' was not declared in this scope"),
     error(given + 3, "expected ';' before '}' token"),
   ].join('\n');
@@ -132,7 +144,7 @@ test('code that does not compile by itself is reported with its line, not as fai
   assert.equal(j.broken?.headline, "'tru' was not declared in this scope.");
   assert.equal(j.broken?.details.length, 1);
   // A brace that is never closed is found at the end of everything, among the tests: it is still the code's fault.
-  const open = judge(p, 'constexpr std::string check(const Order& order) {', error(TEST_BASE + 5 * TEST_STEP + 3, "expected '}' at end of input"), 1);
+  const open = judge(p, 'consteval std::string flag(std::meta::info member) {', error(TEST_BASE + 5 * TEST_STEP + 3, "expected '}' at end of input"), 1);
   assert.ok(open.broken, 'an unclosed brace is not a failed test');
   assert.equal(open.broken?.line, null);
   // The compiler stops and says nothing that can be read.
@@ -145,7 +157,7 @@ test('an error inside the code that a hidden test brought about is told with its
   const p = first, given = lineCount(p.given), at = TEST_BASE + TEST_STEP;
   const out = [
     error(at, 'non-constant condition for static assertion'),
-    `puzzle.cpp:${at}:27:   in 'constexpr' expansion of 'check(Order{0, 300, 1200, Wood::oak})'`,
+    `puzzle.cpp:${at}:27:   in 'constexpr' expansion of 'flag(^^t2::Job::max_retry_count)'`,
     error(given + 2, "uncaught exception of type 'std::meta::exception'; 'what()': 'reflection does not have an identifier'"),
   ].join('\n');
   const j = judge(p, p.start, out, 1);
@@ -158,12 +170,12 @@ test('an error inside the code that a hidden test brought about is told with its
 test('a solution that goes around the task does not pass', () => {
   const p = first;
   assert.deepEqual(p.uses, ['identifier_of']);
-  const typed = 'constexpr std::string check(const Order& order) { return "quantity must be positive"; }';
+  const typed = 'consteval std::string flag(std::meta::info member) { return "--max-retries"; }';
   const j = judge(p, typed, '', 0);
   assert.equal(j.passed, false);
   assert.deepEqual(j.missing, ['identifier_of']);
   assert.ok(j.tests.every((t) => t.ok), 'the tests themselves hold');
-  assert.deepEqual(judge(p, 'identifier_of ( ^^Order::quantity )', '', 0).missing, [], 'spaces do not matter');
+  assert.deepEqual(judge(p, 'identifier_of ( member )', '', 0).missing, [], 'spaces do not matter');
 });
 
 test('the room: six stands, a doorway to the right of them, and no tool on the wall', () => {

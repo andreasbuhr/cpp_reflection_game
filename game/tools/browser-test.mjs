@@ -279,15 +279,17 @@ if (phone) {
     await tap('#board');
     await sleep(200);
     expect('there is no tool wall to open in the room', await page(`document.getElementById('wall').hidden`) === true);
-    await page(`(window.workshop.project('order-check'), true)`);
+    expect('the page around the game is dark too', await page(`getComputedStyle(document.body).backgroundColor`) === 'rgb(56, 53, 65)', await page(`getComputedStyle(document.body).backgroundColor`));
+    await page(`(window.workshop.project('label-maker'), true)`);
     await sleep(300);
+    expect('a project opens without the keyboard: the task is read first', await page(`document.activeElement !== document.querySelector('.gap textarea')`) === true);
     await fits('project');
     await tap('.gap textarea');
     await page(`(() => { const a = document.querySelector('.gap textarea'); a.setSelectionRange(a.value.length, a.value.length); return true; })()`);
     await type(' // mine');
     await sleep(600);
     const mine = await page(`document.querySelector('.gap textarea').value`);
-    expect('what is typed is kept at once', /\/\/ mine$/.test(mine) && await page(`JSON.parse(localStorage.getItem('cpp-reflection-game.save')).projects['order-check'].code`) === mine, mine);
+    expect('what is typed is kept at once', /\/\/ mine$/.test(mine) && await page(`JSON.parse(localStorage.getItem('cpp-reflection-game.save')).projects['label-maker'].code`) === mine, mine);
     await tap('.k', 'compile and test');
     await until(`!document.getElementById('tests').hidden`, 'the tests of the project to be run', 40000);
     expect('seven tests, the one that can be seen first, and it does not hold yet', await page(`(() => { const l = [...document.querySelectorAll('#tests li')]; return l.length === 7 && l[0].className === 'fails' && l.filter((x) => x.querySelector('.unseen')).length === 6; })()`) === true, await page(`document.getElementById('tests').textContent`));
@@ -296,8 +298,8 @@ if (phone) {
     await fits('project with its tests');
     await tap('.k', 'back to the room');
     await sleep(300);
-    expect('the project is begun, not finished', await page(`window.workshop.save.projects['order-check'].done === null && document.getElementById('sheet').hidden`) === true);
-    await page(`(window.workshop.project('order-check'), true)`);
+    expect('the project is begun, not finished', await page(`window.workshop.save.projects['label-maker'].done === null && document.getElementById('sheet').hidden`) === true);
+    await page(`(window.workshop.project('label-maker'), true)`);
     await sleep(200);
     expect('the code is there exactly as it was left', await page(`document.querySelector('.gap textarea').value`) === mine);
     await tap('.k', 'back to the room');
@@ -307,6 +309,7 @@ if (phone) {
     await sleep(600);
     expect('the workshop is back, with its tools and its dog', await page(`!document.getElementById('app').classList.contains('room') && document.querySelectorAll('#wall-art .hang').length > 0 && document.getElementById('dog-layers').style.display === ''`) === true);
     await fits('back in the workshop');
+    expect('and the page is light again', await page(`getComputedStyle(document.body).backgroundColor`) !== 'rgb(56, 53, 65)');
   } catch (e) {
     report.stopped = String(e);
     failed = true;
@@ -509,15 +512,15 @@ try {
   expect('a project under its dust sheet does not open', await page(`document.getElementById('sheet').hidden`) === true);
 
   // A project (opened by hand here: the play-through has too few tools).
-  await page(`(window.workshop.project('order-check'), true)`);
+  await page(`(window.workshop.project('label-maker'), true)`);
   await sleep(300);
-  const project = await page(`import('./src/projects.js').then((m) => { const p = m.PROJECT.get('order-check'); return { start: p.start, solution: p.solution, tests: p.tests.length + 1 }; })`);
+  const project = await page(`import('./src/projects.js').then((m) => { const p = m.PROJECT.get('label-maker'); return { start: p.start, solution: p.solution, tests: p.tests.length + 1 }; })`);
   expect('the project opens with its starting text', await page(`document.querySelector('.gap textarea').value`) === project.start);
   await chord('Control', KEY.Enter);
   await until(`!document.getElementById('tests').hidden`, 'the tests of the project to be run', 40000);
   expect('the tests are listed, the one that can be seen first; it does not hold yet', await page(`(() => { const l = [...document.querySelectorAll('#tests li')]; return l.length === ${project.tests} && l[0].className === 'fails' && !l[0].querySelector('.unseen') && l.filter((x) => x.querySelector('.unseen')).length === ${project.tests} - 1; })()`) === true, await page(`document.getElementById('tests').textContent`));
   expect('of a test that is not shown only the name is told', await page(`[...document.querySelectorAll('#tests li')].filter((x) => x.querySelector('.unseen')).every((x) => !x.querySelector('.notes'))`) === true);
-  expect('nothing is finished', await page(`window.workshop.save.projects['order-check']?.done ?? null`) === null);
+  expect('nothing is finished', await page(`window.workshop.save.projects['label-maker']?.done ?? null`) === null);
   // The starting text goes, and the sample solution is typed, line by line. A new line keeps the indentation of the one before.
   await act([...project.start].flatMap(() => [{ type: 'keyDown', value: KEY.Backspace }, { type: 'keyUp', value: KEY.Backspace }]));
   const lines = project.solution.split('\n').map((l) => l.trim());
@@ -525,11 +528,11 @@ try {
   await sleep(700);
   const written = await page(`document.querySelector('.gap textarea').value`);
   expect('the code is typed as it is', written === lines.join('\n'), written);
-  expect('and kept with every change', await page(`JSON.parse(localStorage.getItem('cpp-reflection-game.save')).projects['order-check'].code`) === written);
+  expect('and kept with every change', await page(`JSON.parse(localStorage.getItem('cpp-reflection-game.save')).projects['label-maker'].code`) === written);
   await chord('Control', KEY.Enter);
   await until(`document.getElementById('verdict').classList.contains('good')`, 'every test of the project to hold', 40000);
   report['verdict of the project'] = await page(`document.getElementById('verdict').textContent`);
-  expect('every test holds, and the project is finished', await page(`[...document.querySelectorAll('#tests li')].every((x) => x.className === 'holds') && window.workshop.save.projects['order-check'].done > 0`) === true);
+  expect('every test holds, and the project is finished', await page(`[...document.querySelectorAll('#tests li')].every((x) => x.className === 'holds') && window.workshop.save.projects['label-maker'].done > 0`) === true);
   expect('the sheet stays open: the code can be changed further', await page(`window.workshop.sheet?.kind === 'project' && !document.querySelector('.gap textarea').readOnly`) === true);
   await sleep(900);
   await shot('10-project-finished');
@@ -540,11 +543,11 @@ try {
   await sleep(600);
   await press('Escape');
   await sleep(300);
-  expect('Esc leads back to the room, and the project stands there finished', await page(`document.getElementById('sheet').hidden && document.querySelector('[data-stand=order-check]').dataset.state`) === 'done');
-  await page(`(window.workshop.project('order-check'), true)`);
+  expect('Esc leads back to the room, and the project stands there finished', await page(`document.getElementById('sheet').hidden && document.querySelector('[data-stand=label-maker]').dataset.state`) === 'done');
+  await page(`(window.workshop.project('label-maker'), true)`);
   await sleep(200);
   expect('the code is there exactly as it was left', await page(`document.querySelector('.gap textarea').value`) === written + ' ');
-  expect('a change after the end leaves it finished', await page(`window.workshop.save.projects['order-check'].done > 0`) === true);
+  expect('a change after the end leaves it finished', await page(`window.workshop.save.projects['label-maker'].done > 0`) === true);
   await press('Escape');
   expect('the room wrote nothing to the answers', await page(`JSON.stringify([window.workshop.save.log, window.workshop.save.attempts ?? null])`) === answers);
   await act([{ type: 'keyDown', value: KEY.Right }]);
@@ -552,7 +555,7 @@ try {
   await act([{ type: 'keyUp', value: KEY.Right }]);
   await sleep(600);
   expect('the workshop is back, with its tools and its dog', await page(`!document.getElementById('app').classList.contains('room') && document.querySelectorAll('#wall-art .hang').length > 0 && document.getElementById('dog-layers').style.display === ''`) === true);
-  expect('Theo stands at the passage, and the room is not lost', /^The passage|walk|counter/i.test(await page(`document.getElementById('prompt').textContent`)) && await page(`window.workshop.save.projects['order-check'].code`) === written + ' ');
+  expect('Theo stands at the passage, and the room is not lost', /^The passage|walk|counter/i.test(await page(`document.getElementById('prompt').textContent`)) && await page(`window.workshop.save.projects['label-maker'].code`) === written + ' ');
   await shot('11-back-in-the-workshop');
 
   // Offline: is everything kept?

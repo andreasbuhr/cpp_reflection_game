@@ -17,7 +17,8 @@ Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
 - **The project room**, to the left of the counter, through a dark passage.
   Theo walks on to the left and the scene changes: a darker room, a little
   untidy, without the tool wall, the dog and the mouse. Six projects stand
-  there, each a function of up to 20 lines to write: validation messages, a
+  there, each a function of up to 20 lines to write, and none that could be
+  written without reflection: names of command line options, a
   log line for any class, serialization and deserialization, a command
   dispatcher, a database table, a small test runner. The first opens with 10
   tools, the next with 20, and so on to 60; each needs only the tools Theo

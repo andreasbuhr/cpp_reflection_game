@@ -241,7 +241,7 @@ of the kind a programmer meets in everyday work:
 
 | Opens with | Project | The function |
 |---|---|---|
-| 10 tools | Validation messages | `check(order)`: the first rule an order breaks, the names taken from the code |
+| 10 tools | Command line options | `flag(member)`: the option name of a member from its reflection, `--max-retries`; two members get a short form, told apart by which member it is and not by its name |
 | 20 tools | A log line for any class | `to_text(value)`: classes with their members, enums by name |
 | 30 tools | Serialization and deserialization | `save(value)` and `load<T>(text)`, strict about unknown and missing keys |
 | 40 tools | A command dispatcher | `dispatch(target, command, argument)`: a member function called by its name |
@@ -250,6 +250,11 @@ of the kind a programmer meets in everyday work:
 
 Rules:
 
+- No project can be written without reflection: the function takes a
+  reflection, or works on any class or namespace it is given. A first version
+  of the first project, validation messages for one class with the names from
+  `identifier_of`, was replaced on 2026-12-23 because it was easier to write
+  by typing the names.
 - A project needs only the tools Theo has when it opens. `npm run projects`
   checks this for the given code and for the sample solution.
 - A project that is not open yet stands under a dust sheet with a sign such as

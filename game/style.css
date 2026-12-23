@@ -237,6 +237,7 @@ kbd {
    around Theo, below that what he can do. The sheet takes the whole screen. ---- */
 @media (max-width: 700px) {
   html, body { background: var(--paper); }
+  html.room, html.room body { background: #383541; }
   body { display: block; }
   #app {
     width: 100vw; height: 100vh; height: 100dvh; aspect-ratio: auto; font-size: clamp(14px, 4.2vw, 20px);
