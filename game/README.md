@@ -18,7 +18,8 @@ Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
   skills has 3 to 6 kinds of order with several variations: 1616 orders in all.
   Every answer is checked by the real compiler in the browser.
 - **The schedule** from [the gameplay note](../planning/gameplay/README.md):
-  the ladder of gaps (4 hours, 1 day, 3, 7, 16, 35 days), tiers (bronze, silver
+  the ladder of gaps (4 hours, 1 day, 3, 7, 16, 35 days; one recall
+  stretches a gap at most eight times, `MAX_GROWTH`), tiers (bronze, silver
   after a week, gold after a month), at most five orders per sitting with a
   back room for the rest, one to three new tools per sitting and then a
   workshop that is done for now, three steps of hints, the lesson to look up when an order

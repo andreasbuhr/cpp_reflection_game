@@ -122,7 +122,7 @@ not punished.
 
 | What happened | Counts as | Next repeat |
 |---|---|---|
-| Compiled at the first try | remembered | one step later on the ladder |
+| Compiled at the first try | remembered | one step later on the ladder; two after a long absence |
 | Compiled after one or more errors | shaky | the same step again |
 | The solution was shown, or the lesson was looked up | forgotten | tomorrow |
 
@@ -161,6 +161,14 @@ A tier says how long a gap the player has bridged from memory.
 
 - **The ladder of gaps:** a few hours, 1 day, 3 days, 7 days, 16 days, 35
   days, then roughly doubling.
+- **One right answer proves only so much.** A tool that was due after a day
+  and is used again after two months, at the first try, was perhaps
+  remembered and perhaps guessed. So one recall stretches the gap to at most
+  eight times the gap that was planned, however long the absence was. On this
+  ladder that means: after a long absence one step is skipped, not more, and
+  none by a tool that was only just learned. Planned 4 hours gives 1 day at
+  most; 1 day gives 7 days; 3 days give 16; 7 days give 35; 16 days give 77.
+  If it was luck, the tool is back soon and the mistake costs little.
 - **Tiers never drop.** A tool that was forgotten comes round more often for a
   while and keeps its tier.
 - **An hour cannot buy gold.** A use shortly after the last one is recorded

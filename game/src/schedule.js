@@ -11,6 +11,14 @@ export const DAY = 24 * HOUR;
 /** The gaps between repeats. A skill moves one step along after a recall at the first try. */
 export const LADDER = [4 * HOUR, 1 * DAY, 3 * DAY, 7 * DAY, 16 * DAY, 35 * DAY, 77 * DAY, 170 * DAY];
 
+/**
+ * One recall cannot stretch the gap further than this many times the gap that
+ * was planned. After weeks away a single right answer may have been luck, so a
+ * tool that was due after a day is not put away for months. On this ladder it
+ * means: one step may be skipped, and none by a tool that was only just learned.
+ */
+export const MAX_GROWTH = 8;
+
 /** A recall after at least this long without the skill raises the tier. */
 export const SILVER_GAP = 7 * DAY;
 export const GOLD_GAP = 30 * DAY;
@@ -79,9 +87,10 @@ export function apply(st, e) {
     next.due = e.t + LADDER[st.step];
     return { status: next, counted: true, tierUp: false };
   }
-  // Remembered. The next gap is longer than the one just bridged.
+  // Remembered. The next gap is longer than the one just bridged, as far as
+  // MAX_GROWTH allows: a long absence proves something, but not everything.
   let step = st.step + 1;
-  while (step < LADDER.length - 1 && LADDER[step] <= gap) step++;
+  while (step < LADDER.length - 1 && LADDER[step] <= gap && LADDER[step + 1] <= MAX_GROWTH * planned) step++;
   next.step = Math.min(step, LADDER.length - 1);
   next.due = e.t + LADDER[next.step];
   const tier = gap >= GOLD_GAP ? 3 : gap >= SILVER_GAP ? 2 : 1;

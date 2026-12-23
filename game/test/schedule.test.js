@@ -71,10 +71,37 @@ test('practice long before the due time is recorded but does not move the ladder
   assert.equal(after.answers, before.answers + 1);
 });
 
-test('a long absence skips the steps it has already proven', () => {
-  const st = S.derive([e('a', 0, 'first', 'learn'), e('a', 40 * DAY)]).get('a');
+test('one recall after a long absence stretches the gap only so far', () => {
+  // Learned, never repeated, right after 40 days: that may have been luck. Tomorrow again.
+  let st = S.derive([e('a', 0, 'first', 'learn'), e('a', 40 * DAY)]).get('a');
   assert.equal(st.tier, 3);
-  assert.ok(st.due - st.last > 40 * DAY);
+  assert.equal(st.due - st.last, DAY);
+  // Due after a day, right after 40 days: a week, not five weeks.
+  st = S.derive([e('a', 0, 'first', 'learn'), e('a', 4 * HOUR), e('a', 40 * DAY)]).get('a');
+  assert.equal(st.due - st.last, 7 * DAY);
+});
+
+test('the gap never grows more than MAX_GROWTH times, however long the absence', () => {
+  for (let from = 0; from < S.LADDER.length; from++) {
+    /** @type {S.Status} */
+    const st = { tier: 1, step: from, last: 0, due: S.LADDER[from], learned: 0, answers: 3 };
+    for (const away of [1, 1.5, 3, 10, 100, 1000]) {
+      const next = S.apply(st, e('a', away * S.LADDER[from])).status;
+      const grown = (next.due - next.last) / S.LADDER[from];
+      assert.ok(grown <= S.MAX_GROWTH, `from step ${from} after ${away} times the gap: ${grown}`);
+      assert.ok(next.step >= Math.min(from + 1, S.LADDER.length - 1) && next.step <= from + 2, `from step ${from}: to ${next.step}`);
+    }
+    // In time, it is one step as before.
+    assert.equal(S.apply(st, e('a', S.LADDER[from])).status.step, Math.min(from + 1, S.LADDER.length - 1));
+  }
+});
+
+test('a longer absence still counts for something: one step may be skipped', () => {
+  /** @type {S.Status} */
+  const st = { tier: 2, step: 3, last: 0, due: 7 * DAY, learned: 0, answers: 4 };
+  assert.equal(S.apply(st, e('a', 7 * DAY)).status.due - 7 * DAY, 16 * DAY);
+  assert.equal(S.apply(st, e('a', 20 * DAY)).status.due - 20 * DAY, 35 * DAY);
+  assert.equal(S.apply(st, e('a', 300 * DAY)).status.due - 300 * DAY, 35 * DAY);
 });
 
 test('the counter shows at most five orders per sitting; the rest wait in the back room', () => {
