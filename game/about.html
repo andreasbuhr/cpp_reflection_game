@@ -88,7 +88,9 @@
   <ul>
     <li><b>The compiler</b> is GCC, the GNU Compiler Collection, built for the browser, with the header
         files it needs. GCC is free software under the GNU General Public License, version 3 or later.
-        <a href="../spike/web/licenses.html">Every included part, its licence and where to get its exact source code</a>.</li>
+        <a href="../spike/web/licenses.html">Every included part, its licence and where to get its exact source code</a>.
+        <span id="gcc" hidden><br>The compiler in this copy of the game is <b id="gcc-version"></b><span id="gcc-from">, built from
+        commit <code id="gcc-commit"></code> of GCC's source code</span>.</span></li>
     <li><b>Patrick Hand</b>, the hand-writing font. Copyright &copy; 2010&ndash;2012 Patrick Wagesreiter.
         <a href="fonts/PatrickHand-OFL.txt">SIL Open Font License 1.1</a>.</li>
     <li><b>JetBrains Mono</b>, the font for code. Copyright 2020 The JetBrains Mono Project Authors.
@@ -105,12 +107,29 @@
   // Which version this is: helpful to name in a question.
   import { VERSION, versionLine } from './src/version.js';
   document.getElementById('version').textContent = versionLine() + (VERSION.commit ? ` (commit ${VERSION.commit}).` : '.');
+  // Which compiler exactly: the file that is delivered with it says so. It comes from this site, like the compiler.
+  try {
+    const made = await (await fetch('../spike/out/toolchain.json')).json();
+    if (typeof made.version === 'string' && made.version) {
+      document.getElementById('gcc-version').textContent = made.version;
+      if (typeof made.commit === 'string' && made.commit) document.getElementById('gcc-commit').textContent = made.commit;
+      else document.getElementById('gcc-from').hidden = true;
+      document.getElementById('gcc').hidden = false;
+    }
+  } catch { /* without the file the line is left out */ }
 </script>
 <script>
   // Esc or Backspace goes back to the game, so the keyboard is enough here too.
+  // The game shows this page over itself, in a frame: then going back is closing the frame,
+  // which the game does at once, and the game is not loaded again.
+  const framed = window.parent !== window;
+  const back = () => { if (framed) window.parent.postMessage('workshop: close about', location.origin); else location.href = './'; };
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); location.href = './'; }
+    if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); back(); }
   });
+  document.getElementById('back').addEventListener('click', (e) => { if (framed) { e.preventDefault(); back(); } });
+  // Another website cannot be shown inside the frame: there its links open a tab of their own.
+  if (framed) for (const a of document.querySelectorAll('a[href^="http"]')) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
   document.getElementById('back').focus();
 </script>
 </body>

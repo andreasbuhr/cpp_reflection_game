@@ -133,6 +133,15 @@ if (phone) {
     await sleep(400);
     await shot('p1-welcome');
     await fits('welcome');
+    // The about page lies over the game; its link back closes it, and the game is not loaded again.
+    const started = await page(`performance.timeOrigin`);
+    await tap('.k', 'your data, licence, source code');
+    await until(`(() => { const f = document.querySelector('#about iframe'); return !!f && !document.getElementById('about').hidden && f.contentDocument?.getElementById('gcc')?.hidden === false; })()`, 'the about page to open over the game');
+    expect('the about page fills the screen and names the compiler', await page(`(() => { const r = document.querySelector('#about iframe').getBoundingClientRect(); return r.width === innerWidth && r.height >= innerHeight - 1; })()`) === true);
+    await shot('p1b-about');
+    await page(`(document.querySelector('#about iframe').contentDocument.getElementById('back').click(), true)`);
+    await sleep(100);
+    expect('"back to the game" closes it at once, and the game is still the same', await page(`document.getElementById('about').hidden && !document.getElementById('sheet').hidden`) === true && await page(`performance.timeOrigin`) === started);
     await tap('.k', 'into the workshop');
     expect('the welcome closes on a tap', await page(`document.getElementById('sheet').hidden`) === true);
     await sleep(300);
@@ -348,6 +357,25 @@ try {
   await shot('1-welcome');
   expect('the link for reporting an issue is in front of everything', await page(`(() => { const a = document.getElementById('report'), r = a.getBoundingClientRect(); return a.href === 'https://github.com/andreasbuhr/cpp_reflection_game/issues' && a.target === '_blank' && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === a; })()`) === true);
   expect('welcome is shown', await page(`document.querySelector('#slip h1')?.textContent`) === 'You are Theo. This is your workshop.');
+
+  // The about page opens over the game and closes at once: the game is not loaded again.
+  const started = await page(`performance.timeOrigin`);
+  await press('i');
+  await until(`(() => { const f = document.querySelector('#about iframe'); return !!f && !document.getElementById('about').hidden && f.contentDocument?.getElementById('gcc')?.hidden === false; })()`, 'the about page to open over the game');
+  report.compiler = await page(`document.querySelector('#about iframe').contentDocument.getElementById('gcc').textContent.replace(/\\s+/g, ' ').trim()`);
+  expect('the about page names the exact compiler: its version and the commit it was built from', /is g\+\+ \(GCC\) \d+\.\d+\.\d+ \d{8}.*, built from commit [0-9a-f]{40} of/.test(report.compiler), report.compiler);
+  expect('links to other websites open a tab of their own', await page(`[...document.querySelector('#about iframe').contentDocument.querySelectorAll('a[href^=http]')].every((a) => a.target === '_blank')`) === true);
+  await shot('1b-about');
+  await press('Escape');
+  const closing = await page(`(async () => { const t = performance.now(); while (!document.getElementById('about').hidden && performance.now() - t < 3000) await new Promise((r) => setTimeout(r, 10)); return document.getElementById('about').hidden; })()`);
+  expect('Esc closes it', closing === true);
+  expect('the game was not loaded again, and the welcome is still there', await page(`performance.timeOrigin`) === started && await page(`document.querySelector('#slip h1')?.textContent`) === 'You are Theo. This is your workshop.');
+  await press('i');
+  await until(`!document.getElementById('about').hidden`, 'the about page to open again');
+  await sleep(150);
+  await press('Enter');
+  await until(`document.getElementById('about').hidden`, 'Enter on "back to the game" to close the about page');
+  expect('and again the same game', await page(`performance.timeOrigin`) === started);
 
   // Into the workshop, to the bubble bench.
   await press('Enter');

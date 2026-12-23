@@ -57,6 +57,10 @@ kbd {
 #title { position: absolute; left: 1em; top: .9em; font-size: 1.05em; font-weight: 700; line-height: 1.15; transform: rotate(-3deg); }
 #title small { display: block; font-size: .6em; font-weight: 400; color: var(--soft); margin-top: .2em; }
 /* Where to report an issue, and the version: in a corner, in front of every sheet, and in nobody's way. */
+/* The about page, over the whole game. */
+#about { position: fixed; inset: 0; z-index: 40; background: #24232b; }
+#about[hidden] { display: none; }
+#about iframe { display: block; width: 100%; height: 100%; border: 0; }
 #corner {
   position: absolute; right: .6em; bottom: .15em; z-index: 20; font-family: var(--mono); font-size: max(9px, .56em); line-height: 1;
   color: var(--soft); pointer-events: none; white-space: nowrap;

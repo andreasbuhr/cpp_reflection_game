@@ -60,7 +60,59 @@ const narrow = window.matchMedia('(max-width: 700px)');
 const K = (act, key, label, main = false) => `<button type="button" tabindex="-1" class="k${main ? ' main' : ''}" data-act="${act}"><kbd>${key}</kbd> ${label}</button>`;
 /** The page about the licence, the source code and the player's data. */
 const ABOUT = 'about.html';
-function openAbout() { location.href = ABOUT; }
+/**
+ * The about page is shown over the game, in a frame. It is a page of its own,
+ * so that it can be read and linked without the game; but going to it and
+ * coming back loaded the whole game again, and closing it took a second.
+ * @type {{ box: HTMLElement, frame: HTMLIFrameElement, before: Element | null } | null}
+ */
+let about = null;
+const aboutOpen = () => !!about && !about.box.hidden;
+function openAbout() {
+  if (aboutOpen()) return;
+  if (!about) {
+    const box = document.createElement('div');
+    box.id = 'about';
+    const frame = document.createElement('iframe');
+    frame.title = 'About The Reflection Workshop';
+    frame.src = ABOUT;
+    box.append(frame);
+    document.body.append(box);
+    about = { box, frame, before: null };
+    // A licence text that was opened from the about page has no keys of its own: Esc closes from there too.
+    frame.addEventListener('load', () => {
+      try {
+        const inside = frame.contentWindow;
+        if (aboutOpen()) inside?.focus();
+        if (inside && !inside.location.pathname.endsWith(`/${ABOUT}`)) inside.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); closeAbout(); } });
+      } catch { /* a page from elsewhere: it has its own way back */ }
+    });
+  }
+  about.before = document.activeElement;
+  about.box.hidden = false;
+  // The keys go to the page in the frame, and Enter is "back to the game", as when the page is opened on its own.
+  try {
+    about.frame.contentWindow?.focus();
+    about.frame.contentDocument?.getElementById('back')?.focus();
+  } catch { /* not loaded yet: the page takes the keys itself when it is */ }
+  down.clear();
+}
+function closeAbout() {
+  if (!about || about.box.hidden) return;
+  about.box.hidden = true;
+  // The next time it opens at its start, whatever was read in it last.
+  try {
+    const inside = about.frame.contentWindow;
+    if (inside && !inside.location.pathname.endsWith(`/${ABOUT}`)) about.frame.src = ABOUT;
+    else inside?.scrollTo(0, 0);
+  } catch { about.frame.src = ABOUT; }
+  window.focus();
+  if (about.before instanceof HTMLElement && about.before.isConnected) about.before.focus(); else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+}
+// The about page says when it is to be closed: its own Esc, and its link back to the game.
+window.addEventListener('message', (e) => {
+  if (e.origin === location.origin && about && e.source === about.frame.contentWindow && e.data === 'workshop: close about') closeAbout();
+});
 /** Pages the offline copy keeps although the game itself does not load them. */
 const LEGAL = [ABOUT, '../LICENSE.txt', '../spike/web/licenses.html', 'fonts/PatrickHand-OFL.txt', 'fonts/JetBrainsMono-OFL.txt'];
 const WALK = '<span class="keys-only"><kbd>A</kbd> <kbd>D</kbd> walk</span><span class="touch-only">Tap there.</span>';
@@ -1400,6 +1452,8 @@ function tryDog() {
 // ---------------------------------------------------------------------- keys
 document.addEventListener('keydown', (e) => {
   if (e.isComposing) return;
+  // The about page lies over the game: the keys are not for the game then.
+  if (aboutOpen()) { if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); closeAbout(); } return; }
   // A key still held down from the workshop must not type into the answer.
   if (e.repeat && stale.has(e.code)) { e.preventDefault(); return; }
   stale.delete(e.code);

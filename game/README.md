@@ -201,7 +201,7 @@ C++ compiler, which comes from [spike/](../spike/).
 | [src/compiler.js](src/compiler.js), [src/compiler-worker.js](src/compiler-worker.js) | the compiler in its own thread |
 | [src/theo.js](src/theo.js), [src/world.js](src/world.js) | Theo and the workshop, drawn live with the design language's own drawing code |
 | [sw.js](sw.js) | the service worker that makes the game work offline |
-| [about.html](about.html) | What players are told: no data is collected, the licence (GPL version 3 or later), where the source code is, and the parts made by others. Opened with the I key |
+| [about.html](about.html) | What players are told: no data is collected, the licence (GPL version 3 or later), where the source code is, and the parts made by others, with the exact version of the compiler and the commit of GCC it was built from. Opened with the I key: the game shows the page over itself, in a frame, so that Esc closes it at once and the game is not loaded again. Opened on its own, the page works as before |
 | [fonts/](fonts/) | Patrick Hand for the text and JetBrains Mono for the code, both under the SIL Open Font License. Never Comic Sans or one of its relatives |
 
 The game takes three things from other folders, so that each exists only
