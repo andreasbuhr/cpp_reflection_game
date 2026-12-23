@@ -299,6 +299,18 @@ Rules:
   - The key reports what was compiled last, not what was typed since.
   - It shows the hidden tests to whoever reads the report. They are in the
     public source code anyway.
+- **Which type a message is about.** When the compiler complains inside the
+  player's own template, the message names what the template was being made
+  for: "line 12: A tool refused: not a complete class type. This was in
+  to_text with T = Wood." The first report of a "bug of the compiler"
+  (issue 1, 2026-12-23) was none: a template asked for the data members of
+  an enum. The game had said only "A tool refused: not a complete class
+  type", without the type, and had hidden the list of tests, because the
+  second error of a block was not counted to the test that led to it. This
+  names a type of a test that is not shown, where the player's own code
+  fails on it; the text of such a test stays hidden.
+- In a report, the lines of source that GCC prints below a message are left
+  out: with `#line` in the source GCC prints other lines than it means.
 - No project can be written without reflection: the function takes a
   reflection, or works on any class or namespace it is given. A first version
   of the first project, validation messages for one class with the names from

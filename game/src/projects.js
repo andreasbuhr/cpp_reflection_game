@@ -887,6 +887,26 @@ function plain(text) {
 }
 
 /**
+ * What a template was being made for, when the compiler says so above its
+ * errors: "In instantiation of 'constexpr std::string to_text(const T&) [with
+ * T = Wood; std::string = std::__cxx11::basic_string<char>]':" gives "This was
+ * in to_text with T = Wood." Without it a message about the player's own
+ * template does not say which type it is about, and reads as if the compiler
+ * were wrong (the first report of a "bug of the compiler", 2026-12-23).
+ * @param {string} header a line of the compiler that opens a block of messages
+ * @returns {string} a sentence, or '' if the line names no template arguments
+ */
+export function madeFor(header) {
+  const m = /: In (?:instantiation|substitution) of '(.*) \[with (.*)\]':$/.exec(header);
+  if (!m) return '';
+  // Only what the template itself is given: "std::string = ..." tells what a name of the library stands for.
+  const given = m[2].split('; ').filter((b) => /^[A-Za-z_]\w* = /.test(b));
+  if (!given.length) return '';
+  const name = /([A-Za-z_][\w:]*)\s*(?:<[^()]*>)?\(/.exec(m[1])?.[1] ?? /^(?:struct|class|union) ([A-Za-z_][\w:]*)/.exec(m[1])?.[1] ?? '';
+  return `This was ${name ? `in ${name} ` : ''}with ${given.join(', ')}.`;
+}
+
+/**
  * @typedef {object} Judged
  * @property {boolean} passed                            everything compiles and every test holds
  * @property {{ headline: string, line: number | null, details: string[] } | null} broken
@@ -920,18 +940,28 @@ export function judge(project, code, output, exitCode) {
   let open = -1;
   /** The notes of the error before, for its explanations. @type {string[] | null} */
   let notes = null;
+  /** What the template was being made for, in the block of messages that is being read. */
+  let inst = '';
+  /** The test that the block was found to belong to. A second error of a block is not introduced again. */
+  let block = -1;
+  /** What a message that stands alone was made for. @type {Map<Said, string>} */
+  const forWhat = new Map();
+  /** @param {string} text a sentence @param {string} madeWith */
+  const withType = (text, madeWith) => (madeWith ? `${text} ${madeWith}` : text);
   for (const s of readOutput(output)) {
-    if (s.kind === 'header') { open = -1; continue; }
+    if (s.kind === 'header') { open = -1; block = -1; inst = madeFor(s.text); continue; }
     if (s.kind === 'warning') continue;
     if (s.kind === 'bullet') { if (notes && !notes.includes(sentence(s.text))) notes.push(sentence(s.text)); continue; }
     if (s.kind !== 'error') { const t = testOf(s); if (t >= 0) context.push(t); continue; }
     const own = testOf(s);
     // The end of the file, reached inside something that was never closed: that is no matter of a test.
     const unclosed = /at end of input|unterminated/.test(s.text);
-    const test = unclosed ? -1 : own >= 0 ? own : context.length ? context[context.length - 1] : open;
+    const test = unclosed ? -1 : own >= 0 ? own : context.length ? context[context.length - 1] : open >= 0 ? open : block;
+    // An error in the player's code that a test led to: what follows in the same block belongs to that test too.
+    block = own < 0 && test >= 0 ? test : -1;
     context = [];
     notes = null;
-    if (test < 0) { alone.push(s); open = -1; continue; }
+    if (test < 0) { alone.push(s); forWhat.set(s, inst); open = -1; continue; }
     const list = failed.get(test) ?? [];
     failed.set(test, list);
     // What the player may read of it: all about the test that can be seen and about the player's own
@@ -939,7 +969,8 @@ export function judge(project, code, output, exitCode) {
     const mine = own < 0 || test === 0;
     const told = mine ? !/^non-constant condition for static assertion$/.test(s.text) : /^uncaught exception/.test(s.text);
     if (told) {
-      const note = `${own < 0 || test === 0 ? where(s) : ''}${/^static assertion failed$/.test(s.text) ? 'This check does not hold.' : plain(s.text)}`;
+      // In the player's own template: which type it was being made for.
+      const note = `${own < 0 || test === 0 ? where(s) : ''}${/^static assertion failed$/.test(s.text) ? 'This check does not hold.' : withType(plain(s.text), own < 0 ? inst : '')}`;
       if (!list.includes(note)) list.push(note);
       if (mine) notes = list;
     }
@@ -953,8 +984,8 @@ export function judge(project, code, output, exitCode) {
   if (alone.length) {
     const first = alone.find((s) => s.file === 'puzzle.cpp' && s.line > given && s.line <= given + lines) ?? alone[0];
     broken = {
-      headline: plain(first.text), line: first.file === 'puzzle.cpp' && first.line < TEST_BASE ? first.line : null,
-      details: alone.filter((s) => s !== first).slice(0, 8).map((s) => `${where(s) || 'elsewhere: '}${s.text}`),
+      headline: withType(plain(first.text), forWhat.get(first) ?? ''), line: first.file === 'puzzle.cpp' && first.line < TEST_BASE ? first.line : null,
+      details: alone.filter((s) => s !== first).slice(0, 8).map((s) => withType(`${where(s) || 'elsewhere: '}${s.text}`, forWhat.get(s) && forWhat.get(s) !== forWhat.get(first) ? forWhat.get(s) ?? '' : '')),
     };
   } else if (exitCode !== 0 && failed.size === 0) {
     broken = { headline: 'The compiler stopped without saying why.', line: null, details: output.trim().split('\n').slice(0, 6) };

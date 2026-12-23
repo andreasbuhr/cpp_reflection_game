@@ -6,7 +6,7 @@
 // fail is checked with the real compiler by `npm run projects`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PROJECTS, PROJECT, PROJECT_EVERY, isOpen, stateOf, sourceFor, lineCount, judge, TEST_BASE, TEST_STEP, SHOWN } from '../src/projects.js';
+import { PROJECTS, PROJECT, PROJECT_EVERY, isOpen, stateOf, sourceFor, lineCount, judge, madeFor, TEST_BASE, TEST_STEP, SHOWN } from '../src/projects.js';
 import { ROOM_W, ROOM_MIN, ROOM_MAX, ROOM_START, DOORWAY, STANDS, standAt, drawRoom, drawRoomWall } from '../src/room.js';
 import { PLACES, PASSAGE_X, MIN_X, W } from '../src/world.js';
 import { PLAYABLE } from '../src/content.js';
@@ -216,4 +216,58 @@ test('the workshop has the passage to the left of the counter', () => {
   assert.ok(PASSAGE_X + 60 <= counter.x - 56, 'in the passage Theo is not at the counter');
   assert.ok(MIN_X < PASSAGE_X + 60, 'and he can stand in it');
   assert.ok(PASSAGE_X - 53 >= 0, 'its sign is inside the workshop');
+});
+
+test('a message about the player\'s template says which type it was being made for', () => {
+  assert.equal(madeFor("puzzle.cpp: In instantiation of 'constexpr std::string to_text(const T&) [with T = Wood; std::string = std::__cxx11::basic_string<char>]':"), 'This was in to_text with T = Wood.');
+  assert.equal(madeFor("puzzle.cpp: In instantiation of 'constexpr auto pair(const A&, const B&) [with A = int; B = Wood]':"), 'This was in pair with A = int, B = Wood.');
+  assert.equal(madeFor("puzzle.cpp: In substitution of 'template<class T> constexpr std::string save(const T&) [with T = Plank]':"), 'This was in save with T = Plank.');
+  assert.equal(madeFor("puzzle.cpp: In instantiation of 'struct Box<T> [with T = Wood]':"), 'This was in Box with T = Wood.');
+  assert.equal(madeFor("puzzle.cpp: In function 'consteval std::string flag(std::meta::info)':"), '', 'no template: nothing to say');
+  assert.equal(madeFor("puzzle.cpp: In instantiation of 'std::string f() [with std::string = std::__cxx11::basic_string<char>]':"), '', 'only what a name of the library stands for');
+  assert.equal(madeFor('puzzle.cpp: At global scope:'), '');
+});
+
+test('the first report of a "bug of the compiler": a template that is given an enum', () => {
+  // github.com/andreasbuhr/cpp_reflection_game issue 1. to_text asks for the data members of whatever it is
+  // given; Plank has a member of the enum Wood, and an enum has no data members to ask for. The game said
+  // "Line 14: A tool refused: not a complete class type." and nothing else: not which type, and no tests.
+  const p = PROJECTS[1];
+  assert.equal(p.id, 'log-book');
+  const code = Array.from({ length: 20 }, (_, i) => `// line ${9 + i}`).join('\n');
+  const refused = "error: uncaught exception of type 'std::meta::exception'; 'what()': 'not a complete class type'";
+  const out = [
+    "puzzle.cpp: In instantiation of 'constexpr std::string to_text(const T&) [with T = Wood; std::string = std::__cxx11::basic_string<char>]':",
+    'puzzle.cpp:20:27:   required from here',
+    "puzzle.cpp:29:22:   in 'constexpr' expansion of 'to_text<Plank>(Plank{2, 1, Wood::pine})'",
+    `puzzle.cpp:12:3: ${refused}`,
+    "puzzle.cpp:29:22:   in 'constexpr' expansion of 'to_text<Plank>(Plank{2, 1, Wood::pine})'",
+    `puzzle.cpp:14:5: ${refused}`,
+    'puzzle.cpp:29:48: error: non-constant condition for static assertion',
+    'puzzle.cpp:10001:32: error: static assertion failed',
+    'puzzle.cpp:13002:67: error: non-constant condition for static assertion',
+    'puzzle.cpp:14000:34: error: non-constant condition for static assertion',
+    'puzzle.cpp:14001:36: error: non-constant condition for static assertion',
+    "puzzle.cpp: In instantiation of 'constexpr std::string to_text(const T&) [with T = Grade; std::string = std::__cxx11::basic_string<char>]':",
+    'puzzle.cpp:15001:22:   required from here',
+    `puzzle.cpp:12:3: ${refused}`,
+    `puzzle.cpp:14:5: ${refused}`,
+    'puzzle.cpp:15001:36: error: non-constant condition for static assertion',
+    'puzzle.cpp:15002:38: error: non-constant condition for static assertion',
+    'puzzle.cpp:16000:32: error: non-constant condition for static assertion',
+    '',
+  ].join('\n');
+  const j = judge(p, code, out, 1);
+  assert.equal(j.broken, null, 'it compiles as far as the code alone goes: the tests say what is wrong');
+  assert.deepEqual(j.tests.map((t) => t.ok), [false, false, true, true, false, false, false, false]);
+  assert.deepEqual(j.tests[0].notes, [
+    'line 12: A tool refused: not a complete class type. This was in to_text with T = Wood.',
+    'line 14: A tool refused: not a complete class type. This was in to_text with T = Wood.',
+  ]);
+  // The second error of the block is not introduced by "required from here" again: it belongs to the same test.
+  assert.deepEqual(j.tests[6].notes, [
+    'line 12: A tool refused: not a complete class type. This was in to_text with T = Grade.',
+    'line 14: A tool refused: not a complete class type. This was in to_text with T = Grade.',
+  ]);
+  assert.deepEqual(j.tests[1].notes, [], 'of a test that is not shown, nothing but that it does not hold');
 });

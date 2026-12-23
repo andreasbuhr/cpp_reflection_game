@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PASTE_HERE, bugText, issueLink } from '../src/report.js';
+import { PASTE_HERE, bugText, issueLink, withoutExcerpts } from '../src/report.js';
 import { PROJECTS, sourceFor } from '../src/projects.js';
 
 const FLAGS = ['-quiet', '-nostdinc', '-D_GNU_SOURCE', '-mlittle-endian', '-std=c++26', '-freflection', '-fsyntax-only', '-fdiagnostics-color=never', '-fmessage-length=0'];
@@ -69,4 +69,30 @@ test('the link opens a new issue of the game, with a title and the wish to paste
   assert.deepEqual([...url.searchParams.keys()], ['title', 'body']);
   assert.ok(!link.includes('secret') && !link.includes('include'), 'nothing of the source goes into the address');
   assert.ok(link.length < 400, 'short enough for the sign-in page of GitHub, which wraps it into its own address');
+});
+
+test('the lines of source that the compiler prints are left out of the report: they are the wrong ones', () => {
+  const said = [
+    "puzzle.cpp: In instantiation of 'constexpr std::string to_text(const T&) [with T = Wood]':",
+    'puzzle.cpp:20:27:   required from here',
+    '   20 | template <class T> constexpr std::string to_text(const T& value) {',
+    '      |                    ~~~~~~~^~~~~~~~~~~',
+    "puzzle.cpp:12:3: error: uncaught exception of type 'std::meta::exception'; 'what()': 'not a complete class type'",
+    '   12 | ',
+    '      |   ^ ',
+    '10001 | struct Empty {};',
+    '      |        ^~~~~',
+    "  \u2022 the comparison reduces to '(1 == 2)'",
+    'puzzle.cpp:10001:32: error: static assertion failed',
+  ].join('\n');
+  assert.equal(withoutExcerpts(said), [
+    "puzzle.cpp: In instantiation of 'constexpr std::string to_text(const T&) [with T = Wood]':",
+    'puzzle.cpp:20:27:   required from here',
+    "puzzle.cpp:12:3: error: uncaught exception of type 'std::meta::exception'; 'what()': 'not a complete class type'",
+    "  \u2022 the comparison reduces to '(1 == 2)'",
+    'puzzle.cpp:10001:32: error: static assertion failed',
+  ].join('\n'), 'every message stays, with what explains it');
+  const text = bugText(bug(PROJECTS[1], PROJECTS[1].start, said));
+  assert.ok(!text.includes('~~~~~~~^~') && text.includes('puzzle.cpp:20:27:   required from here'));
+  assert.match(text, /lines of source that GCC prints below a message are left out/);
 });

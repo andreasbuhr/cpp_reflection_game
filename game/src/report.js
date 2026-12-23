@@ -36,6 +36,17 @@ const fence = (text) => '`'.repeat(Math.max(3, ...[...text.matchAll(/`+/g)].map(
 const block = (text, lang = '') => { const f = fence(text); return `${f}${lang}\n${text.replace(/\n+$/, '')}\n${f}`; };
 
 /**
+ * What the compiler printed, without the lines of source that it shows below
+ * a message, and the marks below those. The game numbers the lines of a
+ * project with #line, and GCC then prints other lines than the ones it means:
+ * it counts in the file as it is, not as #line says. The messages and their
+ * line numbers are right; the excerpts would mislead (seen in the first
+ * report, 2026-12-23).
+ * @param {string} output
+ */
+export const withoutExcerpts = (output) => output.split('\n').filter((line) => !/^ *\d* \|/.test(line)).join('\n');
+
+/**
  * The report: the text of the issue.
  * @param {Bug} bug
  * @returns {string}
@@ -56,7 +67,9 @@ export function bugText(bug) {
     '',
     '### What the compiler said',
     '',
-    block(bug.output.replace(/\n+$/, '') || '(nothing)'),
+    block(withoutExcerpts(bug.output).replace(/\n+$/, '') || '(nothing)'),
+    '',
+    'The lines of source that GCC prints below a message are left out: with `#line` in the source it prints other lines than it means. The line numbers are right.',
     '',
     '### The complete source, as it was compiled',
     '',
