@@ -11,6 +11,7 @@ import { parse, summarize } from './diagnostics.js';
 import * as S from './schedule.js';
 import { KEY, Keeper, fromBackup, replaceWith, startOver } from './save.js';
 import { versionLabel, versionLine } from './version.js';
+import { bugText, issueLink } from './report.js';
 import { Compiler } from './compiler.js';
 import { CodeView, staticCode, esc } from './editor.js';
 
@@ -588,7 +589,8 @@ function later(ms) {
  *   kind: 'order', skill: string, why: 'learn' | 'order' | 'extra', order: import('./orders.js').Order, view: CodeView,
  *   attempts: number, hints: number, shown: boolean, lesson: boolean, state: 'typing' | 'compiling' | 'reading' | 'done',
  *   doneAt: number, run: Run, solved: boolean } | {
- *   kind: 'project', project: import('./projects.js').Project, view: CodeView, state: 'typing' | 'compiling', sample: boolean, finished: boolean }} Sheet
+ *   kind: 'project', project: import('./projects.js').Project, view: CodeView, state: 'typing' | 'compiling', sample: boolean, finished: boolean,
+ *   last: { source: string, output: string } | null }} Sheet
  * lesson: the lesson was looked up during this order. state 'reading': it is in view right now.
  * solved: the order is done and counted. If it is in state 'typing' all the same, other answers are being tried: they count for nothing.
  */
@@ -1022,12 +1024,13 @@ function openProject(id) {
     <div class="verdict" id="verdict"></div>
     <ul class="tests" id="tests" hidden></ul>
     <pre class="details" id="details" hidden></pre>
+    <div id="bug" hidden></div>
     <div id="sample" hidden></div>
     <footer id="foot"></footer>`);
   $('sheet').classList.add('project');
   if (!narrow.matches) $('slip').classList.add('long');
   const view = new CodeView($('code'), { before: p.given, pre: '', post: '', start: kept ? kept.code : p.start, after: p.shown, multiline: true }, { onSubmit: submit, onChange: keep });
-  sheet = { kind: 'project', project: p, view, state: 'typing', sample: false, finished: false };
+  sheet = { kind: 'project', project: p, view, state: 'typing', sample: false, finished: false, last: null };
   verdict(kept?.done ? 'Finished. You can still change it and test it again: finished stays finished.' : '', '');
   foot();
   // On a phone the keyboard would cover the task before it is read: there it comes when the code is tapped.
@@ -1083,7 +1086,10 @@ async function submitProject() {
   big.setLoop('think');
   $('caption').textContent = '';
   verdict(compiler.state === 'ready' ? 'Compiling, and running the tests…' : 'The compiler is still warming up. One moment…', 'wait');
-  const r = await compiler.compile(projectSource(p, code).source);
+  const source = projectSource(p, code).source;
+  o.last = null;
+  showBug();
+  const r = await compiler.compile(source);
   if (sheet !== o) return;                       // stepped away meanwhile
   big.setLoop('idle');
   o.state = 'typing';
@@ -1099,6 +1105,8 @@ async function submitProject() {
   const j = judge(p, code, r.output, r.exitCode);
   showTests(j);
   if (j.passed) { projectPassed(o, j.tests.length); showResult(); return; }
+  // It does not compile, or a test does not hold. If the player is sure that it should: that can be reported.
+  if (j.broken || j.tests.some((t) => !t.ok)) { o.last = { source, output: r.output }; showBug(); }
   if (j.broken) { verdict(j.broken.line ? `Line ${j.broken.line}: ${j.broken.headline}` : j.broken.headline, 'bad', j.broken.details); o.view.mark(j.broken.line); }
   else if (j.tests.every((t) => t.ok)) verdict(`Every test holds, but the code goes around the task: it asks you to use ${j.missing.join(' and ')}.`, 'bad');
   else {
@@ -1140,6 +1148,65 @@ function projectPassed(o, tests) {
 }
 
 /** After a project is finished: one way to do it, to compare with one's own. */
+/**
+ * Below what the compiler said: the key for reporting a bug of the compiler.
+ * It is there after a compile that did not pass, until the next compile.
+ * @param {'' | 'copied' | 'by hand'} [after] what the key has just done
+ */
+function showBug(after = '') {
+  if (sheet?.kind !== 'project') return;
+  const el = $('bug'), paste = /Mac/.test(navigator.platform) ? '⌘ V' : 'Ctrl V';
+  el.hidden = !sheet.last;
+  if (!sheet.last) { el.innerHTML = ''; return; }
+  el.innerHTML = `${K('bug', 'Ctrl B', 'this should compile: report a compiler bug')}<span class="bug-note">${
+    after === 'copied' ? `Copied. A new issue has opened on github.com, in another tab: paste the report there<span class="keys-only"> (${paste})</span> and submit it.`
+    : after === 'by hand' ? 'A new issue has opened on github.com, in another tab. The report could not be copied for you: copy it from here and paste it there.'
+    : 'Copies all of the code, the tests and what the compiler said, and opens a new issue on github.com to paste it into. Nothing is sent before you paste it there.'}</span>${
+    after === 'by hand' ? '<textarea id="bug-text" readonly rows="6" spellcheck="false"></textarea>' : ''}`;
+  if (after === 'by hand') {
+    const area = /** @type {HTMLTextAreaElement} */ ($('bug-text'));
+    area.value = bugReport();
+    area.focus();
+    area.select();
+  }
+}
+/** The report of the last compile, as text. */
+function bugReport() {
+  if (sheet?.kind !== 'project' || !sheet.last) return '';
+  return bugText(bugOf(sheet.project, sheet.last));
+}
+/** @param {import('./projects.js').Project} p @param {{ source: string, output: string }} last @returns {import('./report.js').Bug} */
+const bugOf = (p, last) => ({ title: p.title, id: p.id, source: last.source, output: last.output, game: versionLine(), compiler: compiler.version, commit: compiler.commit, flags: compiler.flags });
+/**
+ * Copies a text, in the moment of the key press or tap that asked for it.
+ * @param {string} text @returns {boolean} whether it is copied
+ */
+function copyText(text) {
+  const before = document.activeElement;
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.readOnly = true;
+  area.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;font-size:16px;';
+  document.body.append(area);
+  let copied = false;
+  try {
+    area.select();
+    area.setSelectionRange(0, text.length);
+    copied = document.execCommand('copy');
+  } catch { copied = false; }
+  area.remove();
+  if (before instanceof HTMLElement) before.focus({ preventScroll: true });
+  return copied;
+}
+/** "This should compile": the report is copied, and the page for a new issue opens, to paste it into. */
+function reportBug() {
+  if (sheet?.kind !== 'project' || !sheet.last || sheet.state !== 'typing') return;
+  const bug = bugOf(sheet.project, sheet.last);
+  const copied = copyText(bugText(bug));
+  window.open(issueLink(bug, /** @type {HTMLAnchorElement} */ ($('report')).href), '_blank', 'noopener,noreferrer');
+  showBug(copied ? 'copied' : 'by hand');
+}
+
 function sample() {
   if (sheet?.kind !== 'project' || !save.projects[sheet.project.id]?.done) return;
   const o = sheet, el = $('sample');
@@ -1468,6 +1535,7 @@ document.addEventListener('keydown', (e) => {
     else if (e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'KeyH') { e.preventDefault(); hint(); }
     else if (sheet?.kind === 'order' && e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'KeyL') { e.preventDefault(); if (!e.repeat) lesson(); }
     else if (project && e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'KeyS') { e.preventDefault(); if (!e.repeat) sample(); }
+    else if (project && e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'KeyB') { e.preventDefault(); if (!e.repeat) reportBug(); }
     else if (project) { /* everything else is typing */ }
     else if (reading && e.key === 'Enter') { e.preventDefault(); if (!e.repeat) lesson(); }
     else if (e.key === 'Enter' && !e.repeat && !(sheet?.kind === 'order' && sheet.state !== 'done')) { e.preventDefault(); onward(); }
@@ -1547,7 +1615,7 @@ const ACTS = {
   h4: () => { if (mode === 'walk') later(4 * S.HOUR); },
   day: () => { if (mode === 'walk') later(S.DAY); },
   week: () => { if (mode === 'walk') later(7 * S.DAY); },
-  ball: throwBall, dog: tryDog, leave, sample,
+  ball: throwBall, dog: tryDog, leave, sample, bug: reportBug,
   onward, submit, hint, lesson, again, tryIt, wallLesson: () => wallLesson(), benchGo: () => benchGo(), away: stepAway,
   closeWall: () => { if (mode === 'wall') closeWall(); },
   save: saveBackup, load: loadBackup, del: deleteStep,

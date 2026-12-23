@@ -1,0 +1,76 @@
+// @ts-check
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Andreas Buhr. Part of The Reflection Workshop; see LICENSE.txt.
+// "This should compile": the report of a suspected bug of the compiler, for
+// a new issue on GitHub. The game sends nothing by itself. The player
+// presses the button; the game copies the report and opens the page for a
+// new issue on github.com, with a title and one line that says "paste here".
+// The report reaches GitHub only when the player pastes it there.
+//
+// The report is not put into the address of that page, although GitHub can
+// take the text of an issue from there: it answers "414 URI Too Long" a
+// little above 8000 signs, and fails earlier for somebody who is not signed
+// in, because the address is then wrapped into the address of the sign-in
+// page. Four of the six projects are longer than that (measured 2026-12-23).
+//
+// The report holds everything that is needed to see the same thing again:
+// the whole text that was compiled, with the tests that the player cannot
+// see, what the compiler said, and which compiler it was. It holds nothing
+// about the player or the browser.
+
+/** The text of the new issue, which the player replaces by the report. */
+export const PASTE_HERE = 'Please paste the report here, in place of this line: the game has copied it.';
+
+/**
+ * @typedef {{
+ *   title: string, id: string, source: string, output: string,
+ *   game: string, compiler: string, commit: string, flags: string[] }} Bug
+ * title, id: of the project; source: all that was compiled; output: what the
+ * compiler printed; game: the version line of the game; compiler, commit,
+ * flags: of the compiler, as the file delivered with it says.
+ */
+
+/** A fence that the text inside cannot close. @param {string} text */
+const fence = (text) => '`'.repeat(Math.max(3, ...[...text.matchAll(/`+/g)].map((m) => m[0].length + 1)));
+/** @param {string} text @param {string} [lang] */
+const block = (text, lang = '') => { const f = fence(text); return `${f}${lang}\n${text.replace(/\n+$/, '')}\n${f}`; };
+
+/**
+ * The report: the text of the issue.
+ * @param {Bug} bug
+ * @returns {string}
+ */
+export function bugText(bug) {
+  const flags = bug.flags.filter((f) => /^-(std=|f(?!diagnostics|message))/.test(f));
+  return [
+    '**This should compile.** A report from the project room: I think this is a bug of the compiler.',
+    '',
+    `- Project: ${bug.title} (\`${bug.id}\`)`,
+    `- Game: ${bug.game || 'unknown version'}`,
+    `- Compiler: ${bug.compiler || 'unknown'}${bug.commit ? `, built from GCC commit ${bug.commit}` : ''}`,
+    ...(flags.length ? [`- Flags: \`${flags.join(' ')}\``] : []),
+    '',
+    '### Why it should compile',
+    '',
+    '(Please say in a sentence or two what you expected.)',
+    '',
+    '### What the compiler said',
+    '',
+    block(bug.output.replace(/\n+$/, '') || '(nothing)'),
+    '',
+    '### The complete source, as it was compiled',
+    '',
+    'The tests that the game does not show are numbered from line 10000.',
+    '',
+    block(bug.source, 'cpp'),
+    '',
+  ].join('\n');
+}
+
+/**
+ * The address of the page for the new issue: its title, and the line that asks for the report.
+ * @param {Bug} bug
+ * @param {string} issues where the issues of the game are: the address of the link "report an issue" in the
+ *   corner of the game. The code of the game names no other website; the page does, in that one link.
+ */
+export const issueLink = (bug, issues) => `${issues.replace(/\/+$/, '')}/new?title=${encodeURIComponent(`This should compile: ${bug.title}`)}&body=${encodeURIComponent(`${PASTE_HERE}\n`)}`;

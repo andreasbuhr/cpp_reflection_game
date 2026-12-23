@@ -141,6 +141,7 @@ do. Lessons and orders take the whole screen.
 | Project room | A D or ← → | walk; on to the right, past the doorway, leads back to the workshop (in the workshop: on to the left, past the passage, leads here). On a phone: tap the passage, a project, or the sign "Workshop" |
 | | W, ↑, E, Space or Enter | open the project Theo stands at, if it is open |
 | Project | ⌘ Enter or Ctrl Enter | compile and run the tests |
+| Project, after a compile that did not pass | Ctrl B | "this should compile": report a bug of the compiler. Copies a report (all of the source that was compiled, with the hidden tests, what the compiler said, the exact compiler) and opens a new issue of the game on github.com to paste it into |
 | Project, in the code | Enter | a new line, as far in as the line before, one step further after an opening brace. A closing brace at the start of a line goes back out by itself, and Backspace in the indentation takes one step |
 | Project, in the code | Tab, Shift Tab | two spaces; with lines selected, the lines go one step in, with Shift one step out |
 | Any code | ⌘ Z or Ctrl Z | undo; with Shift, or Ctrl Y: redo. On a phone: the two arrow keys at the end of the row of signs below the code |

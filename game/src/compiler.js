@@ -9,6 +9,9 @@ export class Compiler {
   constructor() {
     /** @type {'loading' | 'ready' | 'failed'} */ this.state = 'loading';
     this.version = '';
+    /** The commit of GCC that the compiler was built from, and the options it is run with: for a report of a bug. */
+    this.commit = '';
+    /** @type {string[]} */ this.flags = [];
     this.error = '';
     /** @type {(() => void) | null} */ this.onchange = null;
     /** @type {Map<number, (r: Result) => void>} */ this.waiting = new Map();
@@ -25,6 +28,7 @@ export class Compiler {
       if ('ready' in m) {
         this.state = m.ready ? 'ready' : 'failed';
         this.version = m.version ?? '';
+        if (m.ready) { this.commit = m.commit ?? ''; this.flags = m.flags ?? []; }
         this.error = m.error ?? '';
         this.onchange?.();
         return;

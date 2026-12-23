@@ -319,6 +319,10 @@ if (phone) {
     await tap('.k', 'compile and test');
     await until(`!document.getElementById('tests').hidden`, 'the tests of the project to be run', 40000);
     expect('seven tests, the one that can be seen first, and it does not hold yet', await page(`(() => { const l = [...document.querySelectorAll('#tests li')]; return l.length === 7 && l[0].className === 'fails' && l.filter((x) => x.querySelector('.unseen')).length === 6; })()`) === true, await page(`document.getElementById('tests').textContent`));
+    await page(`(() => { window.__opened = []; window.open = (...a) => { window.__opened.push(a); return null; }; window.__copied = []; document.addEventListener('copy', () => { const a = document.activeElement; window.__copied.push(a instanceof HTMLTextAreaElement ? a.value.slice(a.selectionStart, a.selectionEnd) : String(getSelection())); }); return true; })()`);
+    await tap('#bug .k', 'this should compile');
+    await sleep(150);
+    expect('a tap reports a bug of the compiler: the report is copied and a new issue opens', await page(`window.__opened.length === 1 && window.__opened[0][0].startsWith('https://github.com/andreasbuhr/cpp_reflection_game/issues/new?') && window.__copied.length === 1 && window.__copied[0].includes('// mine') && window.__copied[0].includes('namespace t6') && /^Copied\\./.test(document.querySelector('#bug .bug-note').textContent)`) === true, await page(`JSON.stringify([window.__opened, window.__copied.length, document.querySelector('#bug .bug-note')?.textContent])`));
     await sleep(500);
     await shot('p10-project');
     await fits('project with its tests');
@@ -566,6 +570,25 @@ try {
   expect('the tests are listed, the one that can be seen first; it does not hold yet', await page(`(() => { const l = [...document.querySelectorAll('#tests li')]; return l.length === ${project.tests} && l[0].className === 'fails' && !l[0].querySelector('.unseen') && l.filter((x) => x.querySelector('.unseen')).length === ${project.tests} - 1; })()`) === true, await page(`document.getElementById('tests').textContent`));
   expect('of a test that is not shown only the name is told', await page(`[...document.querySelectorAll('#tests li')].filter((x) => x.querySelector('.unseen')).every((x) => !x.querySelector('.notes'))`) === true);
   expect('nothing is finished', await page(`window.workshop.save.projects['label-maker']?.done ?? null`) === null);
+
+  // "This should compile": the report of a bug of the compiler. The new tab is caught here, so that nothing leaves the test.
+  await page(`(() => { window.__opened = []; window.open = (...a) => { window.__opened.push(a); return null; }; window.__copied = []; document.addEventListener('copy', () => { const a = document.activeElement; window.__copied.push(a instanceof HTMLTextAreaElement ? a.value.slice(a.selectionStart, a.selectionEnd) : String(getSelection())); }); return true; })()`);
+  expect('after a compile that did not pass, a bug of the compiler can be reported', await page(`!document.getElementById('bug').hidden && /this should compile: report a compiler bug/.test(document.querySelector('#bug .k')?.textContent ?? '')`) === true);
+  await chord('Control', 'b');
+  await sleep(150);
+  const sent = await page(`({ opened: window.__opened, copied: window.__copied, note: document.querySelector('#bug .bug-note')?.textContent ?? '', focus: document.activeElement === document.querySelector('.gap textarea') })`);
+  expect('Ctrl B opens a new issue of the game on github.com, and the code is not in its address', sent.opened.length === 1 && sent.opened[0][0].startsWith('https://github.com/andreasbuhr/cpp_reflection_game/issues/new?title=This%20should%20compile') && sent.opened[0][1] === '_blank' && !/include|flag|static_assert/.test(sent.opened[0][0]), JSON.stringify(sent.opened));
+  const copied = sent.copied[0] ?? '';
+  expect('the report is copied: all of the source, with the tests that are not shown', sent.copied.length === 1 && copied.includes('#include <meta>') && copied.includes(project.start) && copied.includes('struct Settings {') && copied.includes('static_assert(flag(^^Settings::max_retries) == "--max-retries");') && copied.includes('namespace t6 { struct Other { bool verbose; bool help; }; }'), copied.slice(0, 300));
+  expect('with what the compiler said, and which compiler it is', /static assertion failed/.test(copied) && /- Compiler: g\+\+ \(GCC\) \d+\.\d+\.\d+ \d{8}.*, built from GCC commit [0-9a-f]{40}/.test(copied) && /- Flags: `-std=c\+\+26 -freflection -fsyntax-only`/.test(copied), copied.slice(0, 500));
+  expect('and nothing about the browser', !/Mozilla|Firefox|Gecko/.test(copied));
+  expect('the sheet says what to do next, and typing goes on', /^Copied\. A new issue has opened on github\.com/.test(sent.note) && sent.focus === true, sent.note);
+  // A browser that does not let the game copy: the report is shown, to be copied by hand.
+  await page(`(() => { const real = document.execCommand.bind(document); document.execCommand = (c, ...r) => (c === 'copy' ? false : real(c, ...r)); return true; })()`);
+  await chord('Control', 'b');
+  await sleep(150);
+  expect('if it cannot be copied, the report is shown to be copied by hand', await page(`(() => { const a = document.getElementById('bug-text'); return !!a && a.value === ${JSON.stringify('')} + window.__copied[0] && document.activeElement === a && a.selectionEnd === a.value.length; })()`) === true);
+  await page(`(() => { delete document.execCommand; document.querySelector('.gap textarea').focus(); return true; })()`);
   // The starting text goes, and the sample solution is typed, line by line, without its indentation:
   // that comes by itself, one step in after an opening brace and back out with the closing one.
   await act([...project.start].flatMap(() => [{ type: 'keyDown', value: KEY.Backspace }, { type: 'keyUp', value: KEY.Backspace }]));
@@ -597,6 +620,7 @@ try {
   await chord('Control', KEY.Enter);
   await until(`document.getElementById('verdict').classList.contains('good')`, 'every test of the project to hold', 40000);
   report['verdict of the project'] = await page(`document.getElementById('verdict').textContent`);
+  expect('nothing to report when it compiles and every test holds', await page(`document.getElementById('bug').hidden`) === true);
   expect('every test holds, and the project is finished', await page(`[...document.querySelectorAll('#tests li')].every((x) => x.className === 'holds') && window.workshop.save.projects['label-maker'].done > 0`) === true);
   expect('the sheet stays open: the code can be changed further', await page(`window.workshop.sheet?.kind === 'project' && !document.querySelector('.gap textarea').readOnly`) === true);
   await sleep(900);

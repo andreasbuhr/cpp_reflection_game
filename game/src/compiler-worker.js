@@ -8,7 +8,7 @@
 
 const OUT = new URL('../../spike/out/', import.meta.url);
 
-/** @type {Promise<{ create: (o: any) => Promise<CompilerModule>, wasm: WebAssembly.Module, headers: [string, Uint8Array][], args: string[], version: string }> | null} */
+/** @type {Promise<{ create: (o: any) => Promise<CompilerModule>, wasm: WebAssembly.Module, headers: [string, Uint8Array][], args: string[], version: string, commit?: string }> | null} */
 let loaded = null;
 
 async function load() {
@@ -28,7 +28,7 @@ async function load() {
   const index = JSON.parse(new TextDecoder().decode(new Uint8Array(pack, 4, n)));
   /** @type {[string, Uint8Array][]} */
   const headers = index.map((/** @type {[string, number, number]} */ [path, off, size]) => [path, new Uint8Array(pack, 4 + n + off, size)]);
-  return { create, wasm, headers, args: toolchain.args, version: toolchain.version };
+  return { create, wasm, headers, args: toolchain.args, version: toolchain.version, commit: toolchain.commit };
 }
 
 /** @param {string} source */
@@ -77,6 +77,6 @@ self.onmessage = async (e) => {
 
 // Load at once, so the first compile does not have to wait for it.
 (loaded ??= load()).then(
-  (l) => self.postMessage({ ready: true, version: l.version }),
+  (l) => self.postMessage({ ready: true, version: l.version, commit: l.commit ?? '', flags: l.args.filter((/** @type {string} */ a) => a.startsWith('-') && !a.startsWith('-isystem')) }),
   (err) => { loaded = null; self.postMessage({ ready: false, error: String(err) }); },
 );

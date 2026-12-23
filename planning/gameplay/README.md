@@ -279,6 +279,26 @@ Rules:
   is for procrastination; in the five minutes of a sitting nobody goes there,
   and a sign in the corner would be the only one that leads to the left end.
   The lamp in the passage is lit when a project is open and not finished.
+- **"This should compile."** The compiler is a development version, and
+  projects are where its bugs are met. After a compile that did not pass
+  (an error, or a test that does not hold), a key below the result reports a
+  suspected bug of the compiler: Ctrl B, or a tap. It copies a report and
+  opens the page for a new issue of the game on github.com, with a title and
+  a line that asks to paste. The report is the whole text that was compiled
+  (so also the tests that are not shown), what the compiler said, the
+  version of the game, and the compiler's version line, commit and options;
+  nothing about the player or the browser. Decided on 2026-12-23:
+  - The report is pasted, not put into the address of the page. GitHub can
+    take the text of an issue from the address, but refuses addresses a
+    little above 8000 signs, and fails earlier for somebody who is not
+    signed in. Four of the six projects are longer. Pasting also keeps the
+    promise that nothing leaves the browser by itself: the code reaches
+    GitHub only when the player pastes it.
+  - If the browser does not let the game copy, the report is shown in the
+    sheet, selected, to be copied by hand.
+  - The key reports what was compiled last, not what was typed since.
+  - It shows the hidden tests to whoever reads the report. They are in the
+    public source code anyway.
 - No project can be written without reflection: the function takes a
   reflection, or works on any class or namespace it is given. A first version
   of the first project, validation messages for one class with the names from
