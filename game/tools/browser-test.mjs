@@ -175,6 +175,24 @@ if (phone) {
     await tap('.symbols button', '^');
     const typed = await page(`document.querySelector('.gap textarea').value`);
     expect('the symbol buttons type', typed === '^^', typed);
+    // A long line wraps on a phone. The typing field and the coloured text under it
+    // have to break at the same places, whatever is typed or deleted: a line of the
+    // field that is out of sight cannot be reached with the caret.
+    const wraps = await page(`(() => {
+      const area = document.querySelector('.gap textarea'), layer = document.querySelector('.gap pre'), was = area.value;
+      const lh = parseFloat(getComputedStyle(layer).lineHeight), bad = [];
+      let most = 0;
+      for (let n = 70; n >= 0; n--) {
+        area.value = 'constexpr std::meta::info r = ^^store::sort(1, 2); // and some more to be sure'.slice(0, n);
+        area.dispatchEvent(new Event('input'));
+        const drawn = Math.round(layer.getBoundingClientRect().height / lh), field = Math.round(area.scrollHeight / lh), shown = Math.round(area.clientHeight / lh);
+        most = Math.max(most, drawn);
+        if (field > shown || field !== drawn || area.scrollTop !== 0) bad.push([n, drawn, field, shown, area.scrollTop]);
+      }
+      area.value = was; area.dispatchEvent(new Event('input'));
+      return { most, bad, inset: getComputedStyle(document.documentElement).getPropertyValue('--area-inset') };
+    })()`);
+    expect('a wrapped line that is shortened keeps all of its lines in reach', wraps.most >= 2 && wraps.bad.length === 0 && wraps.inset !== '', wraps);
     await type(answer.slice(2));
     await tap('.k', 'compile');
     await until(`window.workshop.sheet?.state === 'done'`, 'the order to be solved', 30000);

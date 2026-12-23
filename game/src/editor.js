@@ -11,6 +11,43 @@ import { highlight } from './highlight.js';
 /** @param {string} s */
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+/**
+ * The gap is two things on top of each other: the coloured text, and a text
+ * field with invisible letters that takes the typing. They have to break
+ * their lines at the same places. Some browsers lay the text of a text field
+ * out a little narrower than its box (Safari on the iPhone: about 3 px on
+ * each side, which no style takes away). Then a line that just fits in the
+ * coloured text is two lines in the field, the second one out of sight, and
+ * the caret cannot be put at its end.
+ *
+ * This measures that inset once, and the coloured text is given the same
+ * (--area-inset in style.css).
+ * @type {number | null}
+ */
+let areaInset = null;
+/** @param {HTMLElement} host an element with the font of the code @returns {number | null} px on each side; null if it cannot be measured now */
+function measureInset(host) {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;white-space:pre;';
+  const plain = 'margin:0;padding:0;border:0;font:inherit;letter-spacing:inherit;line-height:inherit;display:block;box-sizing:content-box;';
+  box.innerHTML = `<span style="${plain}display:inline-block">MMMMMMMMMMMMMMMMMMMM</span><textarea rows="1" tabindex="-1" aria-hidden="true" style="${plain}resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;width:4000px">MMMMMMMMMMMMMMMMMMMM</textarea>`;
+  host.append(box);
+  const text = /** @type {HTMLElement} */ (box.firstElementChild).getBoundingClientRect().width;
+  const area = /** @type {HTMLTextAreaElement} */ (box.lastElementChild);
+  const oneLine = area.scrollHeight;
+  // Nothing has a size while the code is not shown: then it is measured the next time.
+  if (!(text > 0 && oneLine > 0)) { box.remove(); return null; }
+  // The narrowest field that still holds the text on one line.
+  let extra = 0;
+  for (; extra <= 24; extra += 0.5) {
+    area.style.width = `${Math.ceil(text) + extra}px`;
+    if (area.scrollHeight <= oneLine + 1) break;
+  }
+  box.remove();
+  // Less than a pixel is rounding, not an inset; and nothing sensible is larger than a few pixels.
+  return extra < 1 || extra > 24 ? 0 : extra / 2;
+}
+
 export class CodeView {
   /**
    * @param {HTMLElement} host
@@ -39,6 +76,13 @@ export class CodeView {
       this.render(); this.clearMarks(); this.on.onChange();
     });
     this.area.addEventListener('keydown', (e) => this.key(e));
+    // The field is never scrolled inside itself: the caret would no longer be where the letters are.
+    this.area.addEventListener('scroll', () => { if (this.area.scrollTop || this.area.scrollLeft) this.area.scrollTo(0, 0); });
+    this.area.addEventListener('focus', () => this.fit());
+    if (areaInset === null && host.isConnected) {
+      areaInset = measureInset(host);
+      if (areaInset !== null) document.documentElement.style.setProperty('--area-inset', `${areaInset}px`);
+    }
     this.render();
   }
 
@@ -91,6 +135,19 @@ export class CodeView {
       /** @type {HTMLElement} */ (r).dataset.line = String(n);
       /** @type {HTMLElement} */ (r.querySelector('.no')).textContent = String(n);
     });
+    this.fit();
+  }
+
+  /**
+   * The field shows all of its text. Should it still break a line where the
+   * coloured text does not, the gap grows by that line: a caret that is a
+   * line off can be seen and moved, one in a hidden line cannot.
+   */
+  fit() {
+    const gap = /** @type {HTMLElement} */ (this.area.parentElement);
+    gap.style.minHeight = '';
+    if (this.area.clientHeight > 0 && this.area.scrollHeight > this.area.clientHeight + 2) gap.style.minHeight = `${this.area.scrollHeight}px`;
+    if (this.area.scrollTop || this.area.scrollLeft) this.area.scrollTo(0, 0);
   }
 
   /** @param {KeyboardEvent} e */
