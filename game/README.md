@@ -140,7 +140,10 @@ do. Lessons and orders take the whole screen.
 | | E | after the order is solved: change the line and compile again, as often as wanted, to see what else the compiler takes (on a phone: the button "try another answer"). What is tried then counts for nothing; hints and the lesson are not offered. Esc leads on |
 | Project room | A D or ← → | walk; on to the right, past the doorway, leads back to the workshop (in the workshop: on to the left, past the passage, leads here). On a phone: tap the passage, a project, or the sign "Workshop" |
 | | W, ↑, E, Space or Enter | open the project Theo stands at, if it is open |
-| Project | ⌘ Enter or Ctrl Enter | compile and run the tests. Enter is a new line, with the indentation of the line before; Tab is two spaces |
+| Project | ⌘ Enter or Ctrl Enter | compile and run the tests |
+| Project, in the code | Enter | a new line, as far in as the line before, one step further after an opening brace. A closing brace at the start of a line goes back out by itself, and Backspace in the indentation takes one step |
+| Project, in the code | Tab, Shift Tab | two spaces; with lines selected, the lines go one step in, with Shift one step out |
+| Any code | ⌘ Z or Ctrl Z | undo; with Shift, or Ctrl Y: redo |
 | | Ctrl S | once the project is finished: show or hide a sample solution |
 | | Esc | back to the room. The code stays as it is |
 | Tool wall | ← → ↑ ↓, Enter | pick a tool Theo has and read its lesson (on a phone: tap the tool). From the lesson, Enter leads back and P starts a practice order. If an order for the tool is waiting, the look counts: that order then comes back tomorrow |

@@ -54,7 +54,7 @@ async function page(expression) {
   if (r.type === 'exception') throw new Error(`in the page: ${r.exceptionDetails.text}`);
   return JSON.parse(r.result.value);
 }
-const KEY = { Enter: '\uE007', Left: '\uE012', Right: '\uE014', Escape: '\uE00C', Control: '\uE009', Meta: '\uE03D', Backspace: '\uE003' };
+const KEY = { Enter: '\uE007', Left: '\uE012', Right: '\uE014', Escape: '\uE00C', Control: '\uE009', Meta: '\uE03D', Backspace: '\uE003', Tab: '\uE004', Shift: '\uE008' };
 const act = (actions) => send('input.performActions', { context, actions: [{ type: 'key', id: 'keyboard', actions }] });
 const press = (key) => act([{ type: 'keyDown', value: KEY[key] ?? key }, { type: 'keyUp', value: KEY[key] ?? key }]);
 const chord = (mod, key) => act([{ type: 'keyDown', value: KEY[mod] }, { type: 'keyDown', value: key }, { type: 'keyUp', value: key }, { type: 'keyUp', value: KEY[mod] }]);
@@ -521,14 +521,34 @@ try {
   expect('the tests are listed, the one that can be seen first; it does not hold yet', await page(`(() => { const l = [...document.querySelectorAll('#tests li')]; return l.length === ${project.tests} && l[0].className === 'fails' && !l[0].querySelector('.unseen') && l.filter((x) => x.querySelector('.unseen')).length === ${project.tests} - 1; })()`) === true, await page(`document.getElementById('tests').textContent`));
   expect('of a test that is not shown only the name is told', await page(`[...document.querySelectorAll('#tests li')].filter((x) => x.querySelector('.unseen')).every((x) => !x.querySelector('.notes'))`) === true);
   expect('nothing is finished', await page(`window.workshop.save.projects['label-maker']?.done ?? null`) === null);
-  // The starting text goes, and the sample solution is typed, line by line. A new line keeps the indentation of the one before.
+  // The starting text goes, and the sample solution is typed, line by line, without its indentation:
+  // that comes by itself, one step in after an opening brace and back out with the closing one.
   await act([...project.start].flatMap(() => [{ type: 'keyDown', value: KEY.Backspace }, { type: 'keyUp', value: KEY.Backspace }]));
   const lines = project.solution.split('\n').map((l) => l.trim());
   for (const [i, line] of lines.entries()) { if (i) await press('Enter'); if (line) await type(line); }
   await sleep(700);
   const written = await page(`document.querySelector('.gap textarea').value`);
-  expect('the code is typed as it is', written === lines.join('\n'), written);
+  expect('typed without one blank for indentation, the code is indented like the sample solution', written === project.solution, written);
   expect('and kept with every change', await page(`JSON.parse(localStorage.getItem('cpp-reflection-game.save')).projects['label-maker'].code`) === written);
+  // Tab moves the selected lines in, Shift Tab out; Ctrl Z takes a change back, and Ctrl Y makes it again.
+  const pushed = written.split('\n').map((l) => (l ? `  ${l}` : l)).join('\n');
+  await page(`(() => { const a = document.querySelector('.gap textarea'); a.setSelectionRange(0, a.value.length); })()`);
+  await press('Tab');
+  expect('Tab moves the selected lines one step in', await page(`document.querySelector('.gap textarea').value`) === pushed, await page(`document.querySelector('.gap textarea').value`));
+  expect('and they stay selected', await page(`(() => { const a = document.querySelector('.gap textarea'); return a.selectionStart === 0 && a.selectionEnd === a.value.length; })()`) === true);
+  await chord('Shift', KEY.Tab);
+  expect('Shift Tab moves them out again', await page(`document.querySelector('.gap textarea').value`) === written);
+  await chord('Control', 'z');
+  expect('Ctrl Z takes the last change back', await page(`document.querySelector('.gap textarea').value`) === pushed);
+  await chord('Control', 'z');
+  expect('and the one before', await page(`document.querySelector('.gap textarea').value`) === written);
+  await chord('Control', 'z');
+  const shorter = await page(`document.querySelector('.gap textarea').value`);
+  expect('then the closing brace that was typed last: the line is empty and indented, as it was', shorter === `${written.slice(0, -1)}  `, shorter);
+  await chord('Control', 'y');
+  expect('Ctrl Y makes it again', await page(`document.querySelector('.gap textarea').value`) === written);
+  await sleep(600);
+  expect('the save follows', await page(`JSON.parse(localStorage.getItem('cpp-reflection-game.save')).projects['label-maker'].code`) === written);
   await chord('Control', KEY.Enter);
   await until(`document.getElementById('verdict').classList.contains('good')`, 'every test of the project to hold', 40000);
   report['verdict of the project'] = await page(`document.getElementById('verdict').textContent`);

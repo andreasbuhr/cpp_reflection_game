@@ -4,7 +4,14 @@
 // The code of an order: read-only lines around one gap that the player types
 // into. The gap is a plain text field with the highlighted text drawn beneath
 // it. There is no completion and no correction of any kind. The only help is
-// that a new line starts with the indentation of the line before.
+// with the indentation, where the gap has several lines: a new line starts as
+// far in as the line before, one step further after an opening brace; a
+// closing brace typed at the start of a line goes below the line it closes;
+// Backspace in the indentation goes back one step; and Tab moves the selected
+// lines one step in, Shift Tab one step out.
+//
+// The gap keeps its own history for undo and redo. The browser's own would
+// not know of the changes that are made here, and would undo into nonsense.
 
 import { highlight } from './highlight.js';
 
@@ -48,6 +55,142 @@ function measureInset(host) {
   return extra < 1 || extra > 24 ? 0 : extra / 2;
 }
 
+/** One step of indentation. */
+export const STEP = '  ';
+
+/**
+ * @typedef {{ from: number, to: number, text: string, back?: number, select?: [number, number] }} Change
+ * Put `text` in the place of what is between `from` and `to`; the caret then
+ * stands `back` signs before the end of the new text, or `select` is selected.
+ */
+
+/** The start of the line that `at` is in, and that line up to `at`. @param {string} text @param {number} at */
+function lineUpTo(text, at) {
+  const start = text.lastIndexOf('\n', at - 1) + 1;
+  return { start, before: text.slice(start, at) };
+}
+/** The blanks that a line begins with. @param {string} line */
+const indentOf = (line) => /^[ \t]*/.exec(line)?.[0] ?? '';
+
+/**
+ * Enter: a new line that starts as far in as the line of the caret, and one
+ * step further when that line ends in an opening bracket. Between a pair of
+ * brackets, the closing one goes to a line of its own below.
+ * @param {string} text @param {number} from the selection @param {number} to
+ * @returns {Change}
+ */
+export function breakLine(text, from, to) {
+  const { before } = lineUpTo(text, from);
+  const indent = indentOf(before);
+  const opens = /[{(\[][ \t]*$/.test(before);
+  const lineEnd = text.indexOf('\n', to), rest = text.slice(to, lineEnd < 0 ? text.length : lineEnd);
+  const closer = opens ? /^[ \t]*(?=[})\]])/.exec(rest) : null;
+  if (closer) return { from, to: to + closer[0].length, text: `\n${indent}${STEP}\n${indent}`, back: indent.length + 1 };
+  return { from, to, text: `\n${indent}${opens ? STEP : ''}` };
+}
+
+/**
+ * A closing brace typed where the line has only blanks so far: it goes as far
+ * in as the line with the brace that it closes. If there is no such brace, it
+ * goes one step back.
+ * @param {string} text @param {number} at the caret; nothing is selected
+ * @returns {Change | null} null: the brace is typed like any other sign
+ */
+export function closeBrace(text, at) {
+  const { start, before } = lineUpTo(text, at);
+  if (!before || /\S/.test(before)) return null;
+  let depth = 0, open = -1;
+  for (let i = start - 1; i >= 0 && open < 0; i--) {
+    if (text[i] === '}') depth++;
+    else if (text[i] === '{') { if (depth) depth--; else open = i; }
+  }
+  const indent = open < 0 ? before.slice(0, Math.max(0, before.length - STEP.length)) : indentOf(text.slice(lineUpTo(text, open).start, open));
+  return { from: start, to: at, text: `${indent}}` };
+}
+
+/**
+ * Backspace in the indentation: back to the step before.
+ * @param {string} text @param {number} at the caret; nothing is selected
+ * @returns {number} how many blanks go; 0: Backspace as usual
+ */
+export function stepBack(text, at) {
+  const { before } = lineUpTo(text, at);
+  if (!before || /[^ ]/.test(before)) return 0;
+  return ((before.length - 1) % STEP.length) + 1;
+}
+
+/**
+ * Tab and Shift Tab: the lines that the selection touches go one step in, or
+ * one step out. A line that the selection only reaches the start of is not
+ * touched, and an empty line gets no blanks.
+ * @param {string} text @param {number} from the selection @param {number} to @param {1 | -1} dir
+ * @returns {Change | null} null: nothing to move
+ */
+export function shiftLines(text, from, to, dir) {
+  const start = lineUpTo(text, from).start;
+  const last = to > from && text[to - 1] === '\n' ? to - 1 : to;
+  const lineEnd = text.indexOf('\n', last), end = lineEnd < 0 ? text.length : lineEnd;
+  const lines = text.slice(start, end).split('\n');
+  const moved = lines.map((l) => (dir > 0 ? (l.trim() ? STEP + l : l) : l.replace(/^(?: {1,2}|\t)/, '')));
+  const first = moved[0].length - lines[0].length, all = moved.join('\n').length - (end - start);
+  if (!all) return null;
+  // The selection stays on what it was on. A selection from the start of a line still begins there.
+  const a = from === start ? start : Math.max(start, from + first);
+  const lastStart = start + moved.slice(0, -1).join('\n').length + (moved.length > 1 ? 1 : 0);
+  const b = from === to ? a : Math.max(a, last === to ? Math.max(lastStart, to + all) : to + all);
+  return { from: start, to: end, text: moved.join('\n'), select: [a, b] };
+}
+
+/**
+ * @typedef {{ value: string, from: number, to: number, typing: boolean, at: number }} State
+ * The text of the gap at one moment, with the selection, for undo.
+ */
+
+/**
+ * The history of a text, for undo and redo. A run of letters typed without a
+ * pause is one step, as a word is in other editors.
+ */
+export class History {
+  /** @param {string} value @param {number} caret */
+  constructor(value, caret) {
+    /** @type {State[]} the last one is the text as it is now */
+    this.past = [{ value, from: caret, to: caret, typing: false, at: 0 }];
+    /** @type {State[]} what was undone, the next to redo last */
+    this.future = [];
+  }
+
+  /**
+   * The text has changed.
+   * @param {string} value @param {number} from the selection now @param {number} to
+   * @param {boolean} typing one letter was typed @param {number} now ms
+   */
+  record(value, from, to, typing, now) {
+    const top = this.past[this.past.length - 1];
+    if (value === top.value) return;
+    this.future.length = 0;
+    const state = { value, from, to, typing, at: now };
+    // One more letter of a run goes into the step of that run.
+    if (typing && top.typing && now - top.at < 1000 && from === top.from + 1 && value.length === top.value.length + 1) this.past[this.past.length - 1] = state;
+    else this.past.push(state);
+    if (this.past.length > 500) this.past.shift();
+  }
+
+  /** @returns {State | null} the text to go back to; null: there is nothing before */
+  undo() {
+    if (this.past.length < 2) return null;
+    this.future.push(/** @type {State} */ (this.past.pop()));
+    return this.past[this.past.length - 1];
+  }
+
+  /** @returns {State | null} the text to go forward to; null: nothing was undone */
+  redo() {
+    const state = this.future.pop();
+    if (!state) return null;
+    this.past.push(state);
+    return state;
+  }
+}
+
 export class CodeView {
   /**
    * @param {HTMLElement} host
@@ -70,11 +213,38 @@ export class CodeView {
     this.layer = /** @type {HTMLElement} */ (host.querySelector('.gap pre'));
     this.area.value = code.start;
     this.locked = false;
-    this.area.addEventListener('beforeinput', (e) => { if (this.locked) e.preventDefault(); });
+    /** True while this code changes the text through the browser's own editing. */
+    this.changing = false;
+    this.area.addEventListener('beforeinput', (e) => {
+      if (this.changing) return;
+      if (this.locked) { e.preventDefault(); return; }
+      // The help with the indentation, for what does not come as a key that can be told: the keyboard of a phone.
+      if (!e.cancelable || e.isComposing) return;
+      // Undo and redo from a menu or a gesture, not from the keys.
+      if (e.inputType === 'historyUndo') { e.preventDefault(); this.undo(); return; }
+      if (e.inputType === 'historyRedo') { e.preventDefault(); this.redo(); return; }
+      if (!code.multiline) return;
+      const at = this.area.selectionStart, typing = at === this.area.selectionEnd;
+      if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') { e.preventDefault(); this.newLine(); }
+      else if (e.inputType === 'insertText' && e.data === '}' && typing && this.change(closeBrace(this.area.value, at))) e.preventDefault();
+      else if (e.inputType === 'deleteContentBackward' && typing && stepBack(this.area.value, at)) {
+        e.preventDefault();
+        this.change({ from: at - stepBack(this.area.value, at), to: at, text: '' });
+      }
+    });
+    this.history = new History(code.start, code.start.length);
     this.area.addEventListener('input', (e) => {
-      if (!(/** @type {InputEvent} */ (e).isComposing)) this.plain();
+      if (this.changing) return;
+      const input = /** @type {InputEvent} */ (e);
+      if (!input.isComposing) {
+        this.plain();
+        const letter = input.inputType === 'insertText' && typeof input.data === 'string' && input.data.length === 1 && /\S/.test(input.data);
+        this.history.record(this.area.value, this.area.selectionStart, this.area.selectionEnd, letter, Date.now());
+      }
       this.render(); this.clearMarks(); this.on.onChange();
     });
+    // What was put together from several keys, an accent or a sign of another script, is one step.
+    this.area.addEventListener('compositionend', () => this.history.record(this.area.value, this.area.selectionStart, this.area.selectionEnd, false, Date.now()));
     this.area.addEventListener('keydown', (e) => this.key(e));
     // The field is never scrolled inside itself: the caret would no longer be where the letters are.
     this.area.addEventListener('scroll', () => { if (this.area.scrollTop || this.area.scrollLeft) this.area.scrollTo(0, 0); });
@@ -155,21 +325,90 @@ export class CodeView {
     if (this.locked) { if (e.key === 'Enter' || e.key === 'Tab') e.preventDefault(); return; }
     if (e.key === 'Enter' && !e.isComposing) {
       if (e.ctrlKey || e.metaKey || !this.code.multiline) { e.preventDefault(); this.on.onSubmit(); return; }
-      // A new line starts with the indentation of the current one.
       e.preventDefault();
-      const at = this.area.selectionStart, text = this.area.value;
-      const lineStart = text.lastIndexOf('\n', at - 1) + 1;
-      const indent = /^[ \t]*/.exec(text.slice(lineStart, at))?.[0] ?? '';
-      this.insert('\n' + indent);
+      this.newLine();
     } else if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
-      this.insert('  ');
+      const from = this.area.selectionStart, to = this.area.selectionEnd;
+      // Tab on its own types a step. With lines selected, and Shift Tab always, the lines move.
+      if (e.shiftKey || this.area.value.slice(from, to).includes('\n')) this.change(shiftLines(this.area.value, from, to, e.shiftKey ? -1 : 1));
+      else this.insert(STEP);
+    } else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'z' || e.key === 'Z' || e.key === 'y' || e.key === 'Y')) {
+      // By the letter and not by the place of the key: on a German keyboard Z and Y have changed places.
+      e.preventDefault();
+      if (e.key === 'y' || e.key === 'Y' || e.shiftKey) this.redo(); else this.undo();
     }
+  }
+
+  /** @param {State | null} state the text to show, from the history */
+  restore(state) {
+    if (!state || this.locked) return;
+    this.area.value = state.value;
+    this.area.setSelectionRange(state.from, state.to);
+    this.render();
+    this.clearMarks();
+    this.on.onChange();
+    if (this.code.multiline) this.reveal();
+  }
+  undo() { if (!this.locked) this.restore(this.history.undo()); }
+  redo() { if (!this.locked) this.restore(this.history.redo()); }
+
+  /** @param {Change | null} c @returns {boolean} whether something was changed */
+  change(c) {
+    if (!c || this.locked) return false;
+    // Through the browser's own editing where that is possible: only then does a phone
+    // bring the line of the caret above its keyboard.
+    let typed = false;
+    if (document.activeElement === this.area && typeof document.execCommand === 'function') {
+      const before = this.area.value;
+      this.changing = true;
+      try {
+        this.area.setSelectionRange(c.from, c.to);
+        typed = document.execCommand(c.text ? 'insertText' : 'delete', false, c.text) && this.area.value === before.slice(0, c.from) + c.text + before.slice(c.to);
+        if (!typed) { this.area.value = before; }
+      } catch { typed = false; this.area.value = before; }
+      this.changing = false;
+    }
+    if (!typed) this.area.setRangeText(c.text, c.from, c.to, 'end');
+    if (c.select) this.area.setSelectionRange(c.select[0], c.select[1]);
+    else if (c.back) { const at = this.area.selectionStart - c.back; this.area.setSelectionRange(at, at); }
+    // The step of the history is taken here, with the caret where it now is.
+    this.area.dispatchEvent(new Event('input'));
+    if (this.code.multiline) this.reveal();
+    return true;
+  }
+
+  /** Enter in a gap of several lines. */
+  newLine() {
+    this.change(breakLine(this.area.value, this.area.selectionStart, this.area.selectionEnd));
+  }
+
+  /**
+   * Brings the line of the caret into view. A browser does that for what is
+   * typed, but not for a line that this code made.
+   */
+  reveal() {
+    const gap = /** @type {HTMLElement} */ (this.area.parentElement);
+    const probe = /** @type {HTMLElement} */ (this.layer.cloneNode(false));
+    probe.style.cssText = 'position:absolute;left:0;right:0;top:0;visibility:hidden;';
+    probe.textContent = `${this.area.value.slice(0, this.area.selectionStart)} `;
+    gap.append(probe);
+    const bottom = probe.getBoundingClientRect().height;
+    probe.remove();
+    const line = document.createElement('i');
+    line.className = 'caret-line';
+    line.style.top = `${Math.max(0, bottom - 22)}px`;
+    gap.append(line);
+    line.scrollIntoView({ block: 'nearest' });
+    line.remove();
   }
 
   /** @param {string} text */
   insert(text) {
     if (this.locked) return;
+    // A closing brace from the row of signs is placed like a typed one.
+    const at = this.area.selectionStart;
+    if (text === '}' && this.code.multiline && at === this.area.selectionEnd && this.change(closeBrace(this.area.value, at))) return;
     this.area.setRangeText(text, this.area.selectionStart, this.area.selectionEnd, 'end');
     this.area.dispatchEvent(new Event('input'));
   }

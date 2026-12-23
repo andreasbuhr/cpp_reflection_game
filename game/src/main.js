@@ -1547,7 +1547,9 @@ if (vv) {
   };
   vv.addEventListener('resize', () => {
     fit();
+    // What is being typed into stays in sight: in the long editor of a project, the line of the caret.
     if (sheet?.kind === 'order' && document.activeElement === sheet.view.area) sheet.view.area.scrollIntoView({ block: 'nearest' });
+    else if (sheet?.kind === 'project' && document.activeElement === sheet.view.area) sheet.view.reveal();
   });
   vv.addEventListener('scroll', fit);
   fit();

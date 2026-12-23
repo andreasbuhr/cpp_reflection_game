@@ -228,6 +228,27 @@ limits.
 | The back room | Orders that are due but did not fit under the cap. |
 | Browsing | Every card on the wall shows its signature and an example. |
 
+## Typing code
+
+Nothing is completed and nothing is corrected: what is typed appears, and
+nothing else. The editor helps only with what carries no knowledge of C++26:
+
+- **Indentation**, in a gap of several lines (the projects). A new line
+  starts as far in as the line before, and one step (two spaces) further
+  after an opening brace, parenthesis or bracket. A closing brace typed at
+  the start of a line goes below the line with the brace it closes. Enter
+  between a pair of brackets puts the closing one on a line of its own.
+  Backspace in the indentation takes one step. Tab types one step; with
+  several lines selected the lines go one step in, and Shift Tab moves lines
+  one step out. No closing bracket is ever typed for the player.
+- **Undo and redo**: ⌘ Z or Ctrl Z, and with Shift or as Ctrl Y. The editor
+  keeps its own history, because the browser's does not know the changes
+  that the indentation makes. Letters typed in one go are one step. On a
+  phone the system's own undo gesture arrives at the same history.
+
+On a phone the same holds for the on-screen keyboard, and the line of the
+caret is kept above the keyboard.
+
 ## The project room
 
 Built on 2026-12-23. To the left of the counter a dark passage leads out of

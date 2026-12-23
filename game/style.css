@@ -153,6 +153,8 @@ kbd {
   font-variant-ligatures: inherit; font-feature-settings: inherit;
 }
 .gap .at { position: absolute; left: 0; right: 0; background: rgba(232, 115, 107, .32); box-shadow: inset .25em 0 0 #e8736b; pointer-events: none; }
+/* Where the caret is, for bringing it into view: above the keys at the foot of a long sheet. */
+.gap .caret-line { position: absolute; left: 0; width: 1px; height: 22px; scroll-margin: 1em 0 4.5em; pointer-events: none; visibility: hidden; }
 .gap textarea::selection { background: rgba(31, 111, 181, .3); }
 .t-kw { color: #7a3e9d; } .t-ty { color: #0b6e8f; } .t-num { color: #a8511a; } .t-str { color: #2f7d3b; }
 .t-com { color: #9a927c; font-style: italic; } .t-pp { color: #8a6a00; }

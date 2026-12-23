@@ -101,7 +101,9 @@ game.
 **Done when:**
 - it is decided what the game is written in and how it draws;
 - the editor is decided and tried: a coding font with ligatures whose licence
-  allows shipping it, syntax highlighting, auto-indent, no other assistance;
+  allows shipping it, syntax highlighting, auto-indent, no other assistance
+  (what the editor does about indentation, and undo, is written down in
+  `gameplay/README.md`, "Typing code");
 - the format of the saved data is written down, with a version number and
   one migration that was actually run;
 - a page loads, compiles a typed line with the compiler in the browser, saves
