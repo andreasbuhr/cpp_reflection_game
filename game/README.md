@@ -48,6 +48,18 @@ Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
   nothing and gives nothing. Not while an order, a lesson or the tool wall is
   open, and not when the system asks for less motion. To see it without
   waiting, type `workshop.mouseIn()` in the browser's console.
+- **The dog**: an old golden retriever who lies in his bed beside the counter,
+  his tennis ball next to him. Every ten to twenty-five minutes on screen he
+  gets up: mostly for a walk around, more seldom to come to Theo and wag his
+  tail, and very seldom to bring his ball. Then B, the button in the prompt
+  or a tap on the ball lets Theo throw it; the dog fetches it and carries it
+  to his bed. He is slow on purpose. His tail thumps when Theo is welcomed
+  back; after a week or more he comes to him. With less motion asked for, he
+  only sleeps. To see him without waiting, type `workshop.dogDo('ball')`,
+  `workshop.dogDo('visit')` or `workshop.dogDo('stroll')` in the browser's
+  console; `workshop.dog.haste = 5` makes him five times as fast. With the
+  test clock on, G (on a phone: the button "wake the dog") does the same,
+  each time another of the three.
 - **Saving** in the browser's localStorage, with a version number and a place
   for migrations. Nothing is sent anywhere. The game can be open in several
   tabs: see [Several tabs](#several-tabs).
@@ -96,7 +108,9 @@ do. Lessons and orders take the whole screen.
 | | P | practise a tool of this bench. With several tools a list opens: the arrow keys pick one, Enter or P again starts it (on a phone: tap the tool). The tool practised least is picked first, so P P goes on as before. Practice does not move the schedule, except where an order is waiting: there it counts as that order |
 | | T | the tool wall as a list |
 | | I | the about page: your data, the licence, the source code (also on the welcome page and in the tool wall) |
+| | B | throw the ball, when the dog has brought it (on a phone: tap the ball) |
 | | H, J, K | the test clock: 4 hours, a day, a week later. Hidden until it is switched on: see below |
+| | G | with the test clock on: the dog sets out, in turn with his ball, to Theo, for a walk |
 | Order | Enter | compile (⌘ Enter or Ctrl Enter when the gap has several lines) |
 | | Ctrl H | a hint: a nudge, then the name of the tool, then the solution |
 | | Ctrl L | the lesson of the tool, once the order went wrong or a hint was taken. Enter or Esc leads back; what was typed stays. The order then counts as forgotten and comes back tomorrow (not on the first try with a new tool, where the key is there from the start) |

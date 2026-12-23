@@ -139,8 +139,14 @@ if (phone) {
     await shot('p2-workshop');
     await fits('workshop');
 
+    // The old dog lies in his bed beside the counter, where Theo comes in: in view from the start.
+    expect('the dog lies asleep in his bed, in view, his ball beside him', await page(`(() => {
+      const d = window.workshop.dog, b = document.getElementById('bed').getBoundingClientRect();
+      return d.resting && d.asleep && d.ball.where === 'bed' && b.width > 40 && b.left >= 0 && b.right <= innerWidth
+        && document.getElementById('dog').innerHTML.length > 1000 && document.getElementById('ball').innerHTML.includes('circle');
+    })()`) === true);
     // A tap on the bubble bench: Theo walks there and the lesson opens.
-    await tapWorkshop(273, 372);
+    await tapWorkshop(463, 372);
     await until(`window.workshop.sheet?.kind === 'lesson'`, 'Theo to reach the bench and open the lesson', 8000);
     await sleep(300);
     await shot('p3-lesson');
@@ -206,6 +212,12 @@ if (phone) {
 
     // The test clock is hidden: its buttons appear after 15 taps on the sign of the counter.
     expect('no test clock before the taps', await page(`!document.querySelector('[data-act=h4]')`) === true);
+    // From the bubble bench the counter is out of sight on a phone: Theo walks back past the dog's bed first.
+    for (const x of [300, 215]) {
+      await tapWorkshop(x, 600);
+      await until(`Math.abs(window.workshop.theoX - ${x}) < 1`, `Theo to walk to ${x}`, 6000);
+      await sleep(600);
+    }
     for (let i = 0; i < 15; i++) { await tapWorkshop(126, 322); await sleep(50); }
     await until(`!!document.querySelector('[data-act=h4]')`, 'the test clock to be switched on by 15 taps', 5000);
     expect('the switch is stored with the progress', await page(`JSON.parse(localStorage.getItem('cpp-reflection-game.save')).testing`) === true);
@@ -275,6 +287,12 @@ try {
   const prompt = await page(`document.getElementById('prompt').textContent`);
   expect('Theo reaches the bubble bench', /bubble bench.*New tool/.test(prompt), prompt);
   await shot('2-workshop');
+  // The old dog lies in his bed beside the counter, where Theo comes in: in view from the start, on a phone too.
+  expect('the dog lies asleep in his bed, in view, his ball beside him', await page(`(() => {
+    const d = window.workshop.dog, b = document.getElementById('bed').getBoundingClientRect();
+    return d.resting && d.asleep && d.ball.where === 'bed' && b.width > 40 && b.left >= 0 && b.right <= innerWidth
+      && document.getElementById('dog').innerHTML.length > 1000 && document.getElementById('ball').innerHTML.includes('circle');
+  })()`) === true);
 
   // The lesson, then a wrong answer.
   await press('Enter');
@@ -331,6 +349,24 @@ try {
   expect('the mouse sits up in view', await page(`(() => { const b = document.getElementById('mouse').getBoundingClientRect(); return b.width > 8 && b.left > 0 && b.right < innerWidth; })()`) === true);
   await until(`!window.workshop.mouse.running`, 'the mouse to leave', 12000);
   expect('nothing of the mouse stays', await page(`document.getElementById('mouse').innerHTML`) === '');
+
+  // Very seldom the dog brings Theo his ball and waits. B throws it; the dog
+  // fetches it and carries it back to his bed. He is slow, so he is hurried here.
+  await page(`(window.workshop.dog.haste = 5, window.workshop.dogDo('ball'))`);
+  await until(`window.workshop.dog.wants`, 'the dog to bring his ball', 20000);
+  await page(`window.workshop.dog.haste = 1`);
+  await sleep(300);
+  await shot('6c-dog-ball');
+  expect('the dog stands beside Theo, the ball on the floor between them', await page(`(() => { const d = window.workshop.dog, x = window.workshop.theoX; return d.ball.where === 'floor' && Math.abs(d.x - x) > 90 && Math.abs(d.x - x) < 130 && Math.abs(d.ball.x - x) < Math.abs(d.x - x); })()`) === true);
+  expect('the prompt offers to throw the ball', /his ball.*throw it/.test(await page(`document.getElementById('prompt').textContent`)));
+  await press('b');
+  await until(`window.workshop.dog.ball.where === 'air'`, 'the ball to fly', 3000);
+  await shot('6d-dog-throw');
+  expect('the prompt is the old one again', !/his ball/.test(await page(`document.getElementById('prompt').textContent`)));
+  await page(`window.workshop.dog.haste = 6`);
+  await until(`window.workshop.dog.resting && window.workshop.dog.asleep`, 'the dog to come back to his bed', 30000);
+  await page(`window.workshop.dog.haste = 1`);
+  expect('the dog is back in his bed, and so is the ball', await page(`(() => { const d = window.workshop.dog; return d.ball.where === 'bed' && d.front === 0 && d.rear === 0 && document.getElementById('ball').innerHTML.includes('circle'); })()`) === true);
 
   // Left alone, Theo does a trick. It starts by itself in the quiet workshop,
   // and the next key ends it at once and still does what it always does.

@@ -109,6 +109,8 @@ export function wallGrid(n, w, h) {
   }
 }
 
+/** Between the counter and the first bench there is room for the dog's bed, and for Theo to stand beside it. */
+const BED_ROOM = 190;
 /** The places Theo can use, from left to right. `corner` is an area of the curriculum. */
 export const PLACES = [
   { id: 'counter', corner: null, name: 'The counter', short: 'Counter', emblem: 'door' },
@@ -126,7 +128,9 @@ export const PLACES = [
   { id: 'errors', corner: 'errors', name: 'The red tags', short: 'Red tags', emblem: 'redTag' },
   { id: 'measure', corner: 'measure', name: 'The measuring tools', short: 'Measuring', emblem: 'ruler' },
   { id: 'tiles', corner: 'tiles', name: 'The tile testers', short: 'Tile testers', emblem: 'tile' },
-].map((p, i) => ({ ...p, x: 126 + i * 147 }));
+].map((p, i) => ({ ...p, x: 126 + i * 147 + (i ? BED_ROOM : 0) }));
+/** Where the dog's bed is: beside the counter and its door. Theo comes in past it. */
+export const BED_X = 281;
 /** The length of the workshop, and how far Theo can go. */
 export const WORLD = PLACES[PLACES.length - 1].x + 126;
 export const MIN_X = 46, MAX_X = WORLD - 46;

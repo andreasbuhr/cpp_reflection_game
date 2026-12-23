@@ -8,6 +8,7 @@ import { Sketch, PAPER, INK, FONT } from './sketch.mjs';
 import { drawFigure, drawEyebrows, figurePoint, FC } from './figure.mjs';
 import { C, drawToken, bubble } from './glyphs.mjs';
 import { drawMouse } from './mouse.mjs';
+import { drawDog, drawBall, drawBedBack, drawBedFront, BED, BALL_R } from './dog.mjs';
 
 const TAU = Math.PI * 2;
 
@@ -164,7 +165,29 @@ function closedBook(s, cx, cy, k) {
 }
 const BOOK_AT = [0, -28];
 
+// Theo throws the dog's ball: down to the floor on one side, up, back, and
+// away to the other side. Then he looks after it. d is the way of the throw.
+const throwMove = (d) => ({
+  n: 9, frame: (i) => {
+    const arm = d > 0 ? 'armL' : 'armR', at = (x, y) => [-d * x, y];
+    const { hold, ...pose } = [
+      { lean: -d * 12, sy: 0.93, sx: 1.04, [arm]: at(31, -10), look: [-1.6 * d, 2] },
+      { lean: -d * 19, sy: 0.87, sx: 1.08, [arm]: at(35, -3), look: [-1.6 * d, 2] },
+      { lean: -d * 10, [arm]: at(37, -44), look: [-d, 0], hold: true },
+      { lean: -d * 13, sy: 1.04, sx: 0.97, [arm]: at(36, -70), brows: 'focus', hold: true },
+      { lean: d * 8, sy: 1.02, [arm]: at(8, -76), brows: 'up', mouth: 'open', look: [1.7 * d, -1] },
+      { lean: d * 11, [arm]: at(4, -52), brows: 'up', mouth: 'open', look: [1.8 * d, -0.5] },
+      { lean: d * 6, [arm]: at(16, -34), brows: 'happy', look: [1.8 * d, 0] },
+      { lean: d * 2, brows: 'happy', look: [1.8 * d, 0.5] },
+      { brows: 'happy', look: [1.8 * d, 1] },
+    ][i];
+    return { pose, extra: hold ? (s, a) => { const h = d > 0 ? a.handL : a.handR; drawBall(s, h[0], h[1] - 3 * a.k, BALL_R * 0.86 * a.k); } : undefined };
+  },
+});
+
 const TRICK_MOVES = {
+  throwL: throwMove(-1),
+  throwR: throwMove(1),
   juggle: {
     n: 18, frame: (i) => {
       const t = i / 3, balls = [0, 1, 2].map((b) => juggleBall(b, t));
@@ -367,6 +390,33 @@ export function buildFigure(write) {
     drawMouse(s, 520, 119, 0.94, { pose: 'sit', f: 0 });
     s.text(556, 146, 'beside Theo', { size: 12.5, rot: 0 });
     write('symbols/figure/mouse.svg', s.svg({ title: 'The mouse of the workshop', bg: PAPER }));
+  }
+  { // the dog of the workshop: in his bed, getting up, on his way, and beside Theo
+    const s = new Sketch('dog', 980, 470);
+    const u = 1.5, row = [150, 300, 440];
+    const label = (x, y, text) => s.text(x, y + 22, text, { size: 13, rot: 0 });
+    // in his bed, asleep; and awake, the tail thumping
+    drawBedBack(s, 130, row[0], u); drawBall(s, 130 + BED.ball[0] * u, row[0] + BED.ball[1] * u, BALL_R * u);
+    drawDog(s, 130, row[0] + BED.floor * u, u, { front: 0, rear: 0, head: 1, eyes: 'closed', shadow: false });
+    drawBedFront(s, 130, row[0], u); label(120, row[0], 'asleep in his bed, the ball beside him');
+    drawBedBack(s, 400, row[0], u); drawBall(s, 400 + BED.ball[0] * u, row[0] + BED.ball[1] * u, BALL_R * u);
+    drawDog(s, 400, row[0] + BED.floor * u, u, { front: 0, rear: 0, head: 0.15, tail: 1, wagging: true, shadow: false });
+    drawBedFront(s, 400, row[0], u); label(390, row[0], 'Theo is back: the tail thumps');
+    drawDog(s, 640, row[0], u, { front: 1, rear: 0, head: 0.1 }); label(645, row[0], 'getting up, the front first');
+    drawDog(s, 850, row[0], u, { head: 0.1 }); label(855, row[0], 'on his feet');
+    // the walk: four of its moments
+    [0, 0.25, 0.5, 0.75].forEach((phase, i) => { drawDog(s, 110 + i * 200, row[1], u, { phase, head: 0.12, tail: 0.3 * Math.sin(phase * 6.28) }); });
+    label(410, row[1], 'the walk: slow, the head low, every paw set down with care');
+    drawDog(s, 880, row[1], u, { head: 1 }); label(880, row[1], 'nose to the floor');
+    // beside Theo
+    drawDog(s, 120, row[2], u, { head: -0.5, tail: 1, wagging: true, tongue: true }); label(125, row[2], 'wagging');
+    drawDog(s, 330, row[2], u, { head: 0.1, ball: true, phase: 0.1 }); label(335, row[2], 'with his ball');
+    drawBall(s, 520, row[2] - BALL_R * 2.6, BALL_R * 2.6); label(520, row[2], 'the ball: old and filthy');
+    drawFigure(s, 880, row[2] + 6, 128 * (u / 1.1) * 0.62, { look: [-1.8, 1.6] });
+    drawDog(s, 770, row[2], u * 0.62, { head: -0.5, tail: -1, wagging: true, tongue: true });
+    drawBall(s, 838, row[2] - BALL_R * u * 0.62, BALL_R * u * 0.62);
+    label(820, row[2], 'beside Theo');
+    write('symbols/figure/dog.svg', s.svg({ title: 'The dog of the workshop', bg: PAPER }));
   }
   { // anatomy
     const s = new Sketch('figure-anatomy', 760, 330);

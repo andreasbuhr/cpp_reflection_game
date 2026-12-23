@@ -199,6 +199,49 @@ Theo is not alone in the workshop. Seldom, a small grey mouse runs through it.
    seen. It is gone at once when an order, a lesson or the tool wall opens.
 7. **Reduced motion.** If the system asks for less motion, there is no mouse.
 
+## The dog
+
+A golden retriever lives in the workshop. He is very old, very lazy and very
+slow, and his muzzle has gone white.
+
+<img src="symbols/figure/dog.svg" alt="The dog: asleep in his bed, getting up, walking, nose to the floor, wagging, with his ball, and his size beside Theo">
+
+1. **Most of the time he lies in his bed.** The bed stands beside the counter
+   and its door, where Theo comes in: an old blue basket with a cushion and a
+   patch. He sleeps, and his back rises and sinks. An old, filthy tennis ball
+   lies in the bed beside him.
+2. **Seldom he gets up.** Every ten to twenty-five minutes that the game is
+   on screen. The first time is counted from a random point of such a pause,
+   so that a sitting of five minutes has its fair chance: about one sitting
+   in three sees him get up at all. He gets up as an old dog does, the front
+   first and then the rear, and lies down the other way round.
+3. **Mostly he walks around.** Six times in ten: to a place in view, not far
+   from his bed, a sniff at the floor, perhaps a second place, and back.
+4. **More seldom he comes to Theo.** Three times in ten: he walks up to him,
+   stops beside him, looks up, wags his tail with his tongue out, and goes
+   back to bed. A Theo who walks away is followed for forty seconds; then the
+   dog gives up.
+5. **Very, very seldom he brings his ball.** About once in eight outings, which
+   is once in about two weeks at two sittings a day. He takes the ball from his bed, carries it
+   to Theo, puts it down in front of him and waits, wagging. Then the ball
+   can be thrown: a tap on the ball, the button in the prompt, or B. Theo
+   bends down, takes it and throws it away from the dog, not further than can
+   be seen. The dog looks after it, walks to it, takes it up, carries it to
+   his bed, puts it in its place and lies down. If nobody throws it within
+   forty-five seconds, he takes it home again.
+6. **He is slow.** 46 units a second; Theo walks seven times as fast. Fetching
+   a ball takes him twenty to thirty seconds. Nobody has to wait for him:
+   everything else goes on.
+7. **He walks where the mouse runs**: in front of the benches, behind Theo.
+   Theo's eyes follow him while he is up.
+8. **He is glad when Theo is back.** With every welcome his tail thumps in
+   the bed. After a week or more he gets up and comes to Theo.
+9. **He means nothing.** No reward, no task, no count. He does not go out
+   while an order, a lesson or the tool wall is open, or when Theo is far
+   from the bed; then he goes a little later.
+10. **Reduced motion.** If the system asks for less motion, he sleeps and that
+    is all.
+
 ## How it is drawn
 
 - **Body:** a drop with a curl on top, wider below the middle. Not round: the
@@ -255,6 +298,7 @@ Everything under `symbols/figure/` is generated.
 | [tools/figure.mjs](tools/figure.mjs) | Draws the figure from a pose: eyebrows, eyes, mouth, squash, lean, hands, feet |
 | [tools/figure-sheets.mjs](tools/figure-sheets.mjs) | The moves as lists of poses, and the sheets and animations made from them |
 | [tools/mouse.mjs](tools/mouse.mjs) | Draws the mouse: running, sitting up, startled |
+| [tools/dog.mjs](tools/dog.mjs) | Draws the dog from a pose (front and rear up or down, the head, the step of the walk, the tail), his bed and his ball |
 
 The animations are single SVG files that play by themselves, also in the
 GitHub view of this page. They were viewed in Chromium only.

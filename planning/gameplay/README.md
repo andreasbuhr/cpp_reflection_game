@@ -82,6 +82,16 @@ And seldom, every four to twelve minutes, a small mouse runs through the
 workshop, sits up to sniff, and is gone. It is shy of Theo when he walks up
 to it. It means nothing either: no task, no reward, nothing to collect.
 
+And there is the dog: a golden retriever, very old, very lazy and very slow.
+Most of the time he lies asleep in his bed beside the counter, an old filthy
+tennis ball next to him. Seldom he gets up, walks around and lies down again.
+More seldom he walks up to Theo and wags his tail. And very, very seldom he
+brings Theo the ball and puts it down: then it can be thrown, with a tap on
+it or with B, and he fetches it and carries it back to his bed. When Theo
+comes back, the dog's tail thumps; after a week or more he gets up to greet
+him. Like the mouse he means nothing: he is there, and that is his job. The
+details are in [the figure](../design-language/figure.md#the-dog).
+
 Progress is saved after every order. Two minutes are a valid sitting.
 
 ## The counter

@@ -15,8 +15,9 @@ import { Compiler } from './compiler.js';
 import { CodeView, staticCode, esc } from './editor.js';
 import { Theo, danceMoves, TRICKS, pickTrick, trickPause } from './theo.js';
 import { Mouse, mousePause } from './mouse.js';
+import { Dog, dogPause, dogFirstPause, pickOuting, DOG_RANGE } from './dog.js';
 import { Welcome } from './welcome.js';
-import { PLACES, FLOOR, W, H, WORLD, MIN_X, MAX_X, placeAt, drawWorkshop, drawWall, drawPointer, cardSvg, cardParts } from './world.js';
+import { PLACES, FLOOR, W, H, WORLD, MIN_X, MAX_X, BED_X, placeAt, drawWorkshop, drawWall, drawPointer, cardSvg, cardParts } from './world.js';
 
 /** @param {string} id */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -116,17 +117,19 @@ function keepStorage() {
 // The layers of the stage: the long workshop with Theo in it, which moves under
 // the view; the tool wall, which stays; signs at the edges. Made here, so that
 // this file does not depend on a page that a browser may still have kept.
-$('stage').innerHTML = '<g id="world"><g id="scene"></g><g id="mouse" pointer-events="none"></g><g id="theo"></g></g><g id="wall-art"></g><g id="pointers"></g>';
+$('stage').innerHTML = '<g id="world"><g id="scene"></g><g id="dog-layers" pointer-events="none"><g id="bed"></g><g id="dog"></g><g id="bed-rim"></g><g id="ball"></g></g><g id="mouse" pointer-events="none"></g><g id="theo"></g></g><g id="wall-art"></g><g id="pointers"></g>';
 $('board').innerHTML = '<use href="#wall-art"/>';
 const compiler = new Compiler();
 const theo = new Theo($('theo'), { x: 0, y: FLOOR + 10, h: 128 });
 const big = new Theo($('theo-big'), { x: 150, y: 216, h: 112 });
 /** The mouse runs along the foot of the wall: in front of the benches, behind Theo. */
 const mouse = new Mouse($('mouse'), FLOOR + 3);
+/** The old dog has his bed beside the counter. He walks where the mouse runs: behind Theo. */
+const dog = new Dog({ bed: $('bed'), dog: $('dog'), rim: $('bed-rim'), ball: $('ball') }, { bedX: BED_X, ground: FLOOR + 2, from: 30, to: WORLD - 30 });
 /** Where Theo stands when the game opens, and where he comes in from: outside the view, on the left. */
-const START_X = PLACES[1].x - 74, ENTER_X = -64;
+const START_X = PLACES[1].x - 70, ENTER_X = -64;
 let theoX = START_X;
-/** Where a tap sends Theo, and whether he uses the place when he gets there. @type {{ x: number, use: boolean } | null} */
+/** Where a tap sends Theo, whether he uses the place when he gets there, and what he does there otherwise. @type {{ x: number, use: boolean, then?: () => void } | null} */
 let goal = null;
 /** @type {'walk' | 'sheet' | 'wall'} */
 let mode = 'walk';
@@ -168,6 +171,8 @@ function refresh() {
 const backIn = (ms) => (ms <= 0 ? 'now' : `in ${S.inWords(ms)}`);
 
 function showPrompt() {
+  // The dog waits with his ball: that comes first, it does not take long.
+  if (dog.wants) { $('prompt').innerHTML = `The dog has brought you his ball. ${K('ball', 'B', 'throw it', true)}`; return; }
   const v = look();
   const place = placeAt(theoX);
   const orders = v.queue.set.length, back = v.queue.backRoom.length;
@@ -220,7 +225,7 @@ function showStatus() {
 /** The legend of keys. The keys of the test clock are in it only when that clock is switched on. */
 function showKeys() {
   $('keys').innerHTML = `<span class="keys-only"><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> walk · <kbd>W</kbd> or <kbd>Enter</kbd> use · </span>${K('wall', 'T', 'tool wall')} · ${K('about', 'I', 'about')}`
-    + (save.testing ? `<br><span class="testing">test clock: ${K('h4', 'H', '4 hours')} · ${K('day', 'J', 'a day')} · ${K('week', 'K', 'a week')} later</span>` : '');
+    + (save.testing ? `<br><span class="testing">test clock: ${K('h4', 'H', '4 hours')} · ${K('day', 'J', 'a day')} · ${K('week', 'K', 'a week')} later · ${K('dog', 'G', 'wake the dog')}</span>` : '');
 }
 showKeys();
 
@@ -292,6 +297,8 @@ function greet(away, enter = false) {
   const benches = PLACES.filter((p) => p.corner && PLAYABLE.some((s) => s.area === p.corner && v.statuses.has(s.id))).map((p) => p.x);
   endWelcome();
   welcome.start(kind, benches);
+  // The dog is glad too: his tail thumps, and after a long absence he gets up and comes.
+  dog.greet(kind === 'week' || kind === 'month');
   if (enter) {
     theoX = ENTER_X;
     goal = { x: START_X, use: false };
@@ -958,7 +965,7 @@ function startTrick(name = pickTrick(lastTrick, Math.random())) {
 }
 /** Theo stands in the workshop with nothing going on, and the pause is over. @param {number} t */
 function trickDue(t) {
-  return t >= trickAt && mode === 'walk' && !theo.busy && !welcome.running && !onArrival
+  return t >= trickAt && mode === 'walk' && !theo.busy && !welcome.running && !onArrival && !dog.wants
     && document.visibilityState === 'visible' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
@@ -984,6 +991,53 @@ function mouseStep(t, dt, dir) {
   if (mouse.running) mouse.tick(dt, inView(), { x: theoX, walking: dir !== 0 });
   // Theo's eyes follow it.
   theo.watch = mouse.running && Math.abs(mouse.x - theoX) > 30 ? Math.sign(mouse.x - theoX) : 0;
+}
+
+// ------------------------------------------------------------------- the dog
+// The old dog lies in his bed. Seldom he gets up: every ten to twenty-five
+// minutes that the game is on screen, counted from a random point when the game
+// opens, so that a short sitting has its fair chance. Then he walks around, or
+// comes to Theo, or, most seldom, brings his ball.
+/** Milliseconds on screen until he gets up next. */
+let dogWait = dogFirstPause(Math.random(), Math.random());
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function dogMay() { return mode === 'walk' && !welcome.running && Math.abs(theoX - BED_X) <= DOG_RANGE; }
+/** @param {number} dt @param {number} dir the way Theo walks */
+function dogStep(dt, dir) {
+  if (calm.matches) return;                                   // he sleeps, and that is all
+  if (document.visibilityState === 'visible') dogWait -= dt * 1000 * dog.haste;
+  if (dogWait <= 0) {
+    if (dog.resting && dogMay()) { dog.start(pickOuting(Math.random()), inView()); dogWait = dogPause(Math.random()); }
+    else dogWait = (5 + 10 * Math.random()) * 1000;          // not now: in a moment
+  }
+  dog.tick(dt, { x: theoX, walking: dir !== 0 });
+  // Theo looks at him when he is up and about, unless the mouse runs.
+  if (!theo.watch && dog.out && Math.abs(dog.x - theoX) > 30 && Math.abs(dog.x - theoX) < 600) theo.watch = Math.sign(dog.x - theoX);
+}
+dog.onWants = () => showPrompt();
+/**
+ * Theo throws the ball that the dog has put down for him: away from the dog,
+ * as far as the view is wide, so that it can be watched. From further away he
+ * walks to the ball first.
+ */
+function throwBall() {
+  if (mode !== 'walk' || !dog.wants) return;
+  const ball = dog.ball.x, side = dog.x >= ball ? 1 : -1;      // the side of the ball that the dog is on
+  if (Math.abs(theoX - ball) > 70) {
+    goal = { x: Math.max(MIN_X, Math.min(MAX_X, ball - side * 34)), use: false, then: throwBall };
+    return;
+  }
+  const far = Math.max(160, Math.min(380, viewW * 0.4));
+  let way = -side;
+  if (way > 0 ? MAX_X - theoX < far + 60 : theoX - MIN_X < far + 60) way = -way;   // no room there: over the dog's head
+  theo.play([way > 0 ? 'throwR' : 'throwL'], null, 'throw');
+  dog.thrown(way, theoX, FLOOR + 10, far);
+}
+/** For trying the dog out with the test clock: each time another outing. */
+let dogTry = 0;
+function tryDog() {
+  if (!save.testing || mode !== 'walk') return;
+  dog.start(/** @type {const} */ (['ball', 'visit', 'stroll'])[dogTry++ % 3], inView());
 }
 
 // ---------------------------------------------------------------------- keys
@@ -1056,6 +1110,8 @@ document.addEventListener('keydown', (e) => {
   else if (e.code === 'KeyH') later(4 * S.HOUR);
   else if (e.code === 'KeyJ') later(S.DAY);
   else if (e.code === 'KeyK') later(7 * S.DAY);
+  else if (e.code === 'KeyB') throwBall();
+  else if (e.code === 'KeyG') tryDog();
 });
 document.addEventListener('keyup', (e) => { held.delete(e.code); down.delete(e.code); stale.delete(e.code); });
 window.addEventListener('blur', () => { held.clear(); down.clear(); stale.clear(); });
@@ -1074,6 +1130,7 @@ const ACTS = {
   h4: () => { if (mode === 'walk') later(4 * S.HOUR); },
   day: () => { if (mode === 'walk') later(S.DAY); },
   week: () => { if (mode === 'walk') later(7 * S.DAY); },
+  ball: throwBall, dog: tryDog,
   onward, submit, hint, lesson, tryIt, wallLesson: () => wallLesson(), benchGo: () => benchGo(), away: stepAway,
   closeWall: () => { if (mode === 'wall') closeWall(); },
   save: saveBackup, load: loadBackup, del: deleteStep,
@@ -1110,6 +1167,8 @@ $('stage').addEventListener('pointerdown', (e) => {
   const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
   if (p.y < STAGE_TOP) { openWall(); return; }
   const x = p.x + (cam ?? 0);                      // from the view to the workshop
+  // A tap on the ball that the dog has put down: Theo throws it.
+  if (dog.wants && Math.hypot(x - dog.ball.x, p.y - dog.ball.y) < 40) { throwBall(); return; }
   const place = PLACES.find((q) => Math.abs(q.x - x) < 72) ?? null;
   if (place && placeAt(theoX)?.id === place.id) { goal = null; use(); return; }
   goal = { x: Math.max(MIN_X, Math.min(MAX_X, place ? place.x : x)), use: !!place };
@@ -1139,7 +1198,7 @@ function step() {
   const t = performance.now();
   const dt = Math.min(0.1, (t - last) / 1000);
   last = t;
-  if (mode === 'sheet') { mouseStep(t, dt, 0); big.tick(dt); return; }
+  if (mode === 'sheet') { mouseStep(t, dt, 0); dogStep(dt, 0); big.tick(dt); return; }
   let dir = mode === 'walk' ? (held.has('ArrowRight') || held.has('KeyD') ? 1 : 0) - (held.has('ArrowLeft') || held.has('KeyA') ? 1 : 0) : 0;
   let arrived = false;
   if (mode === 'walk') welcome.tick(dt);
@@ -1164,11 +1223,13 @@ function step() {
   theo.tick(dt);
   placeTheo(dt);
   mouseStep(t, dt, dir);
+  dogStep(dt, dir);
   if (arrived) {
-    const useIt = goal?.use;
+    const useIt = goal?.use, then = goal?.then;
     goal = null;
     if (onArrival) { theoGreets(onArrival); onArrival = null; }
     if (useIt) use();
+    then?.();
   }
 }
 
@@ -1319,4 +1380,12 @@ Object.assign(window, { workshop: {
   mouse,
   /** Lets the mouse run after so many seconds, if the workshop is to be seen then. @param {number} [seconds] */
   mouseIn: (seconds = 0) => { mouseAt = performance.now() + seconds * 1000; },
+  /** The dog of the workshop. `dog.haste = 6` makes him six times as fast. */
+  dog,
+  /** Lets the dog set out now: 'stroll', 'visit' or 'ball'. @param {'stroll' | 'visit' | 'ball'} kind */
+  dogDo: (kind) => dog.start(kind, inView()),
+  /** Lets the dog set out by himself after so many seconds on screen. @param {number} [seconds] */
+  dogIn: (seconds = 0) => { dogWait = seconds * 1000; },
+  /** Theo throws the ball, if the dog waits for that. */
+  throwBall,
 } });
