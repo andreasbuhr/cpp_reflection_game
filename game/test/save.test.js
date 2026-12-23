@@ -42,7 +42,7 @@ test('a save of version 2 keeps everything and starts with no lesson looked up',
   st.setItem(KEY, JSON.stringify(old));
   const { save, problem } = load(st, 2000);
   assert.equal(problem, null);
-  assert.deepEqual(save, { ...old, version: VERSION, looked: {}, game: 0 });
+  assert.deepEqual(save, { ...old, version: VERSION, looked: {}, game: 0, projects: {} });
   assert.deepEqual(fromBackup(JSON.stringify(old), 1).looked, {});
   assert.deepEqual(fresh(1).looked, {});
 });
@@ -249,4 +249,69 @@ test('a tab whose storage was emptied by the browser writes its progress again',
   assert.equal(tab.sync(2000), 'same');
   assert.equal(tab.store(2000), 'stored');
   assert.deepEqual(storedLog(st), ['a@1000']);
+});
+
+// ------------------------------------------------------------ the project room
+
+test('a save from before the project room keeps everything and gets an empty room', () => {
+  const st = memory();
+  const log = [{ skill: 'reflect-type', t: 1000, result: 'first', kind: 'learn' }];
+  const old = { version: 4, created: 1, game: 7, log, sitting: { start: 900, served: 1 }, lastVisit: 5, clockOffset: 0, testing: false, asked: { 'reflect-type': 1 }, recent: {}, looked: {} };
+  st.setItem(KEY, JSON.stringify(old));
+  const { save, problem } = load(st, 2000);
+  assert.equal(problem, null);
+  assert.deepEqual(save, { ...old, version: VERSION, projects: {} });
+  assert.deepEqual(fromBackup(JSON.stringify(old), 1).projects, {});
+});
+
+test('the code of a project is stored and comes back exactly as it was written', () => {
+  const st = memory();
+  const save = fresh(1000);
+  const code = 'constexpr int f() {\n\treturn 1;   \n}\n\n\n// \u00e4 "quoted" \\n';
+  save.projects['log-book'] = { code, edited: 1500, done: null };
+  assert.ok(store(st, save));
+  assert.equal(load(st, 2000).save.projects['log-book'].code, code);
+  // and through a backup file
+  assert.equal(fromBackup(JSON.stringify(save, null, 1), 3000).projects['log-book'].code, code);
+});
+
+test('a backup file with a broken project room loses only what is broken', () => {
+  const save = { ...fresh(1), projects: { a: { code: 'x', edited: 5, done: 9 }, b: { code: 7 }, c: null, d: { code: 'y' } } };
+  assert.deepEqual(fromBackup(JSON.stringify(save), 2).projects, { a: { code: 'x', edited: 5, done: 9 }, d: { code: 'y', edited: 0, done: null } });
+  assert.deepEqual(fromBackup(JSON.stringify({ ...fresh(1), projects: 'none' }), 2).projects, {});
+});
+
+test('two tabs: of each project the code that was changed last is kept, and finished stays finished', () => {
+  const mine = fresh(1), theirs = fresh(1);
+  mine.projects = { a: { code: 'mine, older', edited: 10, done: 50 }, b: { code: 'mine, newer', edited: 40, done: null }, c: { code: 'only mine', edited: 5, done: null } };
+  theirs.projects = { a: { code: 'theirs, newer', edited: 30, done: null }, b: { code: 'theirs, older', edited: 20, done: 25 }, d: { code: 'only theirs', edited: 6, done: 8 } };
+  for (const both of [combine(mine, theirs), combine(theirs, mine)]) {
+    assert.deepEqual(both.projects, {
+      a: { code: 'theirs, newer', edited: 30, done: 50 }, b: { code: 'mine, newer', edited: 40, done: 25 },
+      c: { code: 'only mine', edited: 5, done: null }, d: { code: 'only theirs', edited: 6, done: 8 },
+    });
+  }
+});
+
+test('the project room changes nothing of the learning, and the learning nothing of the room', () => {
+  const a = fresh(1), b = fresh(1);
+  a.log.push({ skill: 's', t: 100, result: 'first', kind: 'learn' });
+  a.projects = { p: { code: 'code', edited: 10, done: null } };
+  b.log.push({ skill: 't', t: 200, result: 'retry', kind: 'order' });
+  const both = combine(a, b);
+  assert.deepEqual(both.log, [...a.log, ...b.log]);
+  assert.deepEqual(both.projects, a.projects);
+  // A tab that knows nothing of a project yet does not take it away.
+  const st = memory();
+  const one = new Keeper(st, 1);
+  one.save.projects.p = { code: 'first', edited: 10, done: null };
+  one.store(2);
+  const two = new Keeper(st, 3);
+  two.save.log.push({ skill: 's', t: 100, result: 'first', kind: 'learn' });
+  two.store(4);
+  one.save.projects.p = { code: 'second', edited: 20, done: 21 };
+  one.store(5);
+  assert.equal(two.sync(6), 'changed');
+  assert.deepEqual(two.save.projects.p, { code: 'second', edited: 20, done: 21 });
+  assert.equal(two.save.log.length, 1);
 });

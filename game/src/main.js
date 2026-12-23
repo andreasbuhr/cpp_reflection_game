@@ -17,7 +17,9 @@ import { Theo, danceMoves, TRICKS, pickTrick, trickPause } from './theo.js';
 import { Mouse, mousePause } from './mouse.js';
 import { Dog, dogPause, dogFirstPause, pickOuting, DOG_RANGE } from './dog.js';
 import { Welcome } from './welcome.js';
-import { PLACES, FLOOR, W, H, WORLD, MIN_X, MAX_X, BED_X, placeAt, drawWorkshop, drawWall, drawPointer, cardSvg, cardParts } from './world.js';
+import { PLACES, FLOOR, W, H, WORLD, MIN_X, MAX_X, BED_X, PASSAGE_X, placeAt, drawWorkshop, drawWall, drawPointer, cardSvg, cardParts } from './world.js';
+import { ROOM_W, ROOM_MIN, ROOM_MAX, ROOM_START, ROOM_ENTER, DOORWAY, STANDS, standAt, drawRoom, drawRoomWall } from './room.js';
+import { PROJECTS, PROJECT, stateOf, sourceFor as projectSource, judge } from './projects.js';
 
 /** @param {string} id */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -140,8 +142,105 @@ const down = new Set();
 const stale = new Set();
 let danced = 0;
 
+// ------------------------------------------------------------ the two rooms
+// Theo is in the workshop, or in the project room to the left of it. They are
+// two scenes: when he walks out of one, it goes and the other one comes.
+/** @type {'shop' | 'room'} */
+let scene = 'shop';
+/** Set while one room goes and the other one comes. */
+let switching = false;
+const inRoom = () => scene === 'room';
+/** Up to here, at the left end of the workshop, Theo stands in the passage to the project room. */
+const PASSAGE_END = PASSAGE_X + 60;
+/** How long the room is that Theo is in, and how far he can go in it. */
+const bounds = () => (inRoom() ? { w: ROOM_W, min: ROOM_MIN, max: ROOM_MAX } : { w: WORLD, min: MIN_X, max: MAX_X });
+/** What Theo stands at, as one word. The prompt is renewed when it changes. */
+function spot() {
+  if (inRoom()) return standAt(theoX)?.id ?? (theoX >= DOORWAY ? 'doorway' : null);
+  return placeAt(theoX)?.id ?? (theoX < PASSAGE_END ? 'passage' : null);
+}
+const TITLES = { shop: $('title').innerHTML, room: 'The Project <br>Room<small>of the Reflection Workshop</small>' };
+
+/** How each project stands in the room. The room asks the learning one thing only: how many tools Theo has. */
+function projectStates() {
+  const tools = look().statuses.size;
+  /** @type {Record<string, ReturnType<typeof stateOf>>} */
+  const states = {};
+  for (const p of PROJECTS) states[p.id] = stateOf(p, tools, save.projects[p.id]);
+  return states;
+}
+
+/** Theo walks out of one room and into the other. @param {'shop' | 'room'} to */
+function go(to) {
+  if (switching || scene === to || mode !== 'walk') return;
+  switching = true;
+  endWelcome();
+  goal = null;
+  const swap = () => {
+    scene = to;
+    switching = false;
+    $('app').classList.toggle('room', to === 'room');
+    $('app').classList.remove('fading');
+    $('title').innerHTML = TITLES[to];
+    $('stage').setAttribute('aria-label', to === 'room' ? 'The project room' : 'The workshop');
+    // The dog and the mouse live in the workshop.
+    for (const id of ['dog-layers', 'mouse']) $(id).style.display = to === 'room' ? 'none' : '';
+    mouse.stop();
+    theo.watch = 0;
+    theoX = to === 'room' ? ROOM_ENTER : ENTER_X;
+    goal = { x: to === 'room' ? ROOM_START : PASSAGE_END + 14, use: false };
+    cam = NaN;
+    refresh();
+    showKeys();
+    lastPlace = spot();
+    if (to === 'shop') greetIfOwed();
+  };
+  if (calm.matches) swap();
+  else { $('app').classList.add('fading'); window.setTimeout(swap, 230); }
+}
+/** Sends Theo to the way out of the room he is in. */
+function leave() {
+  if (mode !== 'walk' || switching) return;
+  goal = inRoom() ? { x: ROOM_MAX, use: false, then: () => go('shop') } : { x: MIN_X, use: false, then: () => go('room') };
+}
+
+function refreshRoom() {
+  const states = projectStates();
+  $('scene').innerHTML = drawRoom({ states });
+  $('wall-art').innerHTML = drawRoomWall();
+  targets = [{ what: 'shop', x: ROOM_W - 44 }];
+  // Where the view is narrower than the room: a sign to the project that waits, or to the last one that is open.
+  const open = STANDS.filter((q) => states[q.id] !== 'locked');
+  const next = open.find((q) => states[q.id] !== 'done') ?? open.at(-1);
+  if (next) targets.push({ what: 'stand', x: next.x });
+  pointersShown = '';
+  placeTheo();
+  showPrompt();
+  showStatus();
+}
+
+function showRoomPrompt() {
+  const tools = look().statuses.size;
+  const stand = standAt(theoX);
+  const p = stand ? PROJECT.get(stand.id) : undefined;
+  const have = `You have ${tools === 1 ? 'one tool' : `${tools} tools`}.`;
+  let html;
+  if (!p) {
+    if (theoX >= DOORWAY) html = `<b>The doorway.</b> The workshop is to the right. ${K('leave', 'D', 'go back', true)}`;
+    else if (tools < PROJECTS[0].after) html = `<b>The project room.</b> The first project opens when you have ${PROJECTS[0].after} tools. ${have} ${WALK}`;
+    else html = `<b>The project room.</b> What you write here stays exactly as you leave it, and counts for nothing in the workshop. ${WALK.replace('Tap there.', 'Tap a project.')}`;
+  } else {
+    const state = stateOf(p, tools, save.projects[p.id]);
+    if (state === 'locked') html = `<b>${esc(p.title)}.</b> Still under its dust sheet. It opens when you have ${p.after} tools. ${have}`;
+    else if (state === 'done') html = `<b>${esc(p.title)}.</b> Finished. ${K('use', 'Enter', 'open it again')}`;
+    else html = `<b>${esc(p.title)}.</b> ${esc(p.job)}. ${K('use', 'Enter', state === 'new' ? 'begin' : 'go on', true)}`;
+  }
+  $('prompt').innerHTML = html;
+}
+
 // ------------------------------------------------------------- the workshop
 function refresh() {
+  if (inRoom()) { refreshRoom(); return; }
   const v = look();
   /** @type {Record<string, number>} */
   const earnedAt = {};
@@ -153,6 +252,7 @@ function refresh() {
     orders: v.queue.set.length,
     backRoom: v.queue.backRoom.length,
     earnedAt,
+    project: Object.values(projectStates()).some((st) => st === 'new' || st === 'begun'),
   };
   $('scene').innerHTML = drawWorkshop(scene);
   $('wall-art').innerHTML = drawWall(scene.cards);
@@ -161,6 +261,7 @@ function refresh() {
   if (scene.orders) targets.push({ what: 'orders', x: PLACES[0].x });
   const newPlace = PLACES.find((p) => p.id === scene.newAt);
   if (newPlace) targets.push({ what: 'new', x: newPlace.x });
+  if (scene.project) targets.push({ what: 'room', x: PASSAGE_X });
   pointersShown = '';
   placeTheo();
   showPrompt();
@@ -171,6 +272,7 @@ function refresh() {
 const backIn = (ms) => (ms <= 0 ? 'now' : `in ${S.inWords(ms)}`);
 
 function showPrompt() {
+  if (inRoom()) { showRoomPrompt(); return; }
   // The dog waits with his ball: that comes first, it does not take long.
   if (dog.wants) { $('prompt').innerHTML = `The dog has brought you his ball. ${K('ball', 'B', 'throw it', true)}`; return; }
   const v = look();
@@ -178,7 +280,8 @@ function showPrompt() {
   const orders = v.queue.set.length, back = v.queue.backRoom.length;
   let html = '';
   if (!place) {
-    if (orders) html = `${orders === 1 ? 'An order waits' : `${orders} orders wait`} at the counter. ${WALK}`;
+    if (theoX < PASSAGE_END) html = `<b>The passage.</b> The project room is to the left. ${K('leave', 'A', 'go in', true)}`;
+    else if (orders) html = `${orders === 1 ? 'An order waits' : `${orders} orders wait`} at the counter. ${WALK}`;
     else if (v.offer) html = `A new tool waits at ${placeName(v.offer.area)}. ${WALK}`;
     else if (v.closed) html = `Done for now. The workshop opens again ${backIn(v.opens - v.t)}.`;
     else html = `All is quiet. You have every tool${PLAYABLE.length < ORDER.length ? ' that is built so far' : ''}. ${WALK}`;
@@ -224,6 +327,11 @@ function showStatus() {
 
 /** The legend of keys. The keys of the test clock are in it only when that clock is switched on. */
 function showKeys() {
+  // The project room has no tool wall, and no dog to wake.
+  if (inRoom()) {
+    $('keys').innerHTML = `<span class="keys-only"><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> walk · <kbd>W</kbd> or <kbd>Enter</kbd> use · </span>${K('about', 'I', 'about')}`;
+    return;
+  }
   $('keys').innerHTML = `<span class="keys-only"><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> walk · <kbd>W</kbd> or <kbd>Enter</kbd> use · </span>${K('wall', 'T', 'tool wall')} · ${K('about', 'I', 'about')}`
     + (save.testing ? `<br><span class="testing">test clock: ${K('h4', 'H', '4 hours')} · ${K('day', 'J', 'a day')} · ${K('week', 'K', 'a week')} later · ${K('dog', 'G', 'wake the dog')}</span>` : '');
 }
@@ -291,7 +399,7 @@ let pretended = 0;
 function greet(away, enter = false) {
   const kind = S.welcomeFor(away);
   if (kind === 'none') return '';
-  if (mode !== 'walk') { owedAway = Math.max(owedAway, away); return ''; }
+  if (mode !== 'walk' || inRoom()) { owedAway = Math.max(owedAway, away); return ''; }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return GREETING[kind];
   const v = look();
   const benches = PLACES.filter((p) => p.corner && PLAYABLE.some((s) => s.area === p.corner && v.statuses.has(s.id))).map((p) => p.x);
@@ -331,6 +439,11 @@ function greetIfOwed() {
 
 /** Enter at a place. */
 function use() {
+  if (inRoom()) {
+    const stand = standAt(theoX), p = stand ? PROJECT.get(stand.id) : undefined;
+    if (p && stateOf(p, look().statuses.size, save.projects[p.id]) !== 'locked') openProject(p.id);
+    return;
+  }
   const v = look();
   const place = placeAt(theoX);
   if (!place) return;
@@ -348,6 +461,7 @@ function use() {
 
 /** P at a bench: one more order for a tool of this corner, outside the schedule. */
 function practise() {
+  if (inRoom()) return;
   const v = look();
   const place = placeAt(theoX);
   if (!place || !place.corner) return;
@@ -400,7 +514,8 @@ function later(ms) {
  * @typedef {{ kind: 'lesson', skill: string, from: 'bench' | 'wall' } | { kind: 'intro' } | {
  *   kind: 'order', skill: string, why: 'learn' | 'order' | 'extra', order: import('./orders.js').Order, view: CodeView,
  *   attempts: number, hints: number, shown: boolean, lesson: boolean, state: 'typing' | 'compiling' | 'reading' | 'done',
- *   doneAt: number, run: Run, solved: boolean }} Sheet
+ *   doneAt: number, run: Run, solved: boolean } | {
+ *   kind: 'project', project: import('./projects.js').Project, view: CodeView, state: 'typing' | 'compiling', sample: boolean, finished: boolean }} Sheet
  * lesson: the lesson was looked up during this order. state 'reading': it is in view right now.
  * solved: the order is done and counted. If it is in state 'typing' all the same, other answers are being tried: they count for nothing.
  */
@@ -419,7 +534,7 @@ function showSheet(html) {
   $('caption').innerHTML = '';
   $('symbol').innerHTML = '';
   $('sheet').hidden = false;
-  $('sheet').classList.remove('done');
+  $('sheet').classList.remove('done', 'project');
   $('sheet').scrollTop = 0;
   big.gold = false;
   big.play([]);
@@ -519,9 +634,15 @@ function openOrder(id, why, run) {
 }
 
 function foot() {
+  const mac = /Mac/.test(navigator.platform);
+  if (sheet?.kind === 'project') {
+    const done = !!save.projects[sheet.project.id]?.done;
+    $('foot').innerHTML = K('submit', mac ? '⌘ Enter' : 'Ctrl Enter', 'compile and test', true)
+      + (done ? K('sample', 'Ctrl S', sheet.sample ? 'hide the sample solution' : 'a sample solution') : '') + K('away', 'Esc', 'back to the room');
+    return;
+  }
   if (!sheet || sheet.kind !== 'order') return;
   const o = sheet;
-  const mac = /Mac/.test(navigator.platform);
   const compileKey = o.order.multiline ? (mac ? '⌘ Enter' : 'Ctrl Enter') : 'Enter';
   const onwards = o.run.rest.length ? 'next order' : 'back to the workshop';
   if (o.state === 'done') {
@@ -607,6 +728,7 @@ function verdict(text, kind, details = []) {
 }
 
 async function submit() {
+  if (sheet?.kind === 'project') { submitProject(); return; }
   if (!sheet || sheet.kind !== 'order' || sheet.state !== 'typing') return;
   // An Enter still held down from the page before is not a wish to compile.
   if (stale.has('Enter') || stale.has('NumpadEnter')) return;
@@ -740,6 +862,7 @@ function tryIt() {
 }
 
 function stepAway() {
+  if (sheet?.kind === 'project') { closeProject(); return; }
   if (sheet?.kind === 'lesson' && sheet.from === 'wall') { backToWall(); return; }
   const wasOrder = sheet?.kind === 'order' && !sheet.solved;
   const why = sheet?.kind === 'order' ? sheet.why : null;
@@ -750,7 +873,7 @@ function stepAway() {
 
 /** Enter on a sheet that is not waiting for code. */
 function onward() {
-  if (!sheet) return;
+  if (!sheet || sheet.kind === 'project') return;
   if (sheet.kind === 'intro') { closeSheet(); return; }
   if (sheet.kind === 'lesson' && sheet.from === 'wall') { backToWall(); return; }
   if (sheet.kind === 'lesson') { openOrder(sheet.skill, 'learn', { rest: [], index: 0, total: 0, firsts: 0 }); return; }
@@ -792,6 +915,178 @@ function closeUp(v) {
   const done = [orders ? `${orders} ${orders === 1 ? 'order' : 'orders'}` : '', tools ? `${tools} new ${tools === 1 ? 'tool' : 'tools'}` : ''].filter(Boolean).join(' and ');
   toast(`Done for now${done ? `: ${done}` : ''}. The workshop opens again ${backIn(v.opens - v.t)}.`, 5600);
   theo.play(['wiggle', 'browWave']);
+}
+
+// ------------------------------------------------------------- the projects
+// A project of the project room: a task, code that is given, a part that the
+// player writes, a test that can be seen, and tests that are only compiled.
+// The player's part is kept with every change, exactly as it is. Nothing
+// here writes to the log of answers: the learning does not know of it.
+
+/** The paragraphs of a task as HTML: `code` in backticks, lines that begin with "- " as a list. @param {string[]} task */
+function taskHtml(task) {
+  const marked = (/** @type {string} */ text) => esc(text).replace(/`([^`]+)`/g, '<code>$1</code>');
+  let html = '', list = false;
+  for (const para of task) {
+    const item = para.startsWith('- ');
+    if (item !== list) { html += item ? '<ul>' : '</ul>'; list = item; }
+    html += item ? `<li>${marked(para.slice(2))}</li>` : `<p>${marked(para)}</p>`;
+  }
+  return html + (list ? '</ul>' : '');
+}
+
+/** @param {string} id */
+function openProject(id) {
+  const p = PROJECT.get(id);
+  if (!p) return;
+  const kept = save.projects[id];
+  showSheet(`
+    <header><span class="form f-project">Project</span><span class="what">${esc(p.job)}</span><span class="count">project ${PROJECTS.indexOf(p) + 1} of ${PROJECTS.length}</span></header>
+    <h1>${esc(p.title)}</h1>
+    <div class="task">${taskHtml(p.task)}</div>
+    <div class="code" id="code"></div>
+    <div class="symbols" id="symbols">${[...'^[]:()<>{}_=;*&'].map((c) => `<button type="button" tabindex="-1" data-ch="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <div class="verdict" id="verdict"></div>
+    <ul class="tests" id="tests" hidden></ul>
+    <pre class="details" id="details" hidden></pre>
+    <div id="sample" hidden></div>
+    <footer id="foot"></footer>`);
+  $('sheet').classList.add('project');
+  if (!narrow.matches) $('slip').classList.add('long');
+  const view = new CodeView($('code'), { before: p.given, pre: '', post: '', start: kept ? kept.code : p.start, after: p.shown, multiline: true }, { onSubmit: submit, onChange: keep });
+  sheet = { kind: 'project', project: p, view, state: 'typing', sample: false, finished: false };
+  verdict(kept?.done ? 'Finished. You can still change it and test it again: finished stays finished.' : '', '');
+  foot();
+  view.focus();
+}
+
+/** Set while a change waits to be written to the browser's storage. */
+let keepTimer = 0;
+/** Keeps the player's code as it is now. Called with every change. */
+function keep() {
+  if (sheet?.kind !== 'project') return;
+  const id = sheet.project.id;
+  save.projects[id] = { code: sheet.view.value, edited: Date.now(), done: save.projects[id]?.done ?? null };
+  $('sheet').classList.remove('done');
+  clearTimeout(keepTimer);
+  keepTimer = window.setTimeout(keepNow, 400);
+}
+/** Writes what was kept, if something waits. */
+function keepNow() {
+  if (!keepTimer) return;
+  clearTimeout(keepTimer);
+  keepTimer = 0;
+  persist();
+}
+window.addEventListener('pagehide', keepNow);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keepNow(); });
+
+/** The list of tests below the code: which hold, and what is known of those that do not. @param {import('./projects.js').Judged | null} j */
+function showTests(j) {
+  const el = $('tests');
+  el.hidden = !j || !!j.broken;
+  if (!j || j.broken) { el.innerHTML = ''; return; }
+  el.innerHTML = j.tests.map((t) => `<li class="${t.ok ? 'holds' : 'fails'}"><span class="mark">${t.ok ? '\u2713' : '\u2717'}</span><span>${esc(t.name)}${t.shown ? '' : ' <span class="unseen">(not shown)</span>'}${
+    t.notes.length ? `<span class="notes">${t.notes.map((n) => esc(n)).join('<br>')}</span>` : ''}</span></li>`).join('');
+}
+
+/** After a compile: what came of it is brought into view. It is often below the code. */
+function showResult() {
+  const el = !$('details').hidden ? $('details') : !$('tests').hidden ? $('tests') : $('verdict');
+  if (narrow.matches) return;                     // on a phone the page is not moved under the keyboard
+  el.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
+}
+
+async function submitProject() {
+  if (!sheet || sheet.kind !== 'project' || sheet.state !== 'typing') return;
+  if (stale.has('Enter') || stale.has('NumpadEnter')) return;
+  const o = sheet, p = o.project, code = o.view.value;
+  o.state = 'compiling';
+  o.view.lock(true, true);
+  $('sheet').classList.remove('done');
+  big.gold = false;
+  big.play([]);
+  big.setLoop('think');
+  $('caption').textContent = '';
+  verdict(compiler.state === 'ready' ? 'Compiling, and running the tests…' : 'The compiler is still warming up. One moment…', 'wait');
+  const r = await compiler.compile(projectSource(p, code).source);
+  if (sheet !== o) return;                       // stepped away meanwhile
+  big.setLoop('idle');
+  o.state = 'typing';
+  o.view.lock(false);
+  o.view.clearMarks();
+  if (r.failed || r.exitCode < 0) {
+    showTests(null);
+    verdict(/took too long/.test(r.output) ? r.output.trim() : 'The compiler could not be loaded. Check the connection, then compile again.', 'bad', /took too long/.test(r.output) ? [] : [r.output.trim()]);
+    o.view.focus();
+    showResult();
+    return;
+  }
+  const j = judge(p, code, r.output, r.exitCode);
+  showTests(j);
+  if (j.passed) { projectPassed(o, j.tests.length); showResult(); return; }
+  if (j.broken) { verdict(j.broken.line ? `Line ${j.broken.line}: ${j.broken.headline}` : j.broken.headline, 'bad', j.broken.details); o.view.mark(j.broken.line); }
+  else if (j.tests.every((t) => t.ok)) verdict(`Every test holds, but the code goes around the task: it asks you to use ${j.missing.join(' and ')}.`, 'bad');
+  else {
+    const n = j.tests.filter((t) => !t.ok).length;
+    verdict(n === 1 ? 'One test does not hold.' : n === j.tests.length ? `It compiles, but none of the ${n} tests holds yet.` : `${n} of the ${j.tests.length} tests do not hold.`, 'bad');
+    // The first line that a failed test names, in the code that can be seen.
+    const at = /^line (\d+): /.exec(j.tests.flatMap((t) => t.notes).find((note) => /^line \d+: /.test(note)) ?? '');
+    if (at) o.view.mark(Number(at[1]));
+  }
+  $('caption').textContent = 'Not yet.';
+  big.play(['notYet'], () => { if (sheet === o && o.state === 'typing') $('caption').textContent = ''; });
+  o.view.focus();
+  showResult();
+}
+
+/**
+ * Every test holds. The first time, the project is finished, and stays so.
+ * @param {Extract<Sheet, { kind: 'project' }>} o @param {number} tests
+ */
+function projectPassed(o, tests) {
+  const id = o.project.id;
+  const kept = save.projects[id] ?? { code: o.view.value, edited: Date.now(), done: null };
+  const first = !kept.done;
+  if (first) {
+    save.projects[id] = { ...kept, done: Date.now() };
+    clearTimeout(keepTimer);
+    keepTimer = 0;
+    persist();
+    o.finished = true;
+  }
+  verdict(first ? `All ${tests} tests hold. ${o.project.title} is finished.` : `All ${tests} tests hold.`, 'good');
+  $('caption').textContent = first ? 'Finished!' : ['It holds!', 'Still good!', 'Clean!'][danced % 3];
+  foot();
+  big.gold = first;
+  big.play(danceMoves(first ? 'gold' : 'move', danced++));
+  // On a phone the keyboard goes away the first time, and Theo gets the room to dance.
+  if (first && touch) { $('sheet').classList.add('done'); o.view.area.blur(); $('sheet').scrollTo({ top: 0, behavior: 'smooth' }); }
+  else o.view.focus();
+}
+
+/** After a project is finished: one way to do it, to compare with one's own. */
+function sample() {
+  if (sheet?.kind !== 'project' || !save.projects[sheet.project.id]?.done) return;
+  const o = sheet, el = $('sample');
+  o.sample = !o.sample;
+  el.hidden = !o.sample;
+  if (o.sample && !el.innerHTML) {
+    el.innerHTML = `<div class="hint-label">One way to do it, with the tools you had when the project opened. Yours is as good: it passes the same tests.</div><div class="code static">${staticCode(o.project.solution)}</div>`;
+  }
+  foot();
+  if (o.sample) el.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
+}
+
+function closeProject() {
+  if (sheet?.kind !== 'project') return;
+  const { finished, project } = sheet;
+  keepNow();
+  closeSheet();
+  if (finished) {
+    toast(`${esc(project.title)} is finished. It has its colours now.`, 4200);
+    theo.play(['jump', 'wiggle']);
+  }
 }
 
 // -------------------------------------------------------------- the tool wall
@@ -882,6 +1177,7 @@ function benchGo(id = picked) {
 }
 
 function openWall() {
+  if (inRoom()) return;                           // the tools hang in the workshop
   endWelcome();
   mode = 'wall';
   held.clear();
@@ -1017,7 +1313,7 @@ let mouseAt = performance.now() + mousePause(Math.random());
 /** The part of the workshop that is in view. */
 function inView() { const from = cam === null || Number.isNaN(cam) ? 0 : cam; return { from, to: from + viewW }; }
 function mouseMay() {
-  return mode === 'walk' && !welcome.running && cam !== null && !Number.isNaN(cam)
+  return mode === 'walk' && !inRoom() && !welcome.running && cam !== null && !Number.isNaN(cam)
     && document.visibilityState === 'visible' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 /** @param {number} t @param {number} dt @param {number} dir the way Theo walks */
@@ -1040,7 +1336,7 @@ function mouseStep(t, dt, dir) {
 /** Milliseconds on screen until he gets up next. */
 let dogWait = dogFirstPause(Math.random(), Math.random());
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-function dogMay() { return mode === 'walk' && !welcome.running && Math.abs(theoX - BED_X) <= DOG_RANGE; }
+function dogMay() { return mode === 'walk' && !inRoom() && !welcome.running && Math.abs(theoX - BED_X) <= DOG_RANGE; }
 /** @param {number} dt @param {number} dir the way Theo walks */
 function dogStep(dt, dir) {
   if (calm.matches) return;                                   // he sleeps, and that is all
@@ -1051,7 +1347,7 @@ function dogStep(dt, dir) {
   }
   dog.tick(dt, { x: theoX, walking: dir !== 0 });
   // Theo looks at him when he is up and about, unless the mouse runs.
-  if (!theo.watch && dog.out && Math.abs(dog.x - theoX) > 30 && Math.abs(dog.x - theoX) < 600) theo.watch = Math.sign(dog.x - theoX);
+  if (!inRoom() && !theo.watch && dog.out && Math.abs(dog.x - theoX) > 30 && Math.abs(dog.x - theoX) < 600) theo.watch = Math.sign(dog.x - theoX);
 }
 dog.onWants = () => showPrompt();
 /**
@@ -1060,7 +1356,7 @@ dog.onWants = () => showPrompt();
  * walks to the ball first.
  */
 function throwBall() {
-  if (mode !== 'walk' || !dog.wants) return;
+  if (mode !== 'walk' || inRoom() || !dog.wants) return;
   const ball = dog.ball.x, side = dog.x >= ball ? 1 : -1;      // the side of the ball that the dog is on
   if (Math.abs(theoX - ball) > 70) {
     goal = { x: Math.max(MIN_X, Math.min(MAX_X, ball - side * 34)), use: false, then: throwBall };
@@ -1075,7 +1371,7 @@ function throwBall() {
 /** For trying the dog out with the test clock: each time another outing. */
 let dogTry = 0;
 function tryDog() {
-  if (!save.testing || mode !== 'walk') return;
+  if (!save.testing || mode !== 'walk' || inRoom()) return;
   dog.start(/** @type {const} */ (['ball', 'visit', 'stroll'])[dogTry++ % 3], inView());
 }
 
@@ -1089,10 +1385,14 @@ document.addEventListener('keydown', (e) => {
   if (mode === 'sheet') {
     const reading = sheet?.kind === 'order' && sheet.state === 'reading';
     const trying = sheet?.kind === 'order' && sheet.solved && sheet.state !== 'done';
+    // A project is a text that is being written: Enter and the arrows belong to the text.
+    const project = sheet?.kind === 'project';
     if (e.key === 'Escape') { e.preventDefault(); if (reading) lesson(); else if (trying) onward(); else stepAway(); }
     else if (sheet?.kind === 'order' && sheet.state === 'done' && e.code === 'KeyE' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); again(); }
     else if (e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'KeyH') { e.preventDefault(); hint(); }
     else if (sheet?.kind === 'order' && e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'KeyL') { e.preventDefault(); if (!e.repeat) lesson(); }
+    else if (project && e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'KeyS') { e.preventDefault(); if (!e.repeat) sample(); }
+    else if (project) { /* everything else is typing */ }
     else if (reading && e.key === 'Enter') { e.preventDefault(); if (!e.repeat) lesson(); }
     else if (e.key === 'Enter' && !e.repeat && !(sheet?.kind === 'order' && sheet.state !== 'done')) { e.preventDefault(); onward(); }
     else if (sheet?.kind === 'lesson' && sheet.from === 'wall' && e.code === 'KeyP' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); tryIt(); }
@@ -1159,7 +1459,7 @@ window.addEventListener('blur', () => { held.clear(); down.clear(); stale.clear(
 $('sheet').addEventListener('mousedown', (e) => {
   // A click never takes the typing place away. On a phone it does not bring
   // the keyboard back either, when the player has put it away to read.
-  if (sheet?.kind === 'order' && !(e.target instanceof HTMLTextAreaElement)) { e.preventDefault(); if (!touch) sheet.view.area.focus({ preventScroll: true }); }
+  if ((sheet?.kind === 'order' || sheet?.kind === 'project') && !(e.target instanceof HTMLTextAreaElement)) { e.preventDefault(); if (!touch) sheet.view.area.focus({ preventScroll: true }); }
 });
 
 // ------------------------------------------------------------ taps and clicks
@@ -1171,7 +1471,7 @@ const ACTS = {
   h4: () => { if (mode === 'walk') later(4 * S.HOUR); },
   day: () => { if (mode === 'walk') later(S.DAY); },
   week: () => { if (mode === 'walk') later(7 * S.DAY); },
-  ball: throwBall, dog: tryDog,
+  ball: throwBall, dog: tryDog, leave, sample,
   onward, submit, hint, lesson, again, tryIt, wallLesson: () => wallLesson(), benchGo: () => benchGo(), away: stepAway,
   closeWall: () => { if (mode === 'wall') closeWall(); },
   save: saveBackup, load: loadBackup, del: deleteStep,
@@ -1179,10 +1479,17 @@ const ACTS = {
 };
 // A button never takes the typing place: the keys keep working after a click.
 $('app').addEventListener('mousedown', (e) => { if (e.target instanceof Element && e.target.closest('.k, [data-ch]')) e.preventDefault(); });
+// A tap in the workshop can open a sheet at once, under the finger. The click
+// that ends this tap then arrives on a button of that sheet, which nobody
+// meant to press. So a press that began in the workshop presses no button.
+let pressOnStage = false;
+document.addEventListener('pointerdown', (e) => { pressOnStage = e.target instanceof Node && $('stage').contains(e.target); }, true);
+for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, () => { window.setTimeout(() => { pressOnStage = false; }, 350); }, true);
 $('app').addEventListener('click', (e) => {
+  if (pressOnStage) return;
   const el = e.target instanceof Element ? e.target : null;
   const ch = /** @type {HTMLElement | null} */ (el?.closest('[data-ch]'));
-  if (ch) { if (sheet?.kind === 'order' && sheet.state === 'typing') sheet.view.insert(ch.dataset.ch ?? ''); return; }
+  if (ch) { if ((sheet?.kind === 'order' || sheet?.kind === 'project') && sheet.state === 'typing') sheet.view.insert(ch.dataset.ch ?? ''); return; }
   const b = /** @type {HTMLElement | null} */ (el?.closest('[data-act]'));
   // A tool in the list of the tool wall: its lesson.
   const tool = /** @type {HTMLElement | null} */ (b ? null : el?.closest('#wall .tool[data-tool]'));
@@ -1199,22 +1506,32 @@ $('stage').addEventListener('pointerdown', (e) => {
   // A tap on a sign at the edge: Theo goes to what it points to.
   const sign = e.target instanceof Element ? e.target.closest('[data-go]') : null;
   const far = sign && targets.find((t) => t.what === sign.getAttribute('data-go'));
-  if (far) { goal = { x: far.x, use: true }; return; }
+  if (far) { if (far.what === 'room' || far.what === 'shop') leave(); else goal = { x: far.x, use: far.what !== 'stand' }; return; }
   // A tap on the sign of the counter: Theo goes there, and the taps are counted.
   if (e.target instanceof Element && e.target.closest('[data-sign="counter"]')) { signTap(); goal = { x: PLACES[0].x, use: false }; return; }
   const stage = /** @type {SVGSVGElement} */ (/** @type {unknown} */ ($('stage')));
   const m = stage.getScreenCTM();
   if (!m) return;
   const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-  if (p.y < STAGE_TOP) { openWall(); return; }
   const x = p.x + (cam ?? 0);                      // from the view to the workshop
+  if (inRoom()) {
+    if (p.y < STAGE_TOP) return;
+    if (x >= DOORWAY) { leave(); return; }
+    const stand = STANDS.find((q) => Math.abs(q.x - x) < 80) ?? null;
+    if (stand && standAt(theoX)?.id === stand.id) { goal = null; use(); return; }
+    goal = { x: Math.max(ROOM_MIN, Math.min(ROOM_MAX, stand ? stand.x : x)), use: !!stand };
+    return;
+  }
+  if (p.y < STAGE_TOP) { openWall(); return; }
+  // A tap into the passage: Theo goes through.
+  if (x < PASSAGE_END - 10) { leave(); return; }
   // A tap on the ball that the dog has put down: Theo throws it.
   if (dog.wants && Math.hypot(x - dog.ball.x, p.y - dog.ball.y) < 40) { throwBall(); return; }
   const place = PLACES.find((q) => Math.abs(q.x - x) < 72) ?? null;
   if (place && placeAt(theoX)?.id === place.id) { goal = null; use(); return; }
   goal = { x: Math.max(MIN_X, Math.min(MAX_X, place ? place.x : x)), use: !!place };
 });
-$('board').addEventListener('click', () => { if (mode === 'walk') openWall(); });
+$('board').addEventListener('click', () => { if (mode === 'walk' && !inRoom()) openWall(); });
 
 // On a phone the keyboard covers the lower half of the screen. The sheet is
 // made as high as the part that is still to be seen.
@@ -1234,7 +1551,7 @@ if (vv) {
 }
 
 // ---------------------------------------------------------------------- loop
-let last = performance.now(), lastPlace = placeAt(theoX)?.id ?? null;
+let last = performance.now(), lastPlace = spot();
 function step() {
   const t = performance.now();
   const dt = Math.min(0.1, (t - last) / 1000);
@@ -1243,7 +1560,15 @@ function step() {
   let dir = mode === 'walk' ? (held.has('ArrowRight') || held.has('KeyD') ? 1 : 0) - (held.has('ArrowLeft') || held.has('KeyA') ? 1 : 0) : 0;
   let arrived = false;
   if (mode === 'walk') welcome.tick(dt);
-  if (dir || mode !== 'walk') { goal = null; onArrival = null; }   // the keys win over a tap
+  if (switching) dir = 0;                         // between the rooms nothing moves
+  else if (dir || mode !== 'walk') { goal = null; onArrival = null; }   // the keys win over a tap
+  // Theo never stays outside a room: if nothing leads him, he comes in by himself.
+  if (!switching && !dir && !goal && mode === 'walk') {
+    const b = bounds();
+    if (theoX < b.min) goal = { x: inRoom() ? b.min : PASSAGE_END + 14, use: false };
+    else if (theoX > b.max) goal = { x: inRoom() ? ROOM_START : b.max, use: false };
+  }
+  if (switching || dir || mode !== 'walk') { /* nothing to walk to */ }
   else if (goal) {
     const d = goal.x - theoX;
     if (Math.abs(d) <= speed() * dt) { theoX = goal.x; arrived = true; } else dir = Math.sign(d);
@@ -1253,10 +1578,14 @@ function step() {
   walkDir = dir;
   if (dir || arrived) {
     if (theo.busy) theo.play([]);               // walking ends a dance
-    // Theo may come in from outside the room, but he cannot walk out of it.
-    theoX = Math.max(Math.min(MIN_X, theoX), Math.min(MAX_X, theoX + dir * speed() * dt));
-    const here = placeAt(theoX)?.id ?? null;
+    // Theo may come in from outside the room. Where a room ends, he does not walk on.
+    const b = bounds();
+    theoX = Math.max(Math.min(b.min, theoX), Math.min(Math.max(b.max, theoX), theoX + dir * speed() * dt));
+    const here = spot();
     if (here !== lastPlace) { lastPlace = here; showPrompt(); }
+    // But at the left end of the workshop he walks on into the project room, and from there back.
+    if (dir < 0 && !inRoom() && theoX <= b.min) go('room');
+    else if (dir > 0 && inRoom() && theoX >= b.max) go('shop');
   }
   theo.dir = dir;
   theo.setLoop(dir ? 'walk' : 'idle');
@@ -1287,7 +1616,7 @@ let cam = null;
 /** How wide the view is, in the units of the workshop. */
 let viewW = W;
 let stageRatio = 16 / 9;
-/** @type {{ what: 'new' | 'orders', x: number }[]} */
+/** @type {{ what: 'new' | 'orders' | 'room' | 'shop' | 'stand', x: number }[]} */
 let targets = [];
 let pointersShown = '';
 new ResizeObserver(([entry]) => {
@@ -1307,7 +1636,7 @@ function placeTheo(dt = 0) {
   const box = upright ? `0 ${STAGE_TOP} ${w.toFixed(1)} ${h}` : `0 0 ${W} ${H}`;
   if ($('stage').getAttribute('viewBox') !== box) { $('stage').setAttribute('viewBox', box); cam = NaN; }
   viewW = w;
-  const want = Math.max(0, Math.min(WORLD - w, theoX - w / 2));
+  const want = Math.max(0, Math.min(bounds().w - w, theoX - w / 2));
   // Glide after Theo; jump when the view has no place yet or its size changed.
   let at = cam === null || Number.isNaN(cam) ? want : cam + (want - cam) * Math.min(1, dt * 5);
   if (Math.abs(want - at) < 0.05) at = want;
@@ -1320,7 +1649,7 @@ function placeTheo(dt = 0) {
     pointersShown = key;
     $('pointers').innerHTML = signs.map((sg, i) => {
       const left = sg.endsWith('<');
-      return drawPointer(sg.startsWith('new') ? 'new' : 'orders', left ? -1 : 1, left ? 56 : w - 56, 318 + 36 * signs.slice(0, i).filter((o) => o.endsWith(sg.slice(-1))).length);
+      return drawPointer(/** @type {'new' | 'orders' | 'room' | 'shop' | 'stand'} */ (sg.slice(0, -1)), left ? -1 : 1, left ? 56 : w - 56, 318 + 36 * signs.slice(0, i).filter((o) => o.endsWith(sg.slice(-1))).length);
     }).join('');
   }
 }
@@ -1429,4 +1758,10 @@ Object.assign(window, { workshop: {
   dogIn: (seconds = 0) => { dogWait = seconds * 1000; },
   /** Theo throws the ball, if the dog waits for that. */
   throwBall,
+  /** Where Theo is: 'shop' or 'room'. */
+  get scene() { return scene; },
+  /** Theo walks into the other room: 'shop' or 'room'. @param {'shop' | 'room'} to */
+  go: (to) => go(to),
+  /** Opens a project of the project room, open or not. @param {string} id */
+  project: (id) => openProject(id),
 } });

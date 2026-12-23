@@ -174,7 +174,10 @@ export class CodeView {
     this.area.dispatchEvent(new Event('input'));
   }
 
-  clearMarks() { this.host.querySelectorAll('.row.err').forEach((r) => r.classList.remove('err')); }
+  clearMarks() {
+    this.host.querySelectorAll('.row.err').forEach((r) => r.classList.remove('err'));
+    this.host.querySelectorAll('.gap .at').forEach((m) => m.remove());
+  }
 
   /** Marks a line of the visible code as the place of an error. @param {number | null} line */
   mark(line) {
@@ -183,9 +186,32 @@ export class CodeView {
     const lines = this.area.value.split('\n').length;
     /** @type {Element | null} */
     let target = null;
-    if (line >= this.gapLine && line < this.gapLine + lines) target = this.host.querySelector('.gap-row');
-    else target = this.host.querySelector(`.row[data-line="${line}"]`);
+    if (line >= this.gapLine && line < this.gapLine + lines) {
+      target = this.host.querySelector('.gap-row');
+      if (this.code.multiline) this.markInGap(line - this.gapLine);
+    } else target = this.host.querySelector(`.row[data-line="${line}"]`);
     target?.classList.add('err');
+  }
+
+  /**
+   * In a gap of many lines, the line itself is marked. Where it is, is
+   * measured with the text above it: on a phone a long line takes two.
+   * @param {number} k the line in the gap, from 0
+   */
+  markInGap(k) {
+    const gap = /** @type {HTMLElement} */ (this.area.parentElement);
+    const lines = this.area.value.split('\n');
+    const probe = /** @type {HTMLElement} */ (this.layer.cloneNode(false));
+    probe.style.cssText = 'position:absolute;left:0;right:0;top:0;visibility:hidden;';
+    gap.append(probe);
+    const high = (/** @type {string} */ text) => { probe.textContent = text; return probe.getBoundingClientRect().height; };
+    const top = k ? high(lines.slice(0, k).join('\n') || ' ') : 0, height = high(lines[k] || ' ');
+    probe.remove();
+    const at = document.createElement('i');
+    at.className = 'at';
+    at.style.top = `${top}px`;
+    at.style.height = `${height}px`;
+    gap.prepend(at);
   }
 }
 

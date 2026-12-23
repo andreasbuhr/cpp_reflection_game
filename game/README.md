@@ -14,6 +14,25 @@ Play it at <https://andreasbuhr.github.io/cpp_reflection_game/>.
   are out of sight. Theo walks left and right, and gets faster on a long way. At a bench
   he learns a new tool: a short lesson, then a first order. At the counter he
   serves the orders that are due.
+- **The project room**, to the left of the counter, through a dark passage.
+  Theo walks on to the left and the scene changes: a darker room, a little
+  untidy, without the tool wall, the dog and the mouse. Six projects stand
+  there, each a function of up to 20 lines to write: validation messages, a
+  log line for any class, serialization and deserialization, a command
+  dispatcher, a database table, a small test runner. The first opens with 10
+  tools, the next with 20, and so on to 60; each needs only the tools Theo
+  has by then. Until then it stands under a dust sheet that says when it
+  opens. A project shows the task, the code the workshop gives, the part to
+  write, and one test. More tests are compiled with it and not shown: one that
+  fails is named, and that is all that is told of it. There are no hints. The
+  code is kept with every change, exactly as it is, also across updates of the
+  game and in the backup file; there is no button that starts it over. When
+  every test holds, Theo dances, the project gets its colours and a star, and
+  a sample solution can be opened to compare. The code can still be changed
+  and tested after that; finished stays finished. Nothing in this room touches
+  the answers that the schedule is computed from: the room only asks how many
+  tools Theo has. The projects are in [src/projects.js](src/projects.js), the
+  room in [src/room.js](src/room.js).
 - **Orders** in four forms: write, fill in, predict, repair. Each of the 76
   skills has 3 to 6 kinds of order with several variations: 1616 orders in all.
   Every answer is checked by the real compiler in the browser.
@@ -116,6 +135,11 @@ do. Lessons and orders take the whole screen.
 | | Ctrl L | the lesson of the tool, once the order went wrong or a hint was taken. Enter or Esc leads back; what was typed stays. The order then counts as forgotten and comes back tomorrow (not on the first try with a new tool, where the key is there from the start) |
 | | Esc | step away |
 | | E | after the order is solved: change the line and compile again, as often as wanted, to see what else the compiler takes (on a phone: the button "try another answer"). What is tried then counts for nothing; hints and the lesson are not offered. Esc leads on |
+| Project room | A D or ← → | walk; on to the right, past the doorway, leads back to the workshop (in the workshop: on to the left, past the passage, leads here). On a phone: tap the passage, a project, or the sign "Workshop" |
+| | W, ↑, E, Space or Enter | open the project Theo stands at, if it is open |
+| Project | ⌘ Enter or Ctrl Enter | compile and run the tests. Enter is a new line, with the indentation of the line before; Tab is two spaces |
+| | Ctrl S | once the project is finished: show or hide a sample solution |
+| | Esc | back to the room. The code stays as it is |
 | Tool wall | ← → ↑ ↓, Enter | pick a tool Theo has and read its lesson (on a phone: tap the tool). From the lesson, Enter leads back and P starts a practice order. If an order for the tool is waiting, the look counts: that order then comes back tomorrow |
 | | S, L | save the progress to a file, load it from a file |
 | Welcome page | L | load the progress from a file |
@@ -188,8 +212,9 @@ Run from the top of the repository. Node is needed, and `npm install` once
 |---|---|
 | `npm run check` | types in all game scripts (TypeScript reads the JSDoc notes) |
 | `npm test` | the schedule, saving and migrations, the orders, highlighting, and that the website gets every file the game loads |
-| `npm run orders` | compiles all 301 orders with the WebAssembly compiler: each must pass with its answer and fail without it |
-| `npm run all` | all three |
+| `npm run projects` | compiles the six projects with the WebAssembly compiler: the sample solution passes every test, the starting text fails the test that is shown, each flawed solution fails exactly the tests it should, and no project needs a tool that comes later than its opening |
+| `npm run orders` | compiles all orders with the WebAssembly compiler: each must pass with its answer and fail without it |
+| `npm run all` | all four |
 | `node game/tools/browser-test.mjs <address>` | plays the start of the game in a real browser with real key presses; see the head of the file for how to start the browser. With `phone` as the fourth word it plays at phone size with taps |
 
 To play locally, serve the top of the repository with any static web server
@@ -230,3 +255,9 @@ Raise `VERSION` in [src/save.js](src/save.js) and add a function to
 then carried forward when they are loaded. Never change the meaning of an
 existing field without a migration. A new field also needs its line in
 `combine`, which says how the copies of two tabs come together.
+
+The code of a project (`projects`, since version 5) is the one thing in the
+save that the player wrote by hand. No migration may change it, and none may
+drop it: a project that is taken out of the game keeps its entry. Of two
+tabs, the copy that was edited last is kept; a project finished in one of
+them is finished.

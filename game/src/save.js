@@ -13,7 +13,7 @@
 // copy: it first takes in what another tab has stored (Keeper, below).
 
 export const KEY = 'cpp-reflection-game.save';
-export const VERSION = 4;
+export const VERSION = 5;
 
 /**
  * @typedef {import('./schedule.js').Entry} Entry
@@ -32,6 +32,13 @@ export const VERSION = 4;
  * @property {Record<string, string>} recent    the last order of each skill, to avoid a repeat
  * @property {Record<string, number>} looked    skills whose lesson was looked up while an order for them was open or
  *                                              waiting, and when: the next answer for such a skill counts as forgotten
+ * @property {Record<string, Kept>} projects    the project room: what the player wrote for each project. Apart from
+ *                                              everything above: the learning never reads it
+ *
+ * @typedef {object} Kept                       one project of the project room
+ * @property {string} code                      the player's code, exactly as it was left
+ * @property {number} edited                    when it was last changed (the real time, not the test clock)
+ * @property {number | null} done               when every test passed for the first time
  */
 
 /** migrations[n] turns data of version n into data of version n + 1. */
@@ -44,11 +51,13 @@ export const MIGRATIONS = {
   2: (data) => ({ ...data, looked: {} }),
   // Version 4 numbers the games, so that tabs can tell one game from another.
   3: (data) => ({ ...data, game: 0 }),
+  // Version 5 has the project room, and keeps what is written there.
+  4: (data) => ({ ...data, projects: {} }),
 };
 
 /** @param {number} now @returns {Save} */
 export function fresh(now) {
-  return { version: VERSION, created: now, game: 0, log: [], sitting: null, lastVisit: null, clockOffset: 0, testing: false, asked: {}, recent: {}, looked: {} };
+  return { version: VERSION, created: now, game: 0, log: [], sitting: null, lastVisit: null, clockOffset: 0, testing: false, asked: {}, recent: {}, looked: {}, projects: {} };
 }
 
 /**
@@ -119,7 +128,7 @@ export function fromBackup(text, now) {
   const data = migrate(JSON.parse(text));
   const entry = (/** @type {any} */ e) => e && typeof e.skill === 'string' && typeof e.t === 'number' && ['first', 'retry', 'shown'].includes(e.result);
   if (!Array.isArray(data.log) || !data.log.every(entry)) throw new Error('not a save');
-  return { ...fresh(now), ...data };
+  return { ...fresh(now), ...data, projects: keptOnly(data.projects) };
 }
 
 /**
@@ -151,6 +160,21 @@ export function startOver(storage, now) {
   return store(storage, { ...fresh(now), game: now });
 }
 
+/**
+ * What a file holds of the project room, without anything that is not the code of a project.
+ * @param {any} projects
+ * @returns {Record<string, Kept>}
+ */
+function keptOnly(projects) {
+  /** @type {Record<string, Kept>} */
+  const out = {};
+  if (typeof projects !== 'object' || projects === null) return out;
+  for (const [id, k] of Object.entries(projects)) {
+    if (k && typeof k.code === 'string') out[id] = { code: k.code, edited: typeof k.edited === 'number' ? k.edited : 0, done: typeof k.done === 'number' ? k.done : null };
+  }
+  return out;
+}
+
 // ------------------------------------------------------------- several tabs
 
 /** One answer as a text: two logs hold the same answer when the texts are equal. @param {Entry} e */
@@ -178,11 +202,20 @@ export function combine(mine, theirs) {
   }
   const a = mine.sitting, b = theirs.sitting;
   const sitting = !a ? b : !b ? a : a.start !== b.start ? (a.start > b.start ? a : b) : { start: a.start, served: Math.max(a.served, b.served) };
+  // The project room: of each project the code that was changed last. Once finished stays finished.
+  /** @type {Record<string, Kept>} */
+  const projects = {};
+  for (const id of new Set([...Object.keys(theirs.projects ?? {}), ...Object.keys(mine.projects ?? {})])) {
+    const a = mine.projects?.[id], b = theirs.projects?.[id];
+    const last = !a ? b : !b ? a : b.edited > a.edited ? b : a;
+    const done = [a?.done, b?.done].filter((d) => typeof d === 'number');
+    projects[id] = { ...last, done: done.length ? Math.min(...done) : null };
+  }
   const lastVisit = mine.lastVisit === null ? theirs.lastVisit : theirs.lastVisit === null ? mine.lastVisit : Math.max(mine.lastVisit, theirs.lastVisit);
   return {
     ...theirs, ...mine, version: VERSION, created: Math.min(mine.created, theirs.created), game: mine.game || theirs.game, log, sitting, lastVisit,
     clockOffset: Math.max(mine.clockOffset, theirs.clockOffset), testing: mine.testing || theirs.testing,
-    asked, recent: { ...theirs.recent, ...mine.recent }, looked,
+    asked, recent: { ...theirs.recent, ...mine.recent }, looked, projects,
   };
 }
 

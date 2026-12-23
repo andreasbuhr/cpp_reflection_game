@@ -222,11 +222,58 @@ limits.
 
 | What | Description |
 |---|---|
-| Commissions | Larger builds of 10 to 30 minutes, such as turning an enumerator into its name at run time. One per corner, as its masterpiece. Finished ones go on a shelf. |
+| Commissions | Larger builds of 10 to 30 minutes, such as turning an enumerator into its name at run time. One per corner, as its masterpiece. Finished ones go on a shelf. Built in another form since 2026-12-23: see [The project room](#the-project-room). |
 | The free bench | Type and compile anything. A tool used here for the first time is earned as a card. |
 | Collecting | The tool wall shows all 252 cards from the start, the missing ones as grey outlines. |
 | The back room | Orders that are due but did not fit under the cap. |
 | Browsing | Every card on the wall shows its signature and an example. |
+
+## The project room
+
+Built on 2026-12-23. To the left of the counter a dark passage leads out of
+the workshop. When Theo walks on to the left, the workshop goes and another
+scene comes: a darker room, a little untidy, without the tool wall. The dog
+and the mouse stay in the workshop. Theo arrives at its right end, and
+walking on to the right leads back.
+
+Six projects stand there. Each is a function to write, of 20 lines or less,
+of the kind a programmer meets in everyday work:
+
+| Opens with | Project | The function |
+|---|---|---|
+| 10 tools | Validation messages | `check(order)`: the first rule an order breaks, the names taken from the code |
+| 20 tools | A log line for any class | `to_text(value)`: classes with their members, enums by name |
+| 30 tools | Serialization and deserialization | `save(value)` and `load<T>(text)`, strict about unknown and missing keys |
+| 40 tools | A command dispatcher | `dispatch(target, command, argument)`: a member function called by its name |
+| 50 tools | A database table | `create_table(type)`: SQL from a class and its annotations |
+| 60 tools | A small test runner | `run_tests<Suite>()`: every `test_` function of a namespace, with the line of each failure |
+
+Rules:
+
+- A project needs only the tools Theo has when it opens. `npm run projects`
+  checks this for the given code and for the sample solution.
+- A project that is not open yet stands under a dust sheet with a sign such as
+  "after 30 tools". Theo can enter the room from the first day.
+- One test is shown below the code, as one more explanation. The others are
+  only compiled. A hidden test that fails is named, by a few words such as "a
+  class inside a class", and nothing more is told of it, except an error that
+  it brought about inside the player's own code.
+- There are no hints and no lesson. When every test holds, a sample solution
+  can be opened to compare.
+- The code is the player's. It is kept with every change, exactly as it is;
+  leaving the room, closing the browser or an update of the game changes
+  nothing in it. There is no button that starts a project over. It is part of
+  the backup file.
+- The room is separate from the learning. It reads how many tools Theo has,
+  and writes nothing to the record of answers: no tier moves, nothing becomes
+  due, a sitting is neither used nor closed by it.
+- When every test holds for the first time, Theo dances and the project is
+  finished: in the room it gets its colours and a star. It can still be
+  changed and compiled; it stays finished whatever is tried afterwards.
+- Small helpers are given where they would only cost lines: turning a number
+  into text, splitting a text into `key=value` lines, the SQL type of a C++
+  type. In the serialization project the workshop also gives `write` and
+  `read` for enums, and the classes are flat, to keep the solution at 20 lines.
 
 ## What pulls the player back
 
@@ -290,6 +337,7 @@ Whether a wall of tools can be as glad as a dog is the first open question.
 |---|---|
 | Walking | arrow keys or WASD to walk, Enter to use what Theo stands at |
 | At the counter and at a bench | typing goes into the editor; Ctrl+Enter compiles; Esc steps away |
+| In the project room | the same keys to walk and to open a project; in a project Ctrl+Enter compiles and runs the tests, Esc leads back |
 | Anywhere | one key for the hint, one for the tool wall |
 
 The workshop fits on one or two screens. Nothing is more than a few steps
@@ -300,8 +348,10 @@ away.
 The record of every answer is the saved data: which skill, when, and how it
 was judged. Tiers and due dates are worked out from that record. The rules of
 the schedule can then change in an update without anybody losing progress.
-The time of the last visit is saved too, for the welcome. All of it stays in
-the browser.
+The time of the last visit is saved too, for the welcome. The code of each
+project of the project room is saved as it was typed, with the time it was
+last changed and the time it was finished; it is not part of the record of
+answers and nothing is worked out from it. All of it stays in the browser.
 
 ## The numbers
 

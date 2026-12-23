@@ -152,6 +152,7 @@ kbd {
   font: inherit; line-height: inherit; letter-spacing: inherit; tab-size: 2;
   font-variant-ligatures: inherit; font-feature-settings: inherit;
 }
+.gap .at { position: absolute; left: 0; right: 0; background: rgba(232, 115, 107, .32); box-shadow: inset .25em 0 0 #e8736b; pointer-events: none; }
 .gap textarea::selection { background: rgba(31, 111, 181, .3); }
 .t-kw { color: #7a3e9d; } .t-ty { color: #0b6e8f; } .t-num { color: #a8511a; } .t-str { color: #2f7d3b; }
 .t-com { color: #9a927c; font-style: italic; } .t-pp { color: #8a6a00; }
@@ -194,7 +195,43 @@ kbd {
 #wall footer .danger { color: var(--red); }
 #wall footer a { color: inherit; }
 
-@media (prefers-reduced-motion: reduce) { .bounce, .slip-wait, #toast { animation: none; } }
+/* ---- the project room: a darker place. One room goes, the other one comes. ---- */
+#stage, #board, #title { transition: opacity .2s ease-out; }
+#app.fading #stage, #app.fading #board, #app.fading #title { opacity: 0; }
+#app.room { background: #383541; }
+#app.room #title { color: #f3ecd9; }
+#app.room #title small { color: #b9b3c9; }
+#app.room #keys, #app.room #status, #app.room #corner { color: #b9b3c9; }
+#app.room #keys kbd { color: var(--ink); }
+#app.room #report:hover { color: #fff; }
+
+/* ---- a project: more room for the code, a smaller Theo ---- */
+#sheet.project { grid-template-columns: 11em 1fr; }
+#sheet.project #big { width: 10.5em; }
+#sheet.project #caption { font-size: 1em; min-height: 3em; }
+.slip .form.f-project { background: #f0c24b; }
+.task p, .task li { font-size: 1.02em; line-height: 1.35; }
+.task p { margin-bottom: .35em; }
+.task ul { margin: 0 0 .4em; padding-left: 1.3em; }
+.task li { margin-bottom: .12em; }
+.task code { font-family: var(--mono); font-size: .8em; background: var(--paper); border: 1px solid var(--line); border-radius: .3em; padding: 0 .3em; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* The player's part is the yellow one; what is given around it steps back a little. */
+#sheet.project .code { font-size: .8em; }
+#sheet.project .gap.whole { margin: .25em 0; }
+.tests { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .1em 1.6em; font-size: .95em; line-height: 1.3; }
+.tests li { display: grid; grid-template-columns: 1.3em 1fr; align-items: start; }
+.tests .mark { font-weight: 700; }
+.tests .holds { color: var(--green); }
+.tests .fails { color: var(--red); }
+.tests .unseen { color: var(--soft); font-size: .85em; }
+.tests .notes { display: block; font-family: var(--mono); font-size: .68em; line-height: 1.45; color: var(--soft); overflow-wrap: anywhere; }
+#sample { display: flex; flex-direction: column; gap: .3em; }
+/* A project is often taller than the sheet. Nothing of it is squeezed: the sheet scrolls, and its keys stay in view. */
+#sheet.project .slip > * { flex-shrink: 0; }
+#sheet.project .slip [hidden] { display: none; }
+#sheet.project .verdict, #sheet.project .tests, #sheet.project .details, #sheet.project #sample { scroll-margin-bottom: 4em; }
+
+@media (prefers-reduced-motion: reduce) { .bounce, .slip-wait, #toast { animation: none; } #stage, #board, #title { transition: none; } }
 
 /* ---- a phone, held upright: the tool wall, below it the part of the workshop
    around Theo, below that what he can do. The sheet takes the whole screen. ---- */
@@ -253,6 +290,12 @@ kbd {
   .gap { max-width: 100%; min-width: 7ch; }
   .gap pre, .gap textarea { white-space: pre-wrap; overflow-wrap: anywhere; }
   .details { font-size: 11px; max-height: 9em; }
+  #sheet.project #big { width: 4.4em; }
+  #sheet.project.done #big { width: 10em; }
+  #sheet.project .code { font-size: 13px; }
+  .tests { grid-template-columns: 1fr; }
+  .tests .notes { font-size: 11px; }
+  .task code { font-size: .82em; }
 
   #wall { position: fixed; inset: 0; border: 0; border-radius: 0; box-shadow: none; overflow-y: auto; padding: .8em .8em 1.2em; gap: 0; }
   #wall.bench { bottom: 0; max-height: none; }

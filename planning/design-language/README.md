@@ -13,6 +13,7 @@ what everything in that workshop looks like and why.
 | [awards.md](awards.md) | One award for each of the 252 `std::meta` functions |
 | [figure.md](figure.md) | Theo, the figure that raises its eyebrows, blows the bubbles and dances |
 | [reflection-bubbles.md](reflection-bubbles.md) | The original note that started this |
+| [project-room.md](project-room.md) | The project room: the dark scene beside the workshop |
 
 The pictures are sketches made by a script, to fix shapes, meanings and
 colours. They are not final art.

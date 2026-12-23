@@ -111,6 +111,10 @@ export function wallGrid(n, w, h) {
 
 /** Between the counter and the first bench there is room for the dog's bed, and for Theo to stand beside it. */
 const BED_ROOM = 190;
+/** To the left of the counter there is room for the passage into the project room. */
+const PASSAGE_ROOM = 84;
+/** The middle of that passage. Theo goes through when he walks on to the left. */
+export const PASSAGE_X = 58;
 /** The places Theo can use, from left to right. `corner` is an area of the curriculum. */
 export const PLACES = [
   { id: 'counter', corner: null, name: 'The counter', short: 'Counter', emblem: 'door' },
@@ -128,9 +132,9 @@ export const PLACES = [
   { id: 'errors', corner: 'errors', name: 'The red tags', short: 'Red tags', emblem: 'redTag' },
   { id: 'measure', corner: 'measure', name: 'The measuring tools', short: 'Measuring', emblem: 'ruler' },
   { id: 'tiles', corner: 'tiles', name: 'The tile testers', short: 'Tile testers', emblem: 'tile' },
-].map((p, i) => ({ ...p, x: 126 + i * 147 + (i ? BED_ROOM : 0) }));
+].map((p, i) => ({ ...p, x: PASSAGE_ROOM + 126 + i * 147 + (i ? BED_ROOM : 0) }));
 /** Where the dog's bed is: beside the counter and its door. Theo comes in past it. */
-export const BED_X = 281;
+export const BED_X = PASSAGE_ROOM + 281;
 /** The length of the workshop, and how far Theo can go. */
 export const WORLD = PLACES[PLACES.length - 1].x + 126;
 export const MIN_X = 46, MAX_X = WORLD - 46;
@@ -148,7 +152,7 @@ const TIER = [
 ];
 
 /** @param {any} s @param {number} x @param {number} y @param {number} r @param {string} fill */
-function star(s, x, y, r, fill) {
+export function star(s, x, y, r, fill) {
   const pts = [];
   for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.45 : r; pts.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); }
   s.poly(pts, { fill, single: true, width: 1.1 });
@@ -187,6 +191,7 @@ export function drawCard(s, tokens, tier, ox, oy, k) {
  * @property {number} orders                            orders on the counter now
  * @property {number} backRoom                          older orders in the back room
  * @property {Record<string, number>} earnedAt          earned skills per place id
+ * @property {boolean} [project]                        a project of the project room is open and not finished: its lamp is on
  */
 
 /**
@@ -228,6 +233,7 @@ export function drawWorkshop(scene) {
   s.line(0, FLOOR - 6, WORLD, FLOOR - 6, { width: 2.2 });
   for (let x = 40; x < WORLD; x += 172) s.line(x, FLOOR + 14 + (x % 3) * 9, x + 70, FLOOR + 14 + (x % 3) * 9, { single: true, opacity: 0.25 });
 
+  drawPassage(s, PASSAGE_X, !!scene.project);
   for (const p of PLACES) {
     const x = p.x;
     if (p.id === 'counter') {
@@ -292,14 +298,32 @@ export function drawWorkshop(scene) {
 }
 
 /**
+ * In the workshop, to the left of the counter: the way into the project room.
+ * It is dark in there. The lamp is on when a project waits to be worked on.
+ * @param {any} s the pen of the workshop @param {number} x the middle of the passage @param {boolean} lit
+ */
+function drawPassage(s, x, lit) {
+  s.rect(x - 40, 346, 80, FLOOR - 6 - 346, { fill: '#4d495c', width: 2.6 });
+  if (lit) s.raw(`<polygon points="${x - 9},402 ${x + 9},402 ${x + 34},${FLOOR - 8} ${x - 34},${FLOOR - 8}" fill="#ffe9a6" opacity="0.3" stroke="none"/>`);
+  s.line(x, 348, x, 384, { color: '#9a94ad', single: true, width: 1.2 });
+  s.poly([[x - 13, 402], [x + 13, 402], [x + 7, 384], [x - 7, 384]], { fill: lit ? C.gold : '#8b869c', width: 1.6 });
+  s.rect(x - 24, 566, 30, 50, { fill: '#aaa5b8', single: true, opacity: 0.55 });
+  s.raw('<g data-sign="room" style="cursor:pointer">');
+  s.rrect(x - 53, 309, 106, 26, 8, { fill: '#fffdf6', single: true, width: 1.4 });
+  s.text(x, 322, '\u2190 Projects', { size: 15.5, weight: 700, rot: 0 });
+  s.raw('</g>');
+}
+
+/**
  * A sign at the edge of the view that points to something out of sight.
- * @param {'new' | 'orders'} what @param {-1 | 1} side @param {number} x @param {number} y
+ * @param {'new' | 'orders' | 'room' | 'shop' | 'stand'} what @param {-1 | 1} side @param {number} x @param {number} y
  */
 export function drawPointer(what, side, x, y) {
   const s = /** @type {any} */ (new Sketch(`pointer:${what}:${side}`, 120, 60));
-  const w = what === 'new' ? 86 : 78;
-  s.rrect(-w / 2, -15, w, 30, 10, { fill: what === 'new' ? '#fff8dc' : C.note, width: 1.8 });
-  s.text(0, 1, side < 0 ? `\u2190 ${what === 'new' ? 'new tool' : 'orders'}` : `${what === 'new' ? 'new tool' : 'orders'} \u2192`, { size: 15, weight: 700, rot: 0 });
+  const label = { new: 'new tool', orders: 'orders', room: 'projects', shop: 'workshop', stand: 'project' }[what];
+  const w = { new: 86, orders: 78, room: 92, shop: 100, stand: 86 }[what];
+  s.rrect(-w / 2, -15, w, 30, 10, { fill: what === 'new' ? '#fff8dc' : what === 'orders' ? C.note : '#fffdf6', width: 1.8 });
+  s.text(0, 1, side < 0 ? `\u2190 ${label}` : `${label} \u2192`, { size: 15, weight: 700, rot: 0 });
   return `<g transform="translate(${x} ${y})" data-go="${what}" style="cursor:pointer"><g class="bounce">${inked(s.out.join(''))}</g></g>`;
 }
 
