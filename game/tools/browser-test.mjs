@@ -167,9 +167,16 @@ if (phone) {
     await sleep(200);
     await shot('p4-typing');
     await fits('order');
-    await tap('.k', 'compile');
+    await tap('.k[data-act="submit"]');
     await until(`document.getElementById('verdict').className.includes('bad')`, 'the verdict on a wrong answer', 120000);
     expect('the gap keeps the typing place after a wrong answer', await page(`document.activeElement?.tagName`) === 'TEXTAREA');
+    expect('under the message stands what to change', await page(`document.querySelector('#details .tip')?.textContent ?? ''`) === 'The reflection operator is two carets: ^^');
+    await tap('.k', "the compiler's own words");
+    expect("a tap shows the compiler's own words", /error: expected primary-expression before '\^' token/.test(await page(`document.querySelector('#words .raw')?.textContent ?? ''`)));
+    await sleep(300);
+    await shot('p5a-own-words');
+    await tap('.k', "hide the compiler's own words");
+    expect('and a tap hides them again', await page(`document.querySelector('#words .raw')`) === null);
     await sleep(500);
     await shot('p5-not-yet');
     await fits('not yet');
@@ -209,7 +216,7 @@ if (phone) {
     })()`);
     expect('a wrapped line that is shortened keeps all of its lines in reach', wraps.most >= 2 && wraps.bad.length === 0 && wraps.inset !== '', wraps);
     await type(answer.slice(2));
-    await tap('.k', 'compile');
+    await tap('.k[data-act="submit"]');
     await until(`window.workshop.sheet?.state === 'done'`, 'the order to be solved', 30000);
     report.verdict = await page(`document.getElementById('verdict').textContent`);
     await sleep(1500);
@@ -222,7 +229,7 @@ if (phone) {
     await sleep(300);
     expect('the line is open again, with the symbol buttons', await page(`window.workshop.sheet.state + ' ' + !document.getElementById('symbols').hidden + ' ' + document.activeElement?.tagName`) === 'typing true TEXTAREA');
     await type('x');
-    await tap('.k', 'compile again');
+    await tap('.k[data-act="submit"]');
     await until(`document.getElementById('verdict').className === 'verdict bad'`, 'the compiler to refuse the changed answer', 30000);
     await shot('p6-again');
     await fits('trying again');
@@ -254,7 +261,7 @@ if (phone) {
     await sleep(200);
     await shot('p7-counter-order');
     await fits('counter order');
-    await tap('.k', 'compile');
+    await tap('.k[data-act="submit"]');
     await until(`window.workshop.sheet?.state === 'done'`, 'the counter order to be solved', 30000);
     report['verdict at the counter'] = await page(`document.getElementById('verdict').textContent`);
     await sleep(700);
@@ -316,7 +323,7 @@ if (phone) {
     expect('the redo key makes it again', await page(`document.querySelector('.gap textarea').value`) === mine && await page(`document.querySelector('#symbols [data-edit=redo]').classList.contains('off')`) === true);
     await sleep(600);
     expect('what is typed is kept at once', /\/\/ mine$/.test(mine) && await page(`JSON.parse(localStorage.getItem('cpp-reflection-game.save')).projects['label-maker'].code`) === mine, mine);
-    await tap('.k', 'compile and test');
+    await tap('.k[data-act="submit"]');
     await until(`!document.getElementById('tests').hidden`, 'the tests of the project to be run', 40000);
     expect('seven tests, the one that can be seen first, and it does not hold yet', await page(`(() => { const l = [...document.querySelectorAll('#tests li')]; return l.length === 7 && l[0].className === 'fails' && l.filter((x) => x.querySelector('.unseen')).length === 6; })()`) === true, await page(`document.getElementById('tests').textContent`));
     await page(`(() => { window.__opened = []; window.open = (...a) => { window.__opened.push(a); return null; }; window.__copied = []; document.addEventListener('copy', () => { const a = document.activeElement; window.__copied.push(a instanceof HTMLTextAreaElement ? a.value.slice(a.selectionStart, a.selectionEnd) : String(getSelection())); }); return true; })()`);
@@ -411,6 +418,15 @@ try {
   report['compiler ready after (ms)'] = Date.now() - t0;
   report['first compile, with waiting (ms)'] = await until(`document.getElementById('verdict').className.includes('bad')`, 'the verdict on a wrong answer', 120000);
   report['what the compiler says'] = await page(`document.getElementById('verdict').textContent`);
+  // Under the words of the compiler: what to change. And on a key, everything the compiler said.
+  expect('under the message stands what to change', await page(`document.querySelector('#details .tip')?.textContent ?? ''`) === 'The reflection operator is two carets: ^^');
+  await chord('Control', 'g');
+  expect("Ctrl G shows the compiler's own words, with the line of the code as it is seen", /^line 1:\d+: error: expected primary-expression before '\^' token$/m.test(await page(`document.querySelector('#words .raw')?.textContent ?? ''`)));
+  expect('the typing place stays in the gap', await page(`document.activeElement?.tagName`) === 'TEXTAREA');
+  await sleep(300);
+  await shot('4a-own-words');
+  await chord('Control', 'g');
+  expect('and the same key hides them again', await page(`document.querySelector('#words .raw')`) === null);
   await sleep(500);
   await shot('4-not-yet');
 
@@ -569,6 +585,8 @@ try {
   await until(`!document.getElementById('tests').hidden`, 'the tests of the project to be run', 40000);
   expect('the tests are listed, the one that can be seen first; it does not hold yet', await page(`(() => { const l = [...document.querySelectorAll('#tests li')]; return l.length === ${project.tests} && l[0].className === 'fails' && !l[0].querySelector('.unseen') && l.filter((x) => x.querySelector('.unseen')).length === ${project.tests} - 1; })()`) === true, await page(`document.getElementById('tests').textContent`));
   expect('of a test that is not shown only the name is told', await page(`[...document.querySelectorAll('#tests li')].filter((x) => x.querySelector('.unseen')).every((x) => !x.querySelector('.notes'))`) === true);
+  expect('the test that can be seen says what the code gave', / This check does not hold\. Your code gave "--"\.$/.test(await page(`document.querySelector('#tests li .notes')?.textContent ?? ''`)));
+  expect("the compiler's own words are offered, without those about the tests that are not shown", await page(`(() => { document.querySelector('[data-act="words"]').click(); const t = document.querySelector('#words .raw')?.textContent ?? ''; document.querySelector('[data-act="words"]').click(); return /static assertion failed/.test(t) && /Left out: what the compiler said at the tests that are not shown/.test(t) && !/puzzle\.cpp|game\.h|workshop_/.test(t); })()`) === true);
   expect('nothing is finished', await page(`window.workshop.save.projects['label-maker']?.done ?? null`) === null);
 
   // "This should compile": the report of a bug of the compiler. The new tab is caught here, so that nothing leaves the test.
@@ -580,7 +598,7 @@ try {
   expect('Ctrl B opens a new issue of the game on github.com, and the code is not in its address', sent.opened.length === 1 && sent.opened[0][0].startsWith('https://github.com/andreasbuhr/cpp_reflection_game/issues/new?title=This%20should%20compile') && sent.opened[0][1] === '_blank' && !/include|flag|static_assert/.test(sent.opened[0][0]), JSON.stringify(sent.opened));
   const copied = sent.copied[0] ?? '';
   expect('the report is copied: all of the source, with the tests that are not shown', sent.copied.length === 1 && copied.includes('#include <meta>') && copied.includes(project.start) && copied.includes('struct Settings {') && copied.includes('static_assert(flag(^^Settings::max_retries) == "--max-retries");') && copied.includes('namespace t6 { struct Other { bool verbose; bool help; }; }'), copied.slice(0, 300));
-  expect('with what the compiler said, and which compiler it is', /static assertion failed/.test(copied) && /- Compiler: g\+\+ \(GCC\) \d+\.\d+\.\d+ \d{8}.*, built from GCC commit [0-9a-f]{40}/.test(copied) && /- Flags: `-std=c\+\+26 -freflection -fsyntax-only`/.test(copied), copied.slice(0, 500));
+  expect('with what the compiler said, and which compiler it is', /static assertion failed/.test(copied) && /- Compiler: g\+\+ \(GCC\) \d+\.\d+\.\d+ \d{8}.*, built from GCC commit [0-9a-f]{40}/.test(copied) && /- Flags: `-std=c\+\+26 -freflection -fsyntax-only -fconstexpr-depth=128`/.test(copied), copied.slice(0, 500));
   expect('and nothing about the browser', !/Mozilla|Firefox|Gecko/.test(copied));
   expect('the sheet says what to do next, and typing goes on', /^Copied\. A new issue has opened on github\.com/.test(sent.note) && sent.focus === true, sent.note);
   // A browser that does not let the game copy: the report is shown, to be copied by hand.

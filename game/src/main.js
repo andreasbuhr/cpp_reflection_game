@@ -6,8 +6,8 @@
 // are in schedule.js, the content in content.js.
 
 import { PLAYABLE, ORDER, CORNERS, SKILL, TEMPLATES, LESSONS, givenFor } from './content.js';
-import { pickOrder, sourceFor, missingUses } from './orders.js';
-import { parse, summarize } from './diagnostics.js';
+import { pickOrder, sourceFor, missingUses, visibleCode } from './orders.js';
+import { parse, summarize, compilerWords, HINT } from './diagnostics.js';
 import * as S from './schedule.js';
 import { KEY, Keeper, fromBackup, replaceWith, startOver } from './save.js';
 import { versionLabel, versionLine } from './version.js';
@@ -39,7 +39,7 @@ import { Dog, dogPause, dogFirstPause, pickOuting, DOG_RANGE } from './dog.js';
 import { Welcome } from './welcome.js';
 import { PLACES, FLOOR, W, H, WORLD, MIN_X, MAX_X, BED_X, PASSAGE_X, placeAt, drawWorkshop, drawWall, drawPointer, cardSvg, cardParts } from './world.js';
 import { ROOM_W, ROOM_MIN, ROOM_MAX, ROOM_START, ROOM_ENTER, DOORWAY, STANDS, standAt, drawRoom, drawRoomWall } from './room.js';
-import { PROJECTS, PROJECT, stateOf, sourceFor as projectSource, judge } from './projects.js';
+import { PROJECTS, PROJECT, stateOf, sourceFor as projectSource, judge, TEST_BASE } from './projects.js';
 
 /** @param {string} id */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -588,9 +588,10 @@ function later(ms) {
  * @typedef {{ kind: 'lesson', skill: string, from: 'bench' | 'wall' } | { kind: 'intro' } | {
  *   kind: 'order', skill: string, why: 'learn' | 'order' | 'extra', order: import('./orders.js').Order, view: CodeView,
  *   attempts: number, hints: number, shown: boolean, lesson: boolean, state: 'typing' | 'compiling' | 'reading' | 'done',
- *   doneAt: number, run: Run, solved: boolean } | {
+ *   doneAt: number, run: Run, solved: boolean, said: string, words: boolean } | {
  *   kind: 'project', project: import('./projects.js').Project, view: CodeView, state: 'typing' | 'compiling', sample: boolean, finished: boolean,
- *   last: { source: string, output: string } | null }} Sheet
+ *   last: { source: string, output: string } | null, said: string, words: boolean }} Sheet
+ * said: what the compiler said about the last compile that failed, in its own words; words: whether that is in view.
  * lesson: the lesson was looked up during this order. state 'reading': it is in view right now.
  * solved: the order is done and counted. If it is in state 'typing' all the same, other answers are being tried: they count for nothing.
  */
@@ -699,11 +700,12 @@ function openOrder(id, why, run) {
     <div class="code" id="code"></div>
     ${SIGNS}
     <div class="verdict" id="verdict"></div>
-    <pre class="details" id="details" hidden></pre>
+    <div class="details" id="details" hidden></div>
+    <div id="words" hidden></div>
     <div class="hints" id="hints"></div>
     <footer id="foot"></footer>`);
   const view = new CodeView($('code'), order, { onSubmit: submit, onChange: () => {} });
-  sheet = { kind: 'order', skill: id, why, order, view, attempts: 0, hints: 0, shown: false, lesson: why !== 'learn' && id in save.looked, state: 'typing', doneAt: 0, run, solved: false };
+  sheet = { kind: 'order', skill: id, why, order, view, attempts: 0, hints: 0, shown: false, lesson: why !== 'learn' && id in save.looked, state: 'typing', doneAt: 0, run, solved: false, said: '', words: false };
   foot();
   view.focus();
 }
@@ -799,7 +801,43 @@ function verdict(text, kind, details = []) {
   v.className = `verdict ${kind}`;
   const d = $('details');
   d.hidden = details.length === 0;
-  d.textContent = details.join('\n');
+  d.innerHTML = details.map(noteHtml).join('');
+}
+
+/**
+ * A line below a result. What the game itself says about what to change (it starts with HINT) is set
+ * apart from the words of the compiler.
+ * @param {string} line
+ */
+function noteHtml(line) {
+  const text = line.trimStart();
+  return text.startsWith(HINT) ? `<p class="tip">${esc(text.slice(HINT.length))}</p>` : `<p>${esc(text)}</p>`;
+}
+
+/** What to say when the compiler did not come to an end. @param {import('./compiler.js').Result} r @returns {[string, string[]]} */
+function noResult(r) {
+  if (/took too long/.test(r.output)) return [r.output.trim(), []];
+  // It started and then fell over: that is the compiler's own fault, and no matter of the connection.
+  if (!r.failed) return ['The compiler itself broke down on this code. It is a compiler that is still being built. Try to write it another way.', [r.output.trim().split('\n').pop() ?? '']];
+  return ['The compiler could not be loaded. Check the connection, then compile again.', [r.output.trim()]];
+}
+
+/**
+ * Below a result that is no success: the key for reading all that the compiler said, in its own words.
+ * @param {string} [said] what it said; left out: as it is
+ */
+function showWords(said) {
+  if (sheet?.kind !== 'order' && sheet?.kind !== 'project') return;
+  if (said !== undefined) { sheet.said = said; if (!said) sheet.words = false; }
+  const el = $('words');
+  el.hidden = !sheet.said;
+  el.innerHTML = sheet.said ? `${K('words', 'Ctrl G', sheet.words ? 'hide the compiler\'s own words' : 'the compiler\'s own words')}${sheet.words ? `<pre class="raw" tabindex="-1">${esc(sheet.said)}</pre>` : ''}` : '';
+}
+function toggleWords() {
+  if (sheet?.kind !== 'order' && sheet?.kind !== 'project' || !sheet.said || sheet.state === 'compiling') return;
+  sheet.words = !sheet.words;
+  showWords();
+  if (sheet.words && !narrow.matches) $('words').scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
 }
 
 async function submit() {
@@ -814,21 +852,24 @@ async function submit() {
   o.view.lock(true, true);
   big.setLoop('think');
   verdict(compiler.state === 'ready' ? 'Compiling…' : 'The compiler is still warming up. One moment…', 'wait');
-  const { source, hidden } = sourceFor(o.order, typed);
+  const { source, hidden, gapLine, gapLines } = sourceFor(o.order, typed);
+  showWords('');
   const r = await compiler.compile(source);
   if (sheet !== o) return;                       // stepped away meanwhile
   big.setLoop('idle');
   const back = () => { o.state = 'typing'; o.view.lock(false); o.view.focus(); foot(); };
   if (r.failed || r.exitCode < 0) {
-    verdict(/took too long/.test(r.output) ? r.output.trim() : 'The compiler could not be loaded. Check the connection, then compile again.', 'bad', /took too long/.test(r.output) ? [] : [r.output.trim()]);
+    const [why, more] = noResult(r);
+    verdict(why, 'bad', more);
     return back();
   }
-  const sum = summarize(parse(r.output, hidden), r.exitCode);
+  const sum = summarize(parse(r.output, hidden), r.exitCode, { code: visibleCode(o.order, typed), gap: [gapLine, gapLine + gapLines - 1], answer: o.order.answer });
+  if (r.exitCode !== 0) showWords(compilerWords(r.output, hidden));
   const missing = r.exitCode === 0 ? missingUses(o.order, typed) : [];
   if (o.solved) {
     // Another answer to an order that is done: the compiler says what it thinks, and nothing is counted.
     o.view.clearMarks();
-    if (r.exitCode !== 0) { verdict(sum.headline, 'bad', sum.details.slice(0, 8)); o.view.mark(sum.line); }
+    if (r.exitCode !== 0) { verdict(sum.headline, 'bad', sum.details); o.view.mark(sum.line); }
     else if (missing.length) verdict(`This compiles, but it goes around the task: the order asks you to use ${missing.join(' and ')}.`, 'bad');
     else verdict('This compiles too, and passes the same check.', 'good');
     return back();
@@ -836,7 +877,7 @@ async function submit() {
   if (r.exitCode === 0 && missing.length === 0) return solved(o);
   o.attempts++;
   if (r.exitCode === 0) verdict(`It compiles, but it goes around the task. The order asks you to use ${missing.join(' and ')}.`, 'bad');
-  else { verdict(sum.headline, 'bad', sum.details.slice(0, 8)); o.view.mark(sum.line); }
+  else { verdict(sum.headline, 'bad', sum.details); o.view.mark(sum.line); }
   $('caption').textContent = 'Not yet.';
   big.play(['notYet'], () => { if (sheet === o && o.state === 'typing') $('caption').textContent = ''; });
   back();
@@ -1023,14 +1064,15 @@ function openProject(id) {
     ${SIGNS}
     <div class="verdict" id="verdict"></div>
     <ul class="tests" id="tests" hidden></ul>
-    <pre class="details" id="details" hidden></pre>
+    <div class="details" id="details" hidden></div>
+    <div id="words" hidden></div>
     <div id="bug" hidden></div>
     <div id="sample" hidden></div>
     <footer id="foot"></footer>`);
   $('sheet').classList.add('project');
   if (!narrow.matches) $('slip').classList.add('long');
   const view = new CodeView($('code'), { before: p.given, pre: '', post: '', start: kept ? kept.code : p.start, after: p.shown, multiline: true }, { onSubmit: submit, onChange: keep });
-  sheet = { kind: 'project', project: p, view, state: 'typing', sample: false, finished: false, last: null };
+  sheet = { kind: 'project', project: p, view, state: 'typing', sample: false, finished: false, last: null, said: '', words: false };
   verdict(kept?.done ? 'Finished. You can still change it and test it again: finished stays finished.' : '', '');
   foot();
   // On a phone the keyboard would cover the task before it is read: there it comes when the code is tapped.
@@ -1064,7 +1106,7 @@ function showTests(j) {
   el.hidden = !j || !!j.broken;
   if (!j || j.broken) { el.innerHTML = ''; return; }
   el.innerHTML = j.tests.map((t) => `<li class="${t.ok ? 'holds' : 'fails'}"><span class="mark">${t.ok ? '\u2713' : '\u2717'}</span><span>${esc(t.name)}${t.shown ? '' : ' <span class="unseen">(not shown)</span>'}${
-    t.notes.length ? `<span class="notes">${t.notes.map((n) => esc(n)).join('<br>')}</span>` : ''}</span></li>`).join('');
+    t.notes.length ? `<div class="notes">${t.notes.map(noteHtml).join('')}</div>` : ''}</span></li>`).join('');
 }
 
 /** After a compile: what came of it is brought into view. It is often below the code. */
@@ -1089,6 +1131,7 @@ async function submitProject() {
   const source = projectSource(p, code).source;
   o.last = null;
   showBug();
+  showWords('');
   const r = await compiler.compile(source);
   if (sheet !== o) return;                       // stepped away meanwhile
   big.setLoop('idle');
@@ -1097,7 +1140,10 @@ async function submitProject() {
   o.view.clearMarks();
   if (r.failed || r.exitCode < 0) {
     showTests(null);
-    verdict(/took too long/.test(r.output) ? r.output.trim() : 'The compiler could not be loaded. Check the connection, then compile again.', 'bad', /took too long/.test(r.output) ? [] : [r.output.trim()]);
+    const [why, more] = noResult(r);
+    verdict(why, 'bad', more);
+    // A compiler that fell over on this code: that is a bug of the compiler, and can be reported as one.
+    if (!r.failed) { o.last = { source, output: r.output }; showBug(); }
     if (!touch) o.view.focus();
     showResult();
     return;
@@ -1106,7 +1152,7 @@ async function submitProject() {
   showTests(j);
   if (j.passed) { projectPassed(o, j.tests.length); showResult(); return; }
   // It does not compile, or a test does not hold. If the player is sure that it should: that can be reported.
-  if (j.broken || j.tests.some((t) => !t.ok)) { o.last = { source, output: r.output }; showBug(); }
+  if (j.broken || j.tests.some((t) => !t.ok)) { o.last = { source, output: r.output }; showBug(); showWords(compilerWords(r.output, 0, TEST_BASE)); }
   if (j.broken) { verdict(j.broken.line ? `Line ${j.broken.line}: ${j.broken.headline}` : j.broken.headline, 'bad', j.broken.details); o.view.mark(j.broken.line); }
   else if (j.tests.every((t) => t.ok)) verdict(`Every test holds, but the code goes around the task: it asks you to use ${j.missing.join(' and ')}.`, 'bad');
   else {
@@ -1536,6 +1582,7 @@ document.addEventListener('keydown', (e) => {
     else if (sheet?.kind === 'order' && e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'KeyL') { e.preventDefault(); if (!e.repeat) lesson(); }
     else if (project && e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'KeyS') { e.preventDefault(); if (!e.repeat) sample(); }
     else if (project && e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'KeyB') { e.preventDefault(); if (!e.repeat) reportBug(); }
+    else if ((project || sheet?.kind === 'order') && e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'KeyG') { e.preventDefault(); if (!e.repeat) toggleWords(); }
     else if (project) { /* everything else is typing */ }
     else if (reading && e.key === 'Enter') { e.preventDefault(); if (!e.repeat) lesson(); }
     else if (e.key === 'Enter' && !e.repeat && !(sheet?.kind === 'order' && sheet.state !== 'done')) { e.preventDefault(); onward(); }
@@ -1615,7 +1662,7 @@ const ACTS = {
   h4: () => { if (mode === 'walk') later(4 * S.HOUR); },
   day: () => { if (mode === 'walk') later(S.DAY); },
   week: () => { if (mode === 'walk') later(7 * S.DAY); },
-  ball: throwBall, dog: tryDog, leave, sample, bug: reportBug,
+  ball: throwBall, dog: tryDog, leave, sample, bug: reportBug, words: toggleWords,
   onward, submit, hint, lesson, again, tryIt, wallLesson: () => wallLesson(), benchGo: () => benchGo(), away: stepAway,
   closeWall: () => { if (mode === 'wall') closeWall(); },
   save: saveBackup, load: loadBackup, del: deleteStep,

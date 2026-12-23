@@ -9,7 +9,8 @@
     "test": "node --test \"game/test/*.test.js\"",
     "orders": "node game/tools/check-orders.mjs",
     "projects": "node game/tools/check-projects.mjs",
-    "all": "npm run check && npm test && npm run projects && npm run orders"
+    "messages": "node game/tools/check-messages.mjs",
+    "all": "npm run check && npm test && npm run projects && npm run messages && npm run orders"
   },
   "devDependencies": {
     "typescript": "^7.1.2"

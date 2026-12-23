@@ -43,9 +43,16 @@ test('the source for the compiler: hidden includes, then exactly what the player
   const o = buildOrder('splice-member', TEMPLATES['splice-member'], 0, 0);
   const { source, hidden, gapLine } = sourceFor(o, 'piece.[:m:]');
   const lines = source.split('\n');
+  const seen = visibleCode(o, 'piece.[:m:]').split('\n');
   assert.equal(lines[0], '#include <meta>');
-  assert.equal(lines.slice(hidden).join('\n'), visibleCode(o, 'piece.[:m:]') + '\n');
+  assert.deepEqual(lines.slice(hidden, hidden + seen.length), seen);
   assert.equal(lines[hidden + gapLine - 1], 'constexpr auto v = piece.[:m:];');
+  // Before the code the game's helper may stand, under a name of its own; the line after it is numbered as it is in this text.
+  const directive = lines.slice(0, hidden).findLast((l) => l.startsWith('#line'));
+  if (directive) assert.equal(directive, `#line ${hidden + 1} "puzzle.cpp"`);
+  // After the code: nothing but checks that are asked once more, from a line number far away.
+  const rest = lines.slice(hidden + seen.length).filter(Boolean);
+  for (const l of rest) assert.match(l, /^(?:\/\/ |#line 9\d\d\d "puzzle\.cpp"$|static_assert\()/);
 });
 
 test('compiler output is reduced to one sentence and a line in the visible code', () => {

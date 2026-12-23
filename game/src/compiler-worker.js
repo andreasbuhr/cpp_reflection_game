@@ -5,6 +5,7 @@
 // as WebAssembly. Each compile gets a fresh instance: cc1plus is a batch
 // program and leaves its global state behind, so an instance is used once.
 // The compiled WebAssembly module and the headers are loaded once and shared.
+import { MORE_ARGS } from './compiler-args.js';
 
 const OUT = new URL('../../spike/out/', import.meta.url);
 
@@ -28,7 +29,7 @@ async function load() {
   const index = JSON.parse(new TextDecoder().decode(new Uint8Array(pack, 4, n)));
   /** @type {[string, Uint8Array][]} */
   const headers = index.map((/** @type {[string, number, number]} */ [path, off, size]) => [path, new Uint8Array(pack, 4 + n + off, size)]);
-  return { create, wasm, headers, args: toolchain.args, version: toolchain.version, commit: toolchain.commit };
+  return { create, wasm, headers, args: [...toolchain.args, ...MORE_ARGS], version: toolchain.version, commit: toolchain.commit };
 }
 
 /** @param {string} source */

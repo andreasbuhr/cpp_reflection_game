@@ -12,6 +12,11 @@
 // learned by then (`after`) and with C++17. game/tools/check-projects.mjs
 // compiles the sample solution of each, and some wrong ones.
 
+import { tidy, tidyExpr, sentence, plain, hintFor, follows, bulletHelps, madeIn } from './explain.js';
+import { PROBE_BASE, probes, readProbe } from './probe.js';
+
+export { madeIn, PROBE_BASE };
+
 /**
  * @typedef {object} Project
  * @property {string} id
@@ -828,18 +833,22 @@ export const SHOWN = 'the test you can see';
  * The source text for the compiler. #line directives give every part its own
  * line numbers: the code that can be seen counts from 1, as on the screen;
  * what the workshop gives is "workshop.h"; test n that cannot be seen starts
- * at line TEST_BASE + n * TEST_STEP. So a message of the compiler tells by
- * its line alone what it is about.
+ * at line TEST_BASE + n * TEST_STEP; the checks that ask what the code gave
+ * (probe.js) stand from line PROBE_BASE. So a message of the compiler tells
+ * by its line alone what it is about.
  * @param {Project} project
  * @param {string} code the player's part
  * @returns {{ source: string, given: number, lines: number }} given: lines of `given`; lines: lines of the player's part
  */
 export function sourceFor(project, code) {
   const given = lineCount(project.given), lines = lineCount(code);
-  const parts = ['#include <meta>', ...project.includes.map((h) => `#include ${h}`), '#line 1 "puzzle.cpp"', project.given];
+  const told = probes(project.shown.split('\n'));
+  const parts = ['#include <meta>', ...project.includes.map((h) => `#include ${h}`), ...told.before, '#line 1 "puzzle.cpp"', project.given];
   if (project.behind) parts.push('#line 1 "workshop.h"', project.behind);
   parts.push(`#line ${given + 1} "puzzle.cpp"`, code, `#line ${given + lines + 1} "puzzle.cpp"`, project.shown);
   project.tests.forEach((t, i) => parts.push(`#line ${TEST_BASE + i * TEST_STEP} "puzzle.cpp"`, t.code));
+  // Last, where it can change nothing above: the checks of the test that can be seen once more, to learn what the code gave.
+  parts.push(...told.after);
   return { source: parts.join('\n') + '\n', given, lines };
 }
 
@@ -869,42 +878,8 @@ export function readOutput(output) {
   return list;
 }
 
-/** @param {string} text */
-function sentence(text) {
-  const t = text.replace(/\s*\[-W[^\]]*\]$/, '');
-  return t.charAt(0).toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? '' : '.');
-}
-
-/** A message of the compiler, in plainer words where a common one has them. @param {string} text */
-function plain(text) {
-  const thrown = /^uncaught exception of type '([^']*)'(?:; 'what\(\)': '(.*)')?$/.exec(text);
-  if (thrown) return thrown[1] === 'std::meta::exception' ? `A tool refused${thrown[2] ? `: ${thrown[2]}` : ''}.` : `An exception of type ${thrown[1]} was not caught${thrown[2] ? `: ${thrown[2]}` : ''}.`;
-  const value = /^uncaught exception '(.*)'$/.exec(text);
-  if (value) return `An exception was not caught: ${value[1]}.`;
-  if (/__glibcxx_assert_fail/.test(text)) return 'A check inside the standard library failed: for instance * on an empty std::optional, or an index beyond the end.';
-  if (/^internal compiler error/.test(text)) return 'The compiler itself stumbled over this code. It is a compiler that is still being built. Try to write it another way.';
-  return sentence(text);
-}
-
-/**
- * What a template was being made for, when the compiler says so above its
- * errors: "In instantiation of 'constexpr std::string to_text(const T&) [with
- * T = Wood; std::string = std::__cxx11::basic_string<char>]':" gives "This was
- * in to_text with T = Wood." Without it a message about the player's own
- * template does not say which type it is about, and reads as if the compiler
- * were wrong (the first report of a "bug of the compiler", 2026-12-23).
- * @param {string} header a line of the compiler that opens a block of messages
- * @returns {string} a sentence, or '' if the line names no template arguments
- */
-export function madeFor(header) {
-  const m = /: In (?:instantiation|substitution) of '(.*) \[with (.*)\]':$/.exec(header);
-  if (!m) return '';
-  // Only what the template itself is given: "std::string = ..." tells what a name of the library stands for.
-  const given = m[2].split('; ').filter((b) => /^[A-Za-z_]\w* = /.test(b));
-  if (!given.length) return '';
-  const name = /([A-Za-z_][\w:]*)\s*(?:<[^()]*>)?\(/.exec(m[1])?.[1] ?? /^(?:struct|class|union) ([A-Za-z_][\w:]*)/.exec(m[1])?.[1] ?? '';
-  return `This was ${name ? `in ${name} ` : ''}with ${given.join(', ')}.`;
-}
+/** The same as a sentence. @param {string} header */
+export const madeFor = (header) => { const m = madeIn(header); return m ? `This was ${m}.` : ''; };
 
 /**
  * @typedef {object} Judged
@@ -913,6 +888,26 @@ export function madeFor(header) {
  *           the code does not compile by itself; then the tests say nothing. line: in the code as it is seen
  * @property {{ name: string, shown: boolean, ok: boolean, notes: string[] }[]} tests  the test that can be seen first
  * @property {string[]} missing                          what the code must contain and does not
+ *
+ * In details and notes a line that starts with HINT is not the compiler's: it says what to change.
+ */
+
+/** How a line starts that says what to change. */
+export const HINT = '\u2192 ';
+/** How many messages a test shows at most. A mistake in a template comes back for every type. */
+const MOST = 4;
+
+/**
+ * One message of the compiler about the player's work.
+ * @typedef {object} Note
+ * @property {number} line     the line in the code as it is seen that it is about; 0 if none
+ * @property {string} raw      the compiler's words
+ * @property {string} expr     for a message from inside the library: the expression of the player's that led there
+ * @property {string} inst     what the template was being made for, '' if none
+ * @property {string[]} notes  the compiler's notes below it
+ * @property {string[]} bullets what the compiler explains below it, as far as it helps
+ * @property {boolean} inCode  whether it is about a line of the player's own code
+ * @property {boolean} viaTest whether it is from inside the library, reached from the test that can be seen and not from the player's code
  */
 
 /**
@@ -925,71 +920,157 @@ export function madeFor(header) {
  */
 export function judge(project, code, output, exitCode) {
   const given = lineCount(project.given), lines = lineCount(code);
-  /** Which test a line belongs to: 0 the one that can be seen, 1.. the others; -1 none. @param {Said} s */
-  const testOf = (s) => (s.file !== 'puzzle.cpp' ? -1 : s.line >= TEST_BASE ? 1 + Math.floor((s.line - TEST_BASE) / TEST_STEP) : s.line > given + lines ? 0 : -1);
-  /** @param {Said} s */
-  const where = (s) => (s.file !== 'puzzle.cpp' ? '' : s.line >= TEST_BASE ? '' : `line ${s.line}: `);
+  const codeLines = code.split('\n');
+  const NONE = -1, PROBE = -2;
+  /** Which test a line belongs to: 0 the one that can be seen, 1.. the others; PROBE: the question what the code gave. @param {Said} s */
+  const testOf = (s) => (s.file !== 'puzzle.cpp' ? NONE : s.line >= TEST_BASE ? 1 + Math.floor((s.line - TEST_BASE) / TEST_STEP) : s.line >= PROBE_BASE ? PROBE : s.line > given + lines ? 0 : NONE);
+  /** A line that the player can see: of the given code, the player's own, or the test below. @param {Said} s */
+  const seen = (s) => s.file === 'puzzle.cpp' && s.line < PROBE_BASE;
 
-  /** @type {Map<number, string[]>} */
+  /** @type {Map<number, Note[]>} */
   const failed = new Map();
-  /** @type {Said[]} */
+  /** @type {Note[]} */
   const alone = [];
+  /** What the code gave, by the line of the test that can be seen. @type {Map<number, string>} */
+  const gave = new Map();
   /** Tests named since the last error, by "required from here" and the like. @type {number[]} */
   let context = [];
+  /** The last place in what the player sees that the compiler named on the way to an error. @type {{ line: number, expr: string } | null} */
+  let spot = null;
   /** The test whose check could not be evaluated: what follows says why. */
-  let open = -1;
-  /** The notes of the error before, for its explanations. @type {string[] | null} */
-  let notes = null;
+  let open = NONE;
+  /** The test that the block of messages was found to belong to. A second error of a block is not introduced again. */
+  let block = NONE;
   /** What the template was being made for, in the block of messages that is being read. */
   let inst = '';
-  /** The test that the block was found to belong to. A second error of a block is not introduced again. */
-  let block = -1;
-  /** What a message that stands alone was made for. @type {Map<Said, string>} */
-  const forWhat = new Map();
-  /** @param {string} text a sentence @param {string} madeWith */
-  const withType = (text, madeWith) => (madeWith ? `${text} ${madeWith}` : text);
+  /** The error before, for what the compiler adds below it. @type {Note | null} */
+  let current = null;
   for (const s of readOutput(output)) {
-    if (s.kind === 'header') { open = -1; block = -1; inst = madeFor(s.text); continue; }
+    if (s.kind === 'header') { open = NONE; block = NONE; inst = madeIn(s.text); current = null; continue; }
     if (s.kind === 'warning') continue;
-    if (s.kind === 'bullet') { if (notes && !notes.includes(sentence(s.text))) notes.push(sentence(s.text)); continue; }
-    if (s.kind !== 'error') { const t = testOf(s); if (t >= 0) context.push(t); continue; }
+    if (s.kind === 'bullet') { if (current && bulletHelps(s.text) && current.bullets.length < 2) current.bullets.push(sentence(s.text)); continue; }
+    if (s.kind === 'note') { if (current) current.notes.push(s.text); continue; }
+    if (s.kind === 'context') {
+      const t = testOf(s);
+      if (t !== NONE) context.push(t);
+      if (seen(s) && s.line > given) { const m = /^in 'constexpr' expansion of '(.*)'$/.exec(s.text); spot = { line: s.line, expr: m ? tidyExpr(m[1]) : '' }; }
+      continue;
+    }
     const own = testOf(s);
     // The end of the file, reached inside something that was never closed: that is no matter of a test.
     const unclosed = /at end of input|unterminated/.test(s.text);
-    const test = unclosed ? -1 : own >= 0 ? own : context.length ? context[context.length - 1] : open >= 0 ? open : block;
+    const test = unclosed ? NONE : own !== NONE ? own : context.length ? context[context.length - 1] : open !== NONE ? open : block;
     // An error in the player's code that a test led to: what follows in the same block belongs to that test too.
-    block = own < 0 && test >= 0 ? test : -1;
+    block = own === NONE && test !== NONE ? test : NONE;
+    const via = spot;
     context = [];
-    notes = null;
-    if (test < 0) { alone.push(s); forWhat.set(s, inst); open = -1; continue; }
+    spot = null;
+    current = null;
+    const nextOpen = own !== NONE && /^non-constant condition/.test(s.text) ? own : own !== NONE ? NONE : open;
+    if (test === PROBE) {
+      const m = own === PROBE ? readProbe(s.text) : null;
+      if (m) gave.set(given + lines + 1 + (s.line - PROBE_BASE), m.right ? `${m.left}, and the test asks for ${m.right}` : m.left);
+      open = nextOpen;
+      continue;
+    }
+    // Where it is for the player: the line itself, or for a message from inside the library the line that led there.
+    const line = seen(s) ? s.line : own === NONE && via ? via.line : 0;
+    const inCode = line > given && line <= given + lines;
+    /** @type {Note} */
+    const note = { line, raw: s.text, expr: seen(s) ? '' : via?.expr ?? '', inst: own === NONE && (inCode || !line) ? inst : '', notes: [], bullets: [], inCode, viaTest: !seen(s) && !!line && !inCode };
+    // A message at a line of a test ends what the compiler said about one template.
+    if (own !== NONE) inst = '';
+    if (test === NONE) { alone.push(note); current = note; open = NONE; continue; }
     const list = failed.get(test) ?? [];
     failed.set(test, list);
     // What the player may read of it: all about the test that can be seen and about the player's own
     // code; of a test that cannot be seen, only what was thrown, never its text.
-    const mine = own < 0 || test === 0;
+    const mine = own === NONE || test === 0;
     const told = mine ? !/^non-constant condition for static assertion$/.test(s.text) : /^uncaught exception/.test(s.text);
     if (told) {
-      // In the player's own template: which type it was being made for.
-      const note = `${own < 0 || test === 0 ? where(s) : ''}${/^static assertion failed$/.test(s.text) ? 'This check does not hold.' : withType(plain(s.text), own < 0 ? inst : '')}`;
-      if (!list.includes(note)) list.push(note);
-      if (mine) notes = list;
+      if (!mine) note.line = 0;
+      list.push(note);
+      if (mine) current = note;
     }
-    open = own >= 0 && /^non-constant condition/.test(s.text) ? own : own >= 0 ? -1 : open;
+    open = nextOpen;
   }
+
+  // ---- what the player reads
+  /** A hint is given once: it is the same explanation each time. @type {Set<string>} */
+  const hinted = new Set();
+  /** What was said under a test before, word for word and by its kind. @type {Set<string>} */
+  const saidBefore = new Set(), kindBefore = new Set(), kindAnywhere = new Set();
+  /** @param {Note} n */
+  const textOf = (n) => {
+    const value = /^static assertion failed$/.test(n.raw) ? gave.get(n.line) : undefined;
+    const body = /^static assertion failed$/.test(n.raw) ? `This check does not hold.${value === undefined ? '' : ` Your code gave ${value}.`}`
+      : n.viaTest ? `This check could not be computed. ${plain(n.raw, n.expr, false)}` : plain(n.raw, n.expr);
+    return `${n.line ? `line ${n.line}: ` : ''}${[body, ...n.bullets].join(' ')}${n.inst ? ` This was ${n.inst}.` : ''}`;
+  };
+  /** @param {Note} n */
+  const hintOf = (n) => {
+    const h = hintFor(n.raw, { code: n.inCode ? codeLines[n.line - given - 1] : '', all: code, notes: n.notes, project: true });
+    // The same explanation with another name in front is the same explanation.
+    const kind = h.replace(/^\w+ runs only/, 'runs only');
+    if (!h || hinted.has(kind)) return [];
+    hinted.add(kind);
+    return [HINT + h];
+  };
+  /** What a message is, whatever it names: to tell that two say the same of different things. @param {Note} n */
+  const kindOf = (n) => tidy(n.raw).replace(/'[^']*'/g, "''");
+  /**
+   * Whether a message only follows from another one: by its words, or because it is about a variable of a
+   * test, which the player's code does not have, or because the same line already has its real cause.
+   * @param {Note} n @param {Note[]} notes
+   */
+  const minor = (n, notes) => {
+    if (follows(n.raw)) return true;
+    const v = /^the value of '(\w+)' is not usable in a constant expression/.exec(n.raw);
+    if (!v) return false;
+    if (!/^__/.test(v[1]) && !new RegExp(`\\b${v[1]}\\b`).test(code)) return true;
+    return notes.some((o) => o !== n && o.line === n.line && /^call to consteval function/.test(o.raw));
+  };
+  /** Without the messages that only follow from another one. @param {Note[]} notes */
+  const weighty = (notes) => { const w = notes.filter((n) => !minor(n, notes)); return w.length ? w : notes.slice(0, 1); };
+  /** @param {Note[]} notes @returns {string[]} */
+  const say = (notes) => {
+    /** @type {string[]} */
+    const out = [];
+    const here = new Set(), again = new Set();
+    let same = false, more = 0, count = 0;
+    for (const n of weighty(notes)) {
+      const full = textOf(n), kind = `${n.line}|${kindOf(n)}`;
+      if (here.has(full)) continue;
+      here.add(full);
+      // Of a test that cannot be seen the line is not told: there the same words are the same message.
+      if (saidBefore.has(full) || kindBefore.has(kind) || !n.line && kindAnywhere.has(n.raw)) { same = true; if (n.inst && !saidBefore.has(full)) again.add(n.inst); continue; }
+      if (count >= MOST) { more++; continue; }
+      count++;
+      out.push(full, ...hintOf(n));
+    }
+    for (const n of weighty(notes)) { saidBefore.add(textOf(n)); kindBefore.add(`${n.line}|${kindOf(n)}`); kindAnywhere.add(n.raw); }
+    if (same) out.push(again.size ? `The same as above, ${[...again].slice(0, 3).join(', and ')}.` : 'The same as above.');
+    if (more) out.push(`And ${more} more ${more === 1 ? 'message' : 'messages'} of the compiler.`);
+    return out;
+  };
 
   const flat = code.replace(/\s+/g, '');
   const missing = project.uses.filter((u) => !flat.includes(u.replace(/\s+/g, '')));
   /** @type {Judged['broken']} */
   let broken = null;
   if (alone.length) {
-    const first = alone.find((s) => s.file === 'puzzle.cpp' && s.line > given && s.line <= given + lines) ?? alone[0];
+    const main = weighty(alone);
+    const first = main.find((n) => n.inCode) ?? main[0];
+    // The rest: each kind of message once. A mistake in one line often brings the same complaint several times.
+    const kinds = new Set([kindOf(first)]);
+    const rest = main.filter((n) => n !== first && !kinds.has(kindOf(n)) && !!kinds.add(kindOf(n))).slice(0, 5);
     broken = {
-      headline: withType(plain(first.text), forWhat.get(first) ?? ''), line: first.file === 'puzzle.cpp' && first.line < TEST_BASE ? first.line : null,
-      details: alone.filter((s) => s !== first).slice(0, 8).map((s) => withType(`${where(s) || 'elsewhere: '}${s.text}`, forWhat.get(s) && forWhat.get(s) !== forWhat.get(first) ? forWhat.get(s) ?? '' : '')),
+      headline: `${plain(first.raw, first.expr)}${first.inst ? ` This was ${first.inst}.` : ''}`, line: first.line || null,
+      details: [...hintOf(first), ...rest.flatMap((n) => [`${n.line ? `line ${n.line}: ` : 'elsewhere: '}${plain(n.raw, n.expr)}`, ...hintOf(n)])],
     };
   } else if (exitCode !== 0 && failed.size === 0) {
     broken = { headline: 'The compiler stopped without saying why.', line: null, details: output.trim().split('\n').slice(0, 6) };
   }
-  const tests = [SHOWN, ...project.tests.map((t) => t.name)].map((name, i) => ({ name, shown: i === 0, ok: !failed.has(i), notes: failed.get(i) ?? [] }));
+  const tests = [SHOWN, ...project.tests.map((t) => t.name)].map((name, i) => ({ name, shown: i === 0, ok: !failed.has(i), notes: say(failed.get(i) ?? []) }));
   return { passed: exitCode === 0 && !broken && failed.size === 0 && missing.length === 0, broken, tests, missing };
 }

@@ -135,6 +135,7 @@ do. Lessons and orders take the whole screen.
 | | G | with the test clock on: the dog sets out, in turn with his ball, to Theo, for a walk |
 | Order | Enter | compile (⌘ Enter or Ctrl Enter when the gap has several lines) |
 | | Ctrl H | a hint: a nudge, then the name of the tool, then the solution |
+| Order or project, after a compile that did not pass | Ctrl G | the compiler's own words: everything it said, with the line numbers of the code as it is seen. The same key hides them again. In a project, what it said at the tests that are not shown is left out |
 | | Ctrl L | the lesson of the tool, once the order went wrong or a hint was taken. Enter or Esc leads back; what was typed stays. The order then counts as forgotten and comes back tomorrow (not on the first try with a new tool, where the key is there from the start) |
 | | Esc | step away |
 | | E | after the order is solved: change the line and compile again, as often as wanted, to see what else the compiler takes (on a phone: the button "try another answer"). What is tried then counts for nothing; hints and the lesson are not offered. Esc leads on |
@@ -197,7 +198,11 @@ C++ compiler, which comes from [spike/](../spike/).
 | [src/version.js](src/version.js) | the version of the game that a player sees; written anew by the build |
 | [src/content.js](src/content.js) | lessons and order templates for each skill |
 | [src/orders.js](src/orders.js) | turns a template into an order, and an order into source text |
-| [src/diagnostics.js](src/diagnostics.js) | reads the compiler's messages |
+| [src/diagnostics.js](src/diagnostics.js) | reads the compiler's messages about an order: one message, what to change, and on request the compiler's own words |
+| [src/explain.js](src/explain.js) | what a message of the compiler means and what to change, for orders and projects: the main teacher after a compile that failed |
+| [src/probe.js](src/probe.js) | asks a check `a == b` that does not hold a second time, out of sight, to tell what it compared |
+| [src/projects.js](src/projects.js), [src/room.js](src/room.js), [src/report.js](src/report.js) | the six projects with their tests and how a compile of one is judged; the project room; the report of a compiler bug |
+| [src/compiler-args.js](src/compiler-args.js) | what the game adds to the compiler's arguments (the depth at which endless calls are stopped) |
 | [src/editor.js](src/editor.js), [src/highlight.js](src/highlight.js) | the code view with its gap; syntax colours |
 | [src/compiler.js](src/compiler.js), [src/compiler-worker.js](src/compiler-worker.js) | the compiler in its own thread |
 | [src/theo.js](src/theo.js), [src/world.js](src/world.js) | Theo and the workshop, drawn live with the design language's own drawing code |
@@ -220,10 +225,11 @@ Run from the top of the repository. Node is needed, and `npm install` once
 | Command | What it checks |
 |---|---|
 | `npm run check` | types in all game scripts (TypeScript reads the JSDoc notes) |
-| `npm test` | the schedule, saving and migrations, the orders, highlighting, and that the website gets every file the game loads |
+| `npm test` | the schedule, saving and migrations, the orders, what the game says about compiler messages, highlighting, and that the website gets every file the game loads |
 | `npm run projects` | compiles the six projects with the WebAssembly compiler: the sample solution passes every test, the starting text fails the test that is shown, each flawed solution fails exactly the tests it should, and no project needs a tool that comes later than its opening |
+| `npm run messages` | compiles about 240 typical wrong attempts ([tools/mistakes.mjs](tools/mistakes.mjs)) and checks what the game then says: no attempt passes, nothing of the compiler's inside reaches the player, no message of an order holds its answer, and for fifty of them the sentence itself. `-v` prints what the game says for each, `--raw` the compiler's output as well |
 | `npm run orders` | compiles all orders with the WebAssembly compiler: each must pass with its answer and fail without it |
-| `npm run all` | all four |
+| `npm run all` | all five |
 | `node game/tools/browser-test.mjs <address>` | plays the start of the game in a real browser with real key presses; see the head of the file for how to start the browser. With `phone` as the fourth word it plays at phone size with taps |
 
 To play locally, serve the top of the repository with any static web server

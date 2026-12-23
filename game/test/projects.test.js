@@ -123,8 +123,7 @@ test('a test that fails is named; of one that is not shown, nothing more is told
   assert.equal(j.passed, false);
   assert.equal(j.broken, null, 'the code itself compiles');
   assert.deepEqual(j.tests.map((t) => t.ok), [false, true, true, false, true, true, false]);
-  assert.equal(j.tests[0].notes[0], `line ${shown}: This check does not hold.`);
-  assert.match(j.tests[0].notes[1], /The comparison reduces to/);
+  assert.deepEqual(j.tests[0].notes, [`line ${shown}: This check does not hold. The comparison reduces to '("--" == "--max-retries")'.`]);
   assert.deepEqual(j.tests[3].notes, [], 'what a hidden test compares is not given away');
   assert.deepEqual(j.tests[6].notes, []);
   assert.equal(j.tests[3].name, p.tests[2].name);
@@ -260,14 +259,13 @@ test('the first report of a "bug of the compiler": a template that is given an e
   const j = judge(p, code, out, 1);
   assert.equal(j.broken, null, 'it compiles as far as the code alone goes: the tests say what is wrong');
   assert.deepEqual(j.tests.map((t) => t.ok), [false, false, true, true, false, false, false, false]);
-  assert.deepEqual(j.tests[0].notes, [
-    'line 12: A tool refused: not a complete class type. This was in to_text with T = Wood.',
-    'line 14: A tool refused: not a complete class type. This was in to_text with T = Wood.',
-  ]);
+  // Under the first message: what to change, said once.
+  assert.equal(j.tests[0].notes.length, 3);
+  assert.equal(j.tests[0].notes[0], 'line 12: A tool refused: not a complete class type. This was in to_text with T = Wood.');
+  assert.match(j.tests[0].notes[1], /^\u2192 nonstatic_data_members_of, static_data_members_of and bases_of take the reflection of a class\..* an enum/);
+  assert.equal(j.tests[0].notes[2], 'line 14: A tool refused: not a complete class type. This was in to_text with T = Wood.');
   // The second error of the block is not introduced by "required from here" again: it belongs to the same test.
-  assert.deepEqual(j.tests[6].notes, [
-    'line 12: A tool refused: not a complete class type. This was in to_text with T = Grade.',
-    'line 14: A tool refused: not a complete class type. This was in to_text with T = Grade.',
-  ]);
+  // And what was said under a test before is not said again in full.
+  assert.deepEqual(j.tests[6].notes, ['The same as above, in to_text with T = Grade.']);
   assert.deepEqual(j.tests[1].notes, [], 'of a test that is not shown, nothing but that it does not hold');
 });

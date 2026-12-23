@@ -146,6 +146,57 @@ the order is done, the result stands, and no hint or lesson can be taken by
 mistake. This is where a professional learns most: by asking the compiler
 "and this?".
 
+### What the game says after a compile that failed
+
+The game gives no help with typing, so what it says after a failed compile
+is the main teacher. Decided on 2026-12-23:
+
+- **One message, in the compiler's words, made shorter.** The first error
+  that says something, with its line. Errors that only follow from it are
+  left out: in an order every line but the player's own is the game's, so an
+  error there follows from the player's line. Noise goes: `{aka ...}`, the
+  long names of the library's strings, guesses from the names of the C
+  library ("did you mean 'tm'?").
+- **Under it, one sentence about what to change**, in the hand of the
+  workshop and set apart from the compiler's words, for the mistakes that
+  somebody who knows C++17 makes with reflection: `^^int && x` read as
+  `int&&`, a splice of an ordinary variable, a `std::vector` kept in a
+  `constexpr` variable, a tool that refused and why, `r.name()` on a
+  reflection, a name without `std::meta::`, a misspelled tool, and about a
+  hundred more. Where the game knows nothing to say, the compiler's words
+  stand alone.
+- **No hint holds the answer of the order.** A wrong answer counts as shaky,
+  the same as taking the hint that names the tool, so a message may name the
+  tool. The solution is shown on request only, and then the order counts as
+  forgotten. So an example at the end of a hint is cut where it is the very
+  answer, a sentence that holds the answer is left out, and a guess of the
+  compiler ("did you mean 'std::meta::is_public'?") goes where it is the
+  answer.
+- **A check that does not hold says what it compared**: "The left side is
+  "r"." C++26 lets a `static_assert` carry a computed text, so the game
+  compiles a check of the form `a == b` a second time, out of sight, with a
+  message that tells what `a` was: for texts the left side, for reflections
+  what both stand for; for numbers the compiler says it itself. Not for a
+  check that the player completes: there the value is what the order asks
+  for. In a project the test that can be seen says "Your code gave "..."";
+  the tests that are not shown say nothing more than before.
+- **The compiler's own words on a key**: Ctrl G, or a tap, shows everything
+  the compiler said, with the line numbers of the code as it is seen and
+  without the excerpts of the source. In a project, what it said at the
+  tests that are not shown is left out, and that is said.
+- **Calls that never end** are stopped by the compiler at a depth of 128
+  (`-fconstexpr-depth=128`; every sample solution needs less than 32). With
+  GCC's own limit of 512 a function that calls itself for ever made the
+  compiler in the browser fall over instead of saying so.
+- A compiler that falls over is called that, and not "could not be loaded".
+  In a project it can then be reported as a bug of the compiler.
+- `npm run messages` compiles about 240 typical wrong attempts, for orders
+  and for projects ([game/tools/mistakes.mjs](../../game/tools/mistakes.mjs)),
+  and checks what the game then says: that no attempt passes, that nothing of
+  the compiler's inside reaches the player, that no message of an order holds
+  its answer, and for fifty of them the sentence itself. A new mistake that
+  somebody reports goes into that list first.
+
 ### Hints
 
 Three steps, each on a key press: a nudge, then the name of the tool, then the
@@ -404,6 +455,7 @@ Whether a wall of tools can be as glad as a dog is the first open question.
 | Walking | arrow keys or WASD to walk, Enter to use what Theo stands at |
 | At the counter and at a bench | typing goes into the editor; Ctrl+Enter compiles; Esc steps away |
 | In the project room | the same keys to walk and to open a project; in a project Ctrl+Enter compiles and runs the tests, Esc leads back |
+| After a compile that failed | Ctrl+G shows and hides the compiler's own words |
 | Anywhere | one key for the hint, one for the tool wall |
 
 The workshop fits on one or two screens. Nothing is more than a few steps

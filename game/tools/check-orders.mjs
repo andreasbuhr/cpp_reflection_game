@@ -7,6 +7,7 @@
 //   - with the starting text of a "fix" it must not.
 // Usage: node game/tools/check-orders.mjs [skill-id ...] [-v]
 import { readFileSync } from 'node:fs';
+import { MORE_ARGS } from '../src/compiler-args.js';
 import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -79,7 +80,7 @@ async function compile(source) {
   mod.FS.chdir('/work');
   mod.FS.writeFile('puzzle.cpp', source);
   let code;
-  try { code = mod.callMain([...toolchain.args, 'puzzle.cpp', '-o', '/dev/null']); }
+  try { code = mod.callMain([...toolchain.args, ...MORE_ARGS, 'puzzle.cpp', '-o', '/dev/null']); }
   catch (e) { if (e && e.name === 'ExitStatus') code = e.status; else { output += `TRAP: ${e}\n`; code = -1; } }
   return { code, output };
 }

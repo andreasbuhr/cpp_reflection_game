@@ -8,6 +8,7 @@
 //   - the sample solution must not use a tool that is learned later.
 // Usage: node game/tools/check-projects.mjs [project-id ...] [-v]
 import { readFileSync } from 'node:fs';
+import { MORE_ARGS } from '../src/compiler-args.js';
 import { PROJECTS, sourceFor, judge, SHOWN } from '../src/projects.js';
 import { ORDER } from '../src/content.js';
 
@@ -43,7 +44,7 @@ async function compile(source) {
   mod.FS.writeFile('puzzle.cpp', source);
   const t0 = performance.now();
   let code;
-  try { code = mod.callMain([...toolchain.args, 'puzzle.cpp', '-o', '/dev/null']); }
+  try { code = mod.callMain([...toolchain.args, ...MORE_ARGS, 'puzzle.cpp', '-o', '/dev/null']); }
   catch (e) { if (e && e.name === 'ExitStatus') code = e.status; else { output += `TRAP: ${e}\n`; code = -1; } }
   return { code, output, ms: Math.round(performance.now() - t0) };
 }

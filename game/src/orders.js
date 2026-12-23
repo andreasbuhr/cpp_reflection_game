@@ -4,6 +4,8 @@
 // Turns the order templates of content.js into concrete orders, and an order
 // plus what the player typed into the source text that goes to the compiler.
 
+import { probes } from './probe.js';
+
 /**
  * A concrete order: one puzzle as the player sees it.
  * The visible code is `before`, then the line with the gap (`pre` + gap + `post`), then `after`.
@@ -86,7 +88,11 @@ export function sourceFor(order, typed) {
   const header = ['#include <meta>', ...order.includes.map((h) => `#include ${h}`)];
   const visible = visibleCode(order, typed);
   const gapLine = (order.before ? order.before.split('\n').length : 0) + 1;
-  return { source: header.join('\n') + '\n' + visible + '\n', hidden: header.length, gapLine, gapLines: typed.split('\n').length };
+  // What a check compared (probe.js). A check in the player's own lines does not say it: there the value is what the order asks for.
+  const told = probes(visible.split('\n').map((line, i) => (i + 1 >= gapLine && i + 1 < gapLine + typed.split('\n').length ? '' : line)));
+  // The line after the helper gets the number that it has in this text, so that `hidden` holds for every line of the code.
+  if (told.before.length) header.push(...told.before, `#line ${header.length + told.before.length + 2} "puzzle.cpp"`);
+  return { source: [...header, visible, ...told.after].join('\n') + '\n', hidden: header.length, gapLine, gapLines: typed.split('\n').length };
 }
 
 /** The code as the player sees it, with `typed` in the gap. @param {Order} order @param {string} typed */
