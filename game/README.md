@@ -120,6 +120,17 @@ do. Lessons and orders take the whole screen.
 - While the compiler runs, the gap keeps the typing place, so the phone does
   not put its keyboard away. When the order is solved the keyboard goes and
   Theo gets the room to dance.
+- The sheet reaches down to the keyboard. Safari pushes a page up when the
+  keyboard comes, to bring the field that is typed into above it, and leaves
+  an empty band between the page and the keyboard. The sheet has made room
+  for the keyboard itself, so `fit` in `main.js` takes such a push back. It
+  asks with every frame, because Safari does not always say when what is to
+  be seen has changed.
+- The gap is named `search`. Without a name Safari guesses from the words
+  before the field what it is for, and after a word like "name" or "member"
+  it takes the code for a contact form: it offers to fill in the player's
+  contact and shows their name above the keyboard. `autocomplete="off"` does
+  not stop that; the name does.
 - A phone on its side is asked to be turned upright.
 
 `?touch` at the end of the address shows the touch version on a desktop.
@@ -239,6 +250,11 @@ To play locally, serve the top of the repository with any static web server
 and open `game/`. The service worker is left out on localhost unless the
 address ends in `?sw`; to try offline use, build the site with
 `spike/scripts/build-site.sh` and serve `spike/site/`.
+
+`python3 game/tools/serve.py 8768 .` is such a server. It tells the browser
+to ask again before it uses a copy it has kept; with a plain
+`python3 -m http.server`, Safari on a phone goes on running old files for
+hours after they were changed.
 
 ## Adding a skill
 

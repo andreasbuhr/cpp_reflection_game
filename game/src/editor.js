@@ -207,7 +207,7 @@ export class CodeView {
     const row = (/** @type {number} */ n, /** @type {string} */ html) => `<div class="row" data-line="${n}"><span class="no">${n}</span><span class="tx">${html}</span></div>`;
     host.innerHTML =
       before.map((l, i) => row(i + 1, highlight(l) || ' ')).join('') +
-      `<div class="row gap-row" data-line="${this.gapLine}"><span class="no">${this.gapLine}</span><span class="tx">${highlight(code.pre)}<span class="gap${code.pre || code.post ? '' : ' whole'}"><pre aria-hidden="true"></pre><textarea rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" enterkeyhint="${code.multiline ? 'enter' : 'go'}" aria-label="Your code"></textarea></span>${highlight(code.post)}</span></div>` +
+      `<div class="row gap-row" data-line="${this.gapLine}"><span class="no">${this.gapLine}</span><span class="tx">${highlight(code.pre)}<span class="gap${code.pre || code.post ? '' : ' whole'}"><pre aria-hidden="true"></pre><textarea rows="1" name="search" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" enterkeyhint="${code.multiline ? 'enter' : 'go'}" aria-label="Your code"></textarea></span>${highlight(code.post)}</span></div>` +
       after.map((l, i) => `<div class="row after" data-offset="${i}"><span class="no"></span><span class="tx">${highlight(l) || ' '}</span></div>`).join('');
     this.area = /** @type {HTMLTextAreaElement} */ (host.querySelector('textarea'));
     this.layer = /** @type {HTMLElement} */ (host.querySelector('.gap pre'));

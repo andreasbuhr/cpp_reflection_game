@@ -313,6 +313,7 @@ if (phone) {
     await sleep(300);
     expect('a project opens without the keyboard: the task is read first', await page(`document.activeElement !== document.querySelector('.gap textarea')`) === true);
     await fits('project');
+    expect('the code field has a name that Safari does not take for a contact form', await page(`document.querySelector('.gap textarea').name`) === 'search');
     await tap('.gap textarea');
     await page(`(() => { const a = document.querySelector('.gap textarea'); a.setSelectionRange(a.value.length, a.value.length); return true; })()`);
     const untouched = await page(`document.querySelector('.gap textarea').value`);

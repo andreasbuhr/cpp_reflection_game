@@ -1744,18 +1744,35 @@ $('board').addEventListener('click', () => { if (mode === 'walk' && !inRoom()) o
 // On a phone the keyboard covers the lower half of the screen. The sheet is
 // made as high as the part that is still to be seen.
 const vv = window.visualViewport;
+/** What the sheet was last fitted to. */
+let fitted = '';
+/**
+ * Fits the sheet to what is to be seen. Safari on a phone does not always say
+ * when that changes, so this is also asked with every frame (see frame), and
+ * does nothing while the answer is the same.
+ */
+function fit() {
+  if (!vv) return;
+  // When the keyboard comes, Safari pushes the whole page up to bring the field
+  // that is typed into above it, and leaves an empty band between the page and
+  // the keyboard. The sheet has made room for the keyboard itself, and this
+  // page has nothing to scroll: so a push is taken back.
+  if (window.scrollY > 0) {
+    const root = document.documentElement;
+    if (root.scrollHeight <= root.clientHeight + 1) window.scrollTo(0, 0);
+  }
+  const now = `${vv.height} ${vv.offsetTop}`;
+  if (now === fitted) return;
+  fitted = now;
+  const st = document.documentElement.style;
+  st.setProperty('--vvh', `${vv.height}px`);
+  st.setProperty('--vvt', `${vv.offsetTop}px`);
+  // What is being typed into stays in sight: in the long editor of a project, the line of the caret.
+  if (sheet?.kind === 'order' && document.activeElement === sheet.view.area) sheet.view.area.scrollIntoView({ block: 'nearest' });
+  else if (sheet?.kind === 'project' && document.activeElement === sheet.view.area) sheet.view.reveal();
+}
 if (vv) {
-  const fit = () => {
-    const st = document.documentElement.style;
-    st.setProperty('--vvh', `${vv.height}px`);
-    st.setProperty('--vvt', `${vv.offsetTop}px`);
-  };
-  vv.addEventListener('resize', () => {
-    fit();
-    // What is being typed into stays in sight: in the long editor of a project, the line of the caret.
-    if (sheet?.kind === 'order' && document.activeElement === sheet.view.area) sheet.view.area.scrollIntoView({ block: 'nearest' });
-    else if (sheet?.kind === 'project' && document.activeElement === sheet.view.area) sheet.view.reveal();
-  });
+  vv.addEventListener('resize', fit);
   vv.addEventListener('scroll', fit);
   fit();
 }
@@ -1863,7 +1880,7 @@ function placeTheo(dt = 0) {
     }).join('');
   }
 }
-function frame() { step(); requestAnimationFrame(frame); }
+function frame() { fit(); step(); requestAnimationFrame(frame); }
 // A browser may hold animation frames back, for instance while the window is
 // covered. A timer keeps the game moving then.
 setInterval(() => { if (performance.now() - last > 90) step(); }, 45);

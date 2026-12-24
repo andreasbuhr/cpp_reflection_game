@@ -41,10 +41,8 @@
       "name": "game",
       "runtimeExecutable": "python3",
       "runtimeArgs": [
-        "-m",
-        "http.server",
+        "game/tools/serve.py",
         "8768",
-        "--directory",
         "."
       ],
       "port": 8768
