@@ -57,13 +57,14 @@ test('code cannot break out of its block', () => {
 
 test('the link opens a new issue of the game, with a title and the wish to paste; the code is not in it', () => {
   const p = PROJECTS[2], b = bug(p, `${p.solution}\n// secret words of mine`, SAID);
-  // Where the issues are is said once, by the link "report an issue" of the page.
-  const ISSUES = /<a id="report" href="([^"]+)"/.exec(readFileSync(new URL('../index.html', import.meta.url), 'utf8'))?.[1] ?? '';
-  assert.equal(ISSUES, 'https://github.com/andreasbuhr/cpp_reflection_game/issues');
-  const link = issueLink(b, ISSUES);
+  // Where the game is on GitHub is said once, by the link "GitHub" of the page.
+  const PROJECT = /<a id="report" href="([^"]+)"/.exec(readFileSync(new URL('../index.html', import.meta.url), 'utf8'))?.[1] ?? '';
+  assert.equal(PROJECT, 'https://github.com/andreasbuhr/cpp_reflection_game');
+  const link = issueLink(b, PROJECT);
   const url = new URL(link);
-  assert.equal(`${url.origin}${url.pathname}`, `${ISSUES}/new`);
-  assert.equal(issueLink(b, `${ISSUES}/`), link, 'a slash at the end does not matter');
+  assert.equal(`${url.origin}${url.pathname}`, `${PROJECT}/issues/new`);
+  assert.equal(issueLink(b, `${PROJECT}/`), link, 'a slash at the end does not matter');
+  assert.equal(issueLink(b, `${PROJECT}/issues`), link, 'a page kept from an older version names the issues: the same new issue');
   assert.equal(url.searchParams.get('title'), `This should compile: ${p.title}`);
   assert.equal(url.searchParams.get('body'), `${PASTE_HERE}\n`);
   assert.deepEqual([...url.searchParams.keys()], ['title', 'body']);

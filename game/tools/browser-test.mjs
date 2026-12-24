@@ -129,7 +129,7 @@ if (phone) {
     report.address = await page(`location.href`);
     report.version = await page(`document.getElementById('version')?.textContent`);
     report.screen = await page(`[innerWidth, innerHeight]`);
-    expect('the link for reporting an issue is in front of everything', await page(`(() => { const a = document.getElementById('report'), r = a.getBoundingClientRect(); return a.href === 'https://github.com/andreasbuhr/cpp_reflection_game/issues' && a.target === '_blank' && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === a; })()`) === true);
+    expect('the link to GitHub is in front of everything', await page(`(() => { const a = document.getElementById('report'), r = a.getBoundingClientRect(); return a.textContent === 'GitHub' && a.href === 'https://github.com/andreasbuhr/cpp_reflection_game' && a.target === '_blank' && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === a; })()`) === true);
     await sleep(400);
     await shot('p1-welcome');
     await fits('welcome');
@@ -315,6 +315,8 @@ if (phone) {
     await fits('project');
     expect('the code field has a name that Safari does not take for a contact form', await page(`document.querySelector('.gap textarea').name`) === 'search');
     await tap('.gap textarea');
+    await sleep(150);
+    expect('while the keyboard is open the corner steps aside', await page(`getComputedStyle(document.getElementById('corner')).visibility`) === 'hidden');
     await page(`(() => { const a = document.querySelector('.gap textarea'); a.setSelectionRange(a.value.length, a.value.length); return true; })()`);
     const untouched = await page(`document.querySelector('.gap textarea').value`);
     expect('nothing to undo yet: both keys are pale', await page(`[...document.querySelectorAll('#symbols [data-edit]')].map((b) => b.getAttribute('aria-disabled')).join()`) === 'true,true');
@@ -380,7 +382,7 @@ try {
   report.address = await page(`location.href`);
   report.version = await page(`document.getElementById('version')?.textContent`);
   await shot('1-welcome');
-  expect('the link for reporting an issue is in front of everything', await page(`(() => { const a = document.getElementById('report'), r = a.getBoundingClientRect(); return a.href === 'https://github.com/andreasbuhr/cpp_reflection_game/issues' && a.target === '_blank' && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === a; })()`) === true);
+  expect('the link to GitHub is in front of everything', await page(`(() => { const a = document.getElementById('report'), r = a.getBoundingClientRect(); return a.textContent === 'GitHub' && a.href === 'https://github.com/andreasbuhr/cpp_reflection_game' && a.target === '_blank' && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === a; })()`) === true);
   expect('welcome is shown', await page(`document.querySelector('#slip h1')?.textContent`) === 'You are Theo. This is your workshop.');
 
   // The about page opens over the game and closes at once: the game is not loaded again.

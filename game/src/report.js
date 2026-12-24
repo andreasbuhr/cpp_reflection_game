@@ -83,7 +83,8 @@ export function bugText(bug) {
 /**
  * The address of the page for the new issue: its title, and the line that asks for the report.
  * @param {Bug} bug
- * @param {string} issues where the issues of the game are: the address of the link "report an issue" in the
- *   corner of the game. The code of the game names no other website; the page does, in that one link.
+ * @param {string} project the game's page on GitHub: the address of the link "GitHub" in the corner of
+ *   the game. The code of the game names no other website; the page does, in that one link. A page
+ *   that the browser kept from an older version still names the issues there: both are understood.
  */
-export const issueLink = (bug, issues) => `${issues.replace(/\/+$/, '')}/new?title=${encodeURIComponent(`This should compile: ${bug.title}`)}&body=${encodeURIComponent(`${PASTE_HERE}\n`)}`;
+export const issueLink = (bug, project) => `${project.replace(/\/+$/, '').replace(/\/issues$/, '')}/issues/new?title=${encodeURIComponent(`This should compile: ${bug.title}`)}&body=${encodeURIComponent(`${PASTE_HERE}\n`)}`;

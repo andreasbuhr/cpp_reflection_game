@@ -189,13 +189,16 @@ by hand: when the website is assembled, `spike/scripts/build-site.sh` writes
 [src/version.js](src/version.js) anew, with `0.` and the number of commits.
 A copy straight from the repository shows `dev`.
 
-Beside it stands the link **report an issue**, also at all times. It opens
-the issues of the repository on github.com in a new tab. It is the only link
-in the game itself that leads to another website, and nothing is contacted
-before it is followed. The keyboard does not stop at it, because Enter
-belongs to the game; the about page (key I) has the same link.
-On a phone, while an order or a project is open, the link is still shown but
-takes no taps: the keys below the code scroll beneath it.
+Beside it stands the link **GitHub**. It opens the repository on github.com
+in a new tab; whoever wants to report a mistake finds the issues there. It
+is the only link in the game itself that leads to another website, and
+nothing is contacted before it is followed. The keyboard does not stop at
+it, because Enter belongs to the game; the about page (key I) leads to the
+issues. On a phone, while an order or a project is open, the link is still
+shown but takes no taps: the keys below the code scroll beneath it. On a
+touch screen the whole corner, link and version, is hidden while something
+is typed into, which is while the keyboard is open: there every line above
+the keyboard is needed for the code.
 
 ## How it is built
 

@@ -427,8 +427,8 @@ showKeys();
 // of the bold code font is the ^^ of the first lesson. So ask for all now.
 for (const font of ['400 1em "JetBrains Mono"', '700 1em "JetBrains Mono"', '400 1em "Patrick Hand"', '700 1em "Patrick Hand"']) document.fonts?.load(font).catch(() => {});
 
-// The version, in a corner of the screen beside the link for reporting an
-// issue. A click on that link must not leave it holding the keyboard.
+// The version, in a corner of the screen beside the link to the game's page
+// on GitHub. A click on that link must not leave it holding the keyboard.
 // The page the browser kept can be older than this file (each file is renewed
 // on its own): then the corner is made here, without the link.
 if (!document.getElementById('version')) {
