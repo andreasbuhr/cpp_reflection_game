@@ -20,7 +20,7 @@ import { CodeView, staticCode, esc } from './editor.js';
  * on its keyboard, and undo and redo, which it has no keys for at all.
  */
 const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5 4 9.5 8.5 14"/><path d="M4.5 9.5h9.5a5.2 5.2 0 0 1 0 10.4h-3.5"/></svg>';
-const SIGNS = `<div class="symbols" id="symbols">${[...'^[]:()<>{}_=;*&'].map((c) => `<button type="button" tabindex="-1" data-ch="${esc(c)}">${esc(c)}</button>`).join('')}<span class="edits">${
+const SIGNS = `<div class="symbols" id="symbols">${[...'^[]:()<>{}"_=;*&'].map((c) => `<button type="button" tabindex="-1" data-ch="${esc(c).replace(/"/g, '&quot;')}">${esc(c)}</button>`).join('')}<span class="edits">${
   ['undo', 'redo'].map((what) => `<button type="button" tabindex="-1" class="off ${what}" data-edit="${what}" aria-label="${what}" aria-disabled="true">${ARROW}</button>`).join('')}</span></div>`;
 /** The undo and redo keys are pale while there is nothing to take back or to make again. */
 function showEdits() {

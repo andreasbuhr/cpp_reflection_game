@@ -112,8 +112,9 @@ do. Lessons and orders take the whole screen.
   counter, he uses it when he arrives. A tap on the tool wall opens the list.
 - Code wraps instead of running out of the screen, and has no line numbers.
 - Under the code is a row of the signs that phone keyboards hide two levels
-  down: `^ [ ] : ( ) < > { } _ = ; * &`. Each button types that one sign and
-  nothing more, so the rule "no typing help" still holds.
+  down, and the straight quotation mark: `^ [ ] : ( ) < > { } " _ = ; * &`.
+  Each button types that one sign and nothing more (one quotation mark, not
+  a pair), so the rule "no typing help" still holds.
 - Curly quotes and dashes that a phone keyboard puts in are turned back into
   the plain signs.
 - While the compiler runs, the gap keeps the typing place, so the phone does

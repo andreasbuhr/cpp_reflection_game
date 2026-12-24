@@ -197,6 +197,11 @@ if (phone) {
     await tap('.symbols button', '^');
     const typed = await page(`document.querySelector('.gap textarea').value`);
     expect('the symbol buttons type', typed === '^^', typed);
+    // The quotation mark is one of them: one straight mark, not a pair.
+    await tap('.symbols button', '"');
+    expect('the quotation mark button types one straight mark', await page(`document.querySelector('.gap textarea').value`) === '^^"');
+    await press('Backspace');
+    expect('all sixteen signs are there, in one or two rows', await page(`(() => { const b = [...document.querySelectorAll('#symbols [data-ch]')]; const tops = new Set(b.map((x) => Math.round(x.getBoundingClientRect().top))); return b.map((x) => x.dataset.ch).join('') + ' ' + (tops.size <= 2) + ' ' + b.every((x) => x.getBoundingClientRect().right <= innerWidth); })()`) === '^[]:()<>{}"_=;*& true true');
     // A long line wraps on a phone. The typing field and the coloured text under it
     // have to break at the same places, whatever is typed or deleted: a line of the
     // field that is out of sight cannot be reached with the caret.
