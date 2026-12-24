@@ -6,7 +6,7 @@
 // are in schedule.js, the content in content.js.
 
 import { PLAYABLE, ORDER, CORNERS, SKILL, TEMPLATES, LESSONS, givenFor } from './content.js';
-import { pickOrder, sourceFor, missingUses, visibleCode } from './orders.js';
+import { pickOrder, sourceFor, missingUses, visibleCode, detourNotes } from './orders.js';
 import { parse, summarize, compilerWords, HINT } from './diagnostics.js';
 import * as S from './schedule.js';
 import { KEY, Keeper, fromBackup, replaceWith, startOver } from './save.js';
@@ -882,10 +882,10 @@ async function submit() {
     o.view.clearMarks();
     if (r.exitCode !== 0) { verdict(sum.headline, 'bad', sum.details); o.view.mark(sum.line); }
     else if (missing.length) verdict(`This compiles, but it goes around the task: the order asks you to use ${missing.join(' and ')}.`, 'bad');
-    else verdict('This compiles too, and passes the same check.', 'good');
+    else verdict('This compiles too, and passes the same check.', 'good', detourNotes(o.order, typed).map((n) => HINT + n));
     return back();
   }
-  if (r.exitCode === 0 && missing.length === 0) return solved(o);
+  if (r.exitCode === 0 && missing.length === 0) return solved(o, typed);
   o.attempts++;
   if (r.exitCode === 0) verdict(`It compiles, but it goes around the task. The order asks you to use ${missing.join(' and ')}.`, 'bad');
   else { verdict(sum.headline, 'bad', sum.details); o.view.mark(sum.line); }
@@ -894,8 +894,8 @@ async function submit() {
   back();
 }
 
-/** @param {Extract<Sheet, { kind: 'order' }>} o */
-function solved(o) {
+/** @param {Extract<Sheet, { kind: 'order' }>} o @param {string} typed the answer that compiled */
+function solved(o, typed) {
   const t = now();
   /** @type {S.Entry['result']} */
   const result = S.resultOf({ attempts: o.attempts, hints: o.hints, shown: o.shown, lesson: o.lesson, kind: o.why });
@@ -926,7 +926,8 @@ function solved(o) {
   else if (result === 'first') line = `It compiles. Remembered at the first try. ${again}`;
   else if (result === 'retry') line = `It compiles. That one was shaky, so it keeps its place. ${again}`;
   else line = `It compiles. You ${o.shown ? 'typed it from the solution' : 'looked into the lesson'}, so it comes back tomorrow.`;
-  verdict(line, 'good');
+  // An answer that took a detour is right all the same. It is told, once it counts, why the shorter way would have done.
+  verdict(line, 'good', detourNotes(o.order, typed).map((n) => HINT + n));
   $('caption').innerHTML = `${result === 'shown' ? 'Done.' : ['Yes!', 'There it is!', 'It holds!', 'Clean!'][danced % 4]}${run >= 2 ? `<span class="run">${run} in a row at the first try</span>` : ''}`;
   o.state = 'done';
   o.solved = true;

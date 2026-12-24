@@ -105,6 +105,37 @@ export function visibleCode(order, typed) {
 }
 
 /**
+ * Detours: something in an answer that compiles and counts, but is not needed.
+ * The compiler judges an answer, so it is right. The game only says, after
+ * the order is solved, why the shorter way would have done.
+ * `has` is looked for in the typed text without its white space.
+ * @type {{ has: string, say: string }[]}
+ */
+export const DETOURS = [
+  {
+    has: 'define_static_string(identifier_of(',
+    say: 'std::define_static_string is not needed here. The text that identifier_of hands back already stays: the compiler keeps the name, with a zero at the end. Only a text you build yourself, such as a std::string, has to be carried out.',
+  },
+  {
+    has: 'define_static_string(display_string_of(',
+    say: 'std::define_static_string is not needed here. The text that display_string_of hands back already stays. Only a text you build yourself, such as a std::string, has to be carried out.',
+  },
+];
+
+/**
+ * What to say about an answer that compiled: the detours it took. None where
+ * the order's own answer goes the same way, for there it is the way.
+ * @param {Order} order
+ * @param {string} typed
+ * @returns {string[]}
+ */
+export function detourNotes(order, typed) {
+  const flat = (/** @type {string} */ s) => s.replace(/\s+/g, '').replace(/\bstd::meta::|\bmeta::/g, '');
+  const mine = flat(typed), theirs = flat(order.answer + order.before + order.pre + order.post + order.after);
+  return DETOURS.filter((d) => mine.includes(d.has) && !theirs.includes(d.has)).map((d) => d.say);
+}
+
+/**
  * What the typed text lacks of the things the order asks to be used. White space does not count.
  * @param {Order} order
  * @param {string} typed

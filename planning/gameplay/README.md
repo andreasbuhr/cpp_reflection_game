@@ -138,6 +138,15 @@ not punished.
 
 A wrong answer costs nothing else. There are no lives and no points to lose.
 
+**An answer that takes a detour is right, and is told so.** The compiler
+judges, so an answer with something in it that is not needed counts like any
+other. Where the game knows the detour, it adds one note under the verdict:
+why the shorter way would have done. The first such note: carrying the text
+of `identifier_of` out with `std::define_static_string`, which is not needed
+because that text already stays. No note where the order itself goes that
+way, as in the table of names. The notes are in `DETOURS` in
+`game/src/orders.js`.
+
 **After the order is solved, the line can be tried further.** A solved order
 offers "try another answer": the line opens again and can be changed and
 compiled as often as wanted, to find out whether another way would have

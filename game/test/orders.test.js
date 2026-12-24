@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TEMPLATES, LESSONS, PLAYABLE, ORDER, SKILL } from '../src/content.js';
-import { allOrders, pickOrder, sourceFor, visibleCode, buildOrder } from '../src/orders.js';
+import { allOrders, pickOrder, sourceFor, visibleCode, buildOrder, detourNotes, DETOURS } from '../src/orders.js';
 import { parse, summarize } from '../src/diagnostics.js';
 import { highlight, tokenize } from '../src/highlight.js';
 
@@ -83,4 +83,28 @@ test('highlighting changes no text, and marks the reflection operators', () => {
   assert.match(html, /<span class="t-kw">constexpr<\/span>/);
   assert.match(html, /<span class="t-com">\/\/ a &lt;bubble&gt;<\/span>/);
   assert.equal(html.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'), src);
+});
+
+test('an answer that takes a detour is told why the shorter way would have done, except where the detour is the way', () => {
+  const find = (/** @type {string} */ skill, /** @type {(o: any) => boolean} */ which) => {
+    const o = allOrders(skill, TEMPLATES[skill]).find(which);
+    assert.ok(o, `${skill}: no such order`);
+    return o;
+  };
+  // "Enumerator to name": the name is handed back. Carrying it out first compiles and counts, but is not needed.
+  const name = find('enum-to-name', (o) => o.answer === 'identifier_of(e)');
+  assert.deepEqual(detourNotes(name, 'identifier_of(e)'), []);
+  for (const typed of ['std::define_static_string(identifier_of(e))', 'define_static_string( identifier_of(e) )', 'std::string_view(std::define_static_string(std::meta::identifier_of(e)))']) {
+    const notes = detourNotes(name, typed);
+    assert.equal(notes.length, 1, typed);
+    assert.match(notes[0], /^std::define_static_string is not needed here\. .*already stays/);
+  }
+  // A text that was built does need it: nothing is said.
+  assert.deepEqual(detourNotes(name, 'std::define_static_string(std::string(identifier_of(e)) + "!")'), []);
+  // In the table of names the same words are the way the order teaches: nothing is said there.
+  const table = allOrders('names-table', TEMPLATES['names-table']).filter((o) => (o.answer + o.before + o.pre + o.post + o.after).replace(/\s+/g, '').includes('define_static_string(identifier_of('));
+  assert.ok(table.length > 0, 'the table of names carries each name out');
+  for (const o of table) assert.deepEqual(detourNotes(o, 'std::define_static_string(identifier_of(m))'), [], o.key);
+  // Every note is short enough to be read after the verdict, and names what is not needed.
+  for (const d of DETOURS) { assert.ok(d.say.length < 260, d.has); assert.match(d.say, /not needed here/); assert.doesNotMatch(d.has, /\s/); }
 });
